@@ -187,8 +187,9 @@ export function mount(ctx) {
   const votesOf = (r = g?.round) => g?.votes?.[`r${r}`] || {};
   // Textfelder: {x, y, w, h, t} – Position und Größe relativ zum Bild (0…1)
   const DEFAULT_BOXES = () => [{ x: 0.04, y: 0.03, w: 0.92, h: 0.22, t: '' }, { x: 0.04, y: 0.75, w: 0.92, h: 0.22, t: '' }];
+  // Am Anfang gibt es keine Felder – jeder zieht sie selbst auf
   const boxesOf = (s) => (Array.isArray(s?.boxes) ? s.boxes.filter(Boolean)
-    : [{ ...DEFAULT_BOXES()[0], t: s?.top || '' }, { ...DEFAULT_BOXES()[1], t: s?.bot || '' }]);
+    : (s?.top || s?.bot) ? [{ ...DEFAULT_BOXES()[0], t: s.top || '' }, { ...DEFAULT_BOXES()[1], t: s.bot || '' }] : []);
   const hasText = (s) => boxesOf(s).some((b) => (b.t || '').trim());
   const MAX_BOXES = 6;
   let edit = null;                 // lokal beim Beschriften: { round, boxes, sel }
@@ -316,7 +317,7 @@ export function mount(ctx) {
     const picks = shuffle(pool);
     const same = mode() === 'gleich';
     const subs = {};
-    players.forEach((p, i) => { subs[p.id] = { ref: picks[same ? 0 : i % Math.max(1, picks.length)], top: '', bot: '', done: false, rr: 0 }; });
+    players.forEach((p, i) => { subs[p.id] = { ref: picks[same ? 0 : i % Math.max(1, picks.length)], done: false, rr: 0 }; });
     const extra = { [`subs/r${round}`]: subs, topic: null };
     if (mode() === 'themen') {
       const used = round === 1 ? [] : (g.usedTopics || []);
@@ -601,10 +602,10 @@ export function mount(ctx) {
         if (edit.sel >= edit.boxes.length) edit.sel = edit.boxes.length - 1;
         const cur = edit.boxes[edit.sel];
         html += meme(mine.ref, edit.boxes, { editor: true }) +
-          `<p class="muted small" style="margin:-4px 0 0;text-align:center">Auf dem Bild ein Feld aufziehen · Feld antippen zum Bearbeiten, ziehen zum Verschieben, Ecke zum Vergrößern</p>
+          `${cur ? '<p class="muted small" style="margin:-4px 0 0;text-align:center">Weiteres Feld aufziehen · Feld antippen zum Bearbeiten, ziehen zum Verschieben, Ecke zum Vergrößern</p>' : ''}
           ${cur ? `<div class="field"><label class="label" for="mm-text">Text für Feld ${edit.sel + 1}</label>
             <input class="input" id="mm-text" maxlength="120" autocomplete="off" placeholder="Text eingeben" value="${esc(cur.t || '')}"></div>`
-          : '<p class="muted" style="text-align:center;margin:0">Kein Textfeld – zieh eins auf dem Bild auf.</p>'}
+          : '<p class="muted" style="text-align:center;margin:0">Zieh mit dem Finger ein Textfeld auf dem Bild auf – oder tipp auf „+ Textfeld“.</p>'}
           <button class="btn secondary" data-a="addbox" ${edit.boxes.length >= MAX_BOXES ? 'disabled' : ''}>+ Textfeld</button>
           <div class="row" style="gap:8px">
             ${mode() === 'gleich' ? '' : `<button class="btn secondary" data-a="reroll" ${left === 0 ? 'disabled' : ''}>Anderes Bild${max === 0 ? '' : ` (${left})`}</button>`}
