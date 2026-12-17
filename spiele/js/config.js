@@ -25,7 +25,7 @@ export const DEMO = params.has('demo');
 export const PHONE = (params.get('phone') || '').replace(/[^a-z0-9]/gi, '');
 export const KEY_SUFFIX = PHONE ? '-' + PHONE : '';
 
-export const MAX_PLAYERS = 12;
+export const MAX_PLAYERS = 16;
 export const ROOM_MAX_AGE_HOURS = 12;
 
 // Admin-PIN: damit lassen sich Highscores löschen.

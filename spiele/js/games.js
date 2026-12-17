@@ -13,8 +13,14 @@ export const GAMES = [
   { id: 'geo',     letter: 'G', color: '#7BE0C3', name: 'Geografie-Quiz',  meta: 'Flaggen · Hauptstädte · Umrisse',     min: 1, max: 12, module: '../games/geo.js' },
   { id: 'schiffe', letter: 'S', color: '#8FB8FF', name: 'Schiffe versenken', meta: '2–6 Spieler · reihum, alle sehen mit', min: 2, max: 6, module: '../games/schiffe.js' },
   { id: 'meme',    letter: 'M', color: '#FF9F8A', name: 'Meme-Duell',      meta: '2–12 Spieler · Bilder beschriften, abstimmen', min: 2, max: 12, module: '../games/meme.js' },
+  { id: 'schaetz', letter: 'S', color: '#F5C26B', name: 'Schätzduell',     meta: '2–16 Spieler · Wer liegt am nächsten?', min: 2, max: 16, module: '../games/schaetz.js' },
+  { id: 'zeit',    letter: 'Z', color: '#9AD0F5', name: 'Zeitstrahl',      meta: '2–16 Spieler · Ereignisse sortieren',  min: 2, max: 16, module: '../games/zeitstrahl.js' },
+  { id: 'zeichnen',letter: 'Z', color: '#B7E36A', name: 'Zeichenchaos',    meta: '3–12 Spieler · zeichnen und raten',    min: 3, max: 12, module: '../games/zeichnen.js' },
+  { id: 'luegen',  letter: 'L', color: '#E58CF2', name: 'Lügenlabor',      meta: '3–12 Spieler · bluffen und entlarven', min: 3, max: 12, module: '../games/luegen.js' },
+  { id: 'gedanken',letter: 'G', color: '#6ED6A0', name: 'Gedankengleich',  meta: '3–16 Spieler · dasselbe denken',       min: 3, max: 16, module: '../games/gedanken.js' },
+  { id: 'kategorien',letter: 'K', color: '#FFB07A', name: 'Kategorienblitz', meta: '2–16 Spieler · Stadt, Land, Fluss im Eiltempo', min: 2, max: 16, module: '../games/kategorien.js' },
   { id: 'eher',    letter: 'E', color: '#C9A7FF', name: 'Wer würde eher …', meta: '3–12 Spieler',                      soon: true },
-  { id: 'test',    letter: 'T', color: '#5C5C64', name: 'Verbindungstest', meta: 'Prüft, ob alle Handys verbunden sind', min: 1, max: 12, module: '../games/test.js' }
+  { id: 'test',    letter: 'T', color: '#5C5C64', name: 'Verbindungstest', meta: 'Prüft, ob alle Handys verbunden sind', min: 1, max: 16, module: '../games/test.js' }
 ];
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);
