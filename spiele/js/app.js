@@ -2,7 +2,7 @@
 // Bildschirme: Start, Raum erstellen, Beitreten, Lobby, Spiel
 // ------------------------------------------------------------
 import { db } from './backend.js';
-import { DEMO, MAX_PLAYERS } from './config.js';
+import { DEMO, MAX_PLAYERS, PHONE } from './config.js';
 import { GAMES, gameById } from './games.js';
 import {
   me, COLORS, cleanCode, session, profile, playersList,
@@ -12,7 +12,15 @@ import {
 const app = document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const avatar = (p, cls = '') => `<span class="avatar ${cls}" style="background:${esc(p.color)}">${esc((p.name || '?')[0])}</span>`;
+const params = new URLSearchParams(location.search);
+// Nachfragen (in der Demo/Büro-Vorschau ohne Rückfrage, dort sind Dialoge gesperrt)
+const ask = (m) => { if (DEMO) return true; try { return confirm(m); } catch { return true; } };
+const keepParams = () => (DEMO ? '?demo' : '') + (PHONE ? `${DEMO ? '&' : '?'}phone=${PHONE}` : '');
 const joinUrl = (code) => `${location.origin}${location.pathname}?join=${code}${DEMO ? '&demo' : ''}`;
+// In der Demo/Büro-Vorschau öffnet das P-Quiz die echte Seite in einem neuen Tab
+const pquizHref = (url) => (DEMO ? 'https://pieth0206.github.io/p-quiz/" target="_blank" rel="noopener' : url);
+// Nachricht an die Büro-Seite (z. B. neuer Raumcode)
+const tellParent = (msg) => { try { if (window.parent !== window) window.parent.postMessage({ party: true, phone: PHONE, ...msg }, '*'); } catch { /* egal */ } };
 
 if (DEMO) document.body.insertAdjacentHTML('beforeend', '<span class="demo-badge">DEMO</span>');
 
@@ -39,7 +47,8 @@ function leaveCurrent() {
 // ------------------------------------------------------------
 function showStart(msg) {
   leaveCurrent();
-  history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : ''));
+  history.replaceState(null, '', location.pathname + keepParams());
+  tellParent({ screen: 'start' });
   const pq = gameById('pquiz');
   app.innerHTML = `<section class="screen">
     <div class="brand">
@@ -52,7 +61,7 @@ function showStart(msg) {
     <button class="btn secondary" data-go="join">Raum beitreten</button>
     <div class="grow"></div>
     <span class="label">Musikquiz</span>
-    <a class="game" href="${esc(pq.external)}">
+    <a class="game" href="${pquizHref(esc(pq.external))}">
       <span class="ic" style="background:${pq.color}">${pq.letter}</span>
       <span class="tx"><span class="nm">${esc(pq.name)}</span><span class="mt">${esc(pq.meta)}</span></span>
       <span class="go">›</span>
@@ -147,7 +156,9 @@ function showJoin(code) {
   app.querySelector('[data-back]').onclick = () => showStart();
   const codeIn = app.querySelector('#code');
   codeIn.oninput = () => { codeIn.value = cleanCode(codeIn.value); };
-  (code ? app.querySelector('#name') : codeIn).focus({ preventScroll: true });
+  if (!PHONE) (code ? app.querySelector('#name') : codeIn).focus({ preventScroll: true });
+  if (params.get('name')) app.querySelector('#name').value = params.get('name').slice(0, 14);
+  if (params.get('color')) app.querySelector(`[data-color="#${params.get('color')}"]`)?.click();
   form.onsubmit = async (e) => {
     e.preventDefault();
     const err = app.querySelector('#err');
@@ -165,6 +176,7 @@ function showJoin(code) {
       form.querySelector('[type=submit]').disabled = false;
     }
   };
+  if (params.has('auto') && code && params.get('name')) form.requestSubmit();
 }
 
 // ------------------------------------------------------------
@@ -172,7 +184,8 @@ function showJoin(code) {
 // ------------------------------------------------------------
 function enterRoom(code) {
   leaveCurrent();
-  history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : ''));
+  history.replaceState(null, '', location.pathname + keepParams());
+  tellParent({ code });
   cur = { code, room: null, game: null };
   app.innerHTML = '<section class="screen center"><div class="dots"><span></span><span></span><span></span></div></section>';
   cur.stopWatch = watchRoom(code, (room) => onRoom(code, room), () => showStart('Keine Verbindung zur Datenbank.'));
@@ -225,7 +238,7 @@ function qrSvg(text) {
 function gameButton(g, count) {
   if (g.soon) return `<div class="game soon"><span class="ic" style="background:${g.color}">${g.letter}</span>
     <span class="tx"><span class="nm">${esc(g.name)}</span><span class="mt">${esc(g.meta)}</span></span><span class="tag">bald</span></div>`;
-  if (g.external) return `<a class="game" href="${esc(g.external)}"><span class="ic" style="background:${g.color}">${g.letter}</span>
+  if (g.external) return `<a class="game" href="${pquizHref(esc(g.external))}"><span class="ic" style="background:${g.color}">${g.letter}</span>
     <span class="tx"><span class="nm">${esc(g.name)}</span><span class="mt">${esc(g.meta)}</span></span><span class="tag gold">öffnen</span></a>`;
   const ok = count >= g.min && count <= g.max;
   const hint = count < g.min ? `ab ${g.min} Spielern` : count > g.max ? `höchstens ${g.max} Spieler` : g.meta;
@@ -258,9 +271,9 @@ function hostLobby({ code, room, isPlayer, players }) {
   app.querySelectorAll('[data-start]').forEach((b) => b.onclick = () => { b.disabled = true; startGame(code, b.dataset.start); });
   app.querySelectorAll('[data-kick]').forEach((b) => b.onclick = () => {
     const pl = players.find((x) => x.id === b.dataset.kick);
-    if (confirm(`${pl?.name || 'Spieler'} aus dem Raum entfernen?`)) kick(code, b.dataset.kick);
+    if (ask(`${pl?.name || 'Spieler'} aus dem Raum entfernen?`)) kick(code, b.dataset.kick);
   });
-  app.querySelector('[data-close]').onclick = () => { if (confirm('Raum schließen? Alle fliegen raus.')) { closeRoom(code); } };
+  app.querySelector('[data-close]').onclick = () => { if (ask('Raum schließen? Alle fliegen raus.')) { closeRoom(code); } };
   const plays = app.querySelector('#plays');
   plays.onchange = () => {
     if (plays.checked) {
@@ -295,7 +308,7 @@ function playerLobby({ code, room, players }) {
     ${playersCard(players, { isHost: false, code })}
     <button class="link" data-leave>Raum verlassen</button>
   </section>`;
-  app.querySelector('[data-leave]').onclick = () => { if (confirm('Raum wirklich verlassen?')) { leaveRoom(code); showStart(); } };
+  app.querySelector('[data-leave]').onclick = () => { if (ask('Raum wirklich verlassen?')) { leaveRoom(code); showStart(); } };
 }
 
 // ------------------------------------------------------------
@@ -356,4 +369,5 @@ async function showGame({ code, room, isHost, isPlayer, players }) {
   }
   if (s?.code) return enterRoom(s.code);
   showStart();
+  if (params.has('autocreate')) app.querySelector('[data-go="create"]').click(), app.querySelector('form button[type=submit]').click();
 })();

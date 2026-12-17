@@ -19,7 +19,8 @@
 //
 // Ablauf (gameData.phase): setup → round → pause → round → … → final
 // ------------------------------------------------------------
-import { ADMIN_PIN } from '../js/config.js';
+import { ADMIN_PIN, DEMO } from '../js/config.js';
+const ask = (m) => { if (DEMO) return true; try { return confirm(m); } catch { return true; } };
 
 const ROUNDS = 5;
 const REDRAWS = 2;                           // Ziehen I + Ziehen II
@@ -496,8 +497,8 @@ export function mount(ctx) {
     if (a === 'back') { view = 'game'; render(true); }
     if (a === 'admin') { view = 'admin'; render(true); }
     if (a === 'admin-off') { isAdmin = false; try { localStorage.removeItem('ps-admin'); } catch { /* egal */ } render(true); }
-    if (a === 'del' && isAdmin && confirm('Diesen Eintrag löschen?')) db.remove(`${HIGHSCORE_PATH}/${el.dataset.k}`);
-    if (a === 'del-all' && isAdmin && confirm('Wirklich ALLE Highscores löschen?')) db.remove(HIGHSCORE_PATH);
+    if (a === 'del' && isAdmin && ask('Diesen Eintrag löschen?')) db.remove(`${HIGHSCORE_PATH}/${el.dataset.k}`);
+    if (a === 'del-all' && isAdmin && ask('Wirklich ALLE Highscores löschen?')) db.remove(HIGHSCORE_PATH);
   }
 
   function onSubmit(e) {

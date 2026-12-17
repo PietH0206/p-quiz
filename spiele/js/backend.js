@@ -4,7 +4,7 @@
 // Alle Pfade sind relativ, z. B. 'rooms/ABCD'. Intern wird DB_ROOT
 // davorgesetzt ('party/rooms/ABCD'), damit das P-Quiz unberührt bleibt.
 // ------------------------------------------------------------
-import { firebaseConfig, FIREBASE_SDK, DB_ROOT, DEMO } from './config.js';
+import { firebaseConfig, FIREBASE_SDK, DB_ROOT, DEMO, KEY_SUFFIX } from './config.js';
 
 const full = (p) => [DB_ROOT, ...String(p || '').split('/')].filter(Boolean).join('/');
 
@@ -12,8 +12,9 @@ const full = (p) => [DB_ROOT, ...String(p || '').split('/')].filter(Boolean).joi
 const idStore = DEMO ? sessionStorage : localStorage;
 export const deviceId = (() => {
   try {
-    let id = idStore.getItem('party-id');
-    if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); idStore.setItem('party-id', id); }
+    const key = 'party-id' + KEY_SUFFIX;
+    let id = idStore.getItem(key);
+    if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); idStore.setItem(key, id); }
     return id;
   } catch { return 'p' + Math.random().toString(36).slice(2, 12); }
 })();
@@ -74,10 +75,30 @@ function makeFirebase() {
 // ------------------------------------------------------------
 // Demo: ganze Datenbank als JSON im localStorage, Tabs hören über "storage"-Events mit
 // ------------------------------------------------------------
-function makeDemo() {
+// Gemeinsamer Speicher für alle Handys im Demo-Modus:
+//  - Büro-Vorschau: die umgebende Seite stellt window.__partyBus bereit (alle Handys in einem Fenster)
+//  - sonst: localStorage + "storage"-Events (mehrere Tabs im selben Browser)
+function makeLocalBus() {
   const KEY = 'party-demo-db';
+  const subs = new Set();
+  let mem = '{}';
+  const read = () => { try { return localStorage.getItem(KEY) || mem; } catch { return mem; } };
+  addEventListener('storage', (e) => { if (e.key === KEY) subs.forEach((f) => f()); });
+  return {
+    get: read,
+    set(json) { mem = json; try { localStorage.setItem(KEY, json); } catch { /* egal */ } setTimeout(() => subs.forEach((f) => f()), 0); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }
+  };
+}
+function findBus() {
+  try { if (window.parent !== window && window.parent.__partyBus) return window.parent.__partyBus; } catch { /* anderer Ursprung */ }
+  return makeLocalBus();
+}
+
+function makeDemo() {
+  const bus = findBus();
   const listeners = new Set();
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const load = () => { try { return JSON.parse(bus.get()) || {}; } catch { return {}; } };
   const parts = (p) => full(p).split('/');
   const getAt = (tree, p) => parts(p).reduce((o, k) => (o == null ? undefined : o[k]), tree);
   const clean = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
@@ -98,12 +119,10 @@ function makeDemo() {
     }
     return o;
   }
-  function save(tree) {
-    localStorage.setItem(KEY, JSON.stringify(prune(tree)));
-    queueMicrotask(notify);
-  }
+  function save(tree) { bus.set(JSON.stringify(prune(tree))); }
   function notify() { for (const l of listeners) l(); }
-  addEventListener('storage', (e) => { if (e.key === KEY) notify(); });
+  const unsub = bus.subscribe(notify);
+  addEventListener('pagehide', unsub);
   const tick = () => new Promise((res) => setTimeout(res, 15));   // wie eine kleine Netzwerkverzögerung
 
   return {
@@ -132,7 +151,7 @@ function makeDemo() {
       return () => listeners.delete(fire);
     },
     presence(p, on, off) {
-      const goOff = () => { const t = load(); for (const [k, v] of Object.entries(off)) setAt(t, `${p}/${k}`, v); localStorage.setItem(KEY, JSON.stringify(t)); };
+      const goOff = () => { const t = load(); if (getAt(t, p) == null) return; for (const [k, v] of Object.entries(off)) setAt(t, `${p}/${k}`, v); bus.set(JSON.stringify(t)); };
       addEventListener('pagehide', goOff);
       this.update(p, on);
       return () => removeEventListener('pagehide', goOff);

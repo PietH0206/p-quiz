@@ -19,7 +19,11 @@ export const DB_ROOT = 'party';
 
 // Demo-Modus zum Ausprobieren ohne Internet-Datenbank: Adresse mit ?demo öffnen.
 // Dann bleibt alles im eigenen Browser, mehrere Tabs spielen miteinander.
-export const DEMO = new URLSearchParams(location.search).has('demo');
+const params = new URLSearchParams(location.search);
+export const DEMO = params.has('demo');
+// Büro-Vorschau: mehrere Handys auf einer Seite, jedes bekommt eine eigene Nummer
+export const PHONE = (params.get('phone') || '').replace(/[^a-z0-9]/gi, '');
+export const KEY_SUFFIX = PHONE ? '-' + PHONE : '';
 
 export const MAX_PLAYERS = 12;
 export const ROOM_MAX_AGE_HOURS = 12;

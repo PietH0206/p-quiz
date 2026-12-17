@@ -7,7 +7,7 @@
 //   gameData: Spielstand des laufenden Spiels (wird beim Beenden gelöscht)
 // ------------------------------------------------------------
 import { db, deviceId, sessionStore } from './backend.js';
-import { MAX_PLAYERS, ROOM_MAX_AGE_HOURS } from './config.js';
+import { MAX_PLAYERS, ROOM_MAX_AGE_HOURS, KEY_SUFFIX } from './config.js';
 
 export const me = deviceId;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -19,13 +19,13 @@ export const COLORS = ['#FFB3D9', '#7BE0C3', '#9FB4FF', '#FFD38A', '#C9A7FF', '#
 
 // ---------- Sitzung merken (zum Wiederkommen nach Neuladen) ----------
 export const session = {
-  get() { try { return JSON.parse(sessionStore.getItem('party-session')); } catch { return null; } },
-  set(v) { try { sessionStore.setItem('party-session', JSON.stringify(v)); } catch { /* egal */ } },
-  clear() { try { sessionStore.removeItem('party-session'); } catch { /* egal */ } }
+  get() { try { return JSON.parse(sessionStore.getItem('party-session' + KEY_SUFFIX)); } catch { return null; } },
+  set(v) { try { sessionStore.setItem('party-session' + KEY_SUFFIX, JSON.stringify(v)); } catch { /* egal */ } },
+  clear() { try { sessionStore.removeItem('party-session' + KEY_SUFFIX); } catch { /* egal */ } }
 };
 export const profile = {
-  get() { try { return JSON.parse(localStorage.getItem('party-profile')) || {}; } catch { return {}; } },
-  set(v) { try { localStorage.setItem('party-profile', JSON.stringify(v)); } catch { /* egal */ } }
+  get() { try { return JSON.parse(localStorage.getItem('party-profile' + KEY_SUFFIX)) || {}; } catch { return {}; } },
+  set(v) { try { localStorage.setItem('party-profile' + KEY_SUFFIX, JSON.stringify(v)); } catch { /* egal */ } }
 };
 
 // Nur vollständige Spielereinträge zählen (ein Abbruch kann Reste wie {online:false} hinterlassen)
