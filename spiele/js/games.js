@@ -18,7 +18,7 @@ export const GAMES = [
   { id: 'zeichnen',letter: 'Z', color: '#B7E36A', name: 'Zeichenchaos',    meta: '3–12 Spieler · zeichnen und raten',    min: 3, max: 12, module: '../games/zeichnen.js' },
   { id: 'luegen',  letter: 'L', color: '#E58CF2', name: 'Lügenlabor',      meta: '3–12 Spieler · bluffen und entlarven', min: 3, max: 12, module: '../games/luegen.js' },
   { id: 'gedanken',letter: 'G', color: '#6ED6A0', name: 'Gedankengleich',  meta: '3–16 Spieler · dasselbe denken',       min: 3, max: 16, module: '../games/gedanken.js' },
-  { id: 'kategorien',letter: 'K', color: '#FFB07A', name: 'Kategorienblitz', meta: '2–16 Spieler · Stadt, Land, Fluss im Eiltempo', min: 2, max: 16, module: '../games/kategorien.js' },
+  { id: 'kategorien',letter: 'K', color: '#FFB07A', name: 'Kategorienblitz', meta: '2–16 Spieler · Begriff sagen, Bombe weitergeben', min: 2, max: 16, module: '../games/kategorien.js' },
   { id: 'eher',    letter: 'E', color: '#C9A7FF', name: 'Wer würde eher …', meta: '3–12 Spieler',                      soon: true },
   { id: 'test',    letter: 'T', color: '#5C5C64', name: 'Verbindungstest', meta: 'Prüft, ob alle Handys verbunden sind', min: 1, max: 16, module: '../games/test.js' }
 ];
