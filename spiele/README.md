@@ -1,0 +1,29 @@
+# Partyabend (Partyspiele)
+
+Hauptmenü mit allen Partyspielen: `pieth0206.github.io/p-quiz/spiele/`
+Das P-Quiz bleibt unter `pieth0206.github.io/p-quiz/` und hat seinen eigenen Warteraum.
+
+Zum Ausprobieren ohne Datenbank: `…/spiele/?demo` (mehrere Tabs im selben Browser spielen miteinander).
+
+## Aufbau
+```
+spiele/
+├── index.html
+├── css/style.css        Aussehen (dunkel, Gold)
+├── js/config.js         Firebase (vom P-Quiz), Admin-PIN, Einstellungen
+├── js/backend.js        Datenbank: Firebase oder Demo
+├── js/room.js           Räume erstellen, beitreten, Spiel starten/beenden
+├── js/games.js          Liste im Hauptmenü
+├── js/app.js            Bildschirme: Start, Beitreten, Lobby
+└── games/               test.js, slots.js (Walzenduell), imposter.js, geo.js, geo-data.js
+```
+
+## Firebase-Regeln (einmalig)
+Die Partyspiele speichern alles unter `party/` in der Datenbank vom P-Quiz.
+In der Firebase-Konsole → Realtime Database → Regeln innerhalb von `"rules": { … }` ergänzen:
+```json
+"party": {
+  ".read": "auth != null",
+  ".write": "auth != null"
+}
+```
