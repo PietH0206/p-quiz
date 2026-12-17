@@ -16,12 +16,88 @@
 // ------------------------------------------------------------
 
 const WORDS = [
-  ['Essen', ['Pizza', 'Döner', 'Spaghetti', 'Sushi', 'Bratwurst', 'Pommes', 'Schnitzel', 'Brezel', 'Lebkuchen', 'Käsespätzle', 'Pfannkuchen', 'Burger']],
-  ['Orte', ['Strand', 'Flughafen', 'Krankenhaus', 'Kino', 'Supermarkt', 'Schwimmbad', 'Bahnhof', 'Zahnarzt', 'Bibliothek', 'Fitnessstudio', 'Zoo', 'Tankstelle']],
-  ['Tiere', ['Pinguin', 'Giraffe', 'Hamster', 'Krokodil', 'Eichhörnchen', 'Delfin', 'Kuh', 'Elefant', 'Spinne', 'Papagei', 'Igel', 'Hai']],
-  ['Freizeit', ['Oktoberfest', 'Weihnachtsmarkt', 'Fußballspiel', 'Hochzeit', 'Camping', 'Karaoke', 'Skifahren', 'Festival', 'Grillabend', 'Escape Room', 'Kirchweih', 'Bowling']],
-  ['Gegenstände', ['Regenschirm', 'Zahnbürste', 'Fernbedienung', 'Kühlschrank', 'Sonnenbrille', 'Kopfhörer', 'Staubsauger', 'Toaster', 'Rucksack', 'Kerze', 'Schlüssel', 'Wecker']],
-  ['Berufe', ['Feuerwehr', 'Pilot', 'Friseur', 'Lehrer', 'Bäcker', 'Polizei', 'Koch', 'Tierarzt', 'Gärtner', 'Astronaut', 'Zauberer', 'DJ']]
+  ['Essen', [
+    'Pizza', 'Döner', 'Spaghetti', 'Sushi', 'Bratwurst', 'Pommes', 'Schnitzel', 'Brezel', 'Lebkuchen', 'Käsespätzle', 'Pfannkuchen', 'Burger', 'Lasagne',
+    'Currywurst', 'Kartoffelsalat', 'Gulasch', 'Tacos', 'Fondue', 'Raclette', 'Rührei', 'Popcorn', 'Zuckerwatte', 'Apfelstrudel', 'Sauerkraut', 'Knödel',
+    'Leberkäse', 'Croissant', 'Müsli', 'Gummibärchen', 'Waffel', 'Hotdog', 'Schäufele', 'Erdbeerkuchen', 'Salzstangen'
+  ]],
+  ['Getränke', [
+    'Kaffee', 'Tee', 'Bier', 'Wein', 'Sekt', 'Glühwein', 'Cola', 'Apfelschorle', 'Limonade', 'Milchshake', 'Kakao', 'Smoothie', 'Cocktail',
+    'Mineralwasser', 'Energydrink', 'Eistee', 'Radler', 'Espresso'
+  ]],
+  ['Orte', [
+    'Strand', 'Flughafen', 'Krankenhaus', 'Kino', 'Supermarkt', 'Schwimmbad', 'Bahnhof', 'Zahnarzt', 'Bibliothek', 'Fitnessstudio', 'Zoo', 'Tankstelle',
+    'Friedhof', 'Kirche', 'Museum', 'Freizeitpark', 'Bäckerei', 'Gefängnis', 'Rathaus', 'Baumarkt', 'Tiefgarage', 'Hotel', 'Disco', 'Spielplatz',
+    'Bauernhof', 'Campingplatz', 'Waschanlage', 'Wartezimmer', 'Fußballstadion', 'Sauna'
+  ]],
+  ['Tiere', [
+    'Pinguin', 'Giraffe', 'Hamster', 'Krokodil', 'Eichhörnchen', 'Delfin', 'Kuh', 'Elefant', 'Spinne', 'Papagei', 'Igel', 'Hai', 'Katze', 'Hund', 'Pferd',
+    'Kamel', 'Känguru', 'Koala', 'Schildkröte', 'Fledermaus', 'Eule', 'Flamingo', 'Zebra', 'Löwe', 'Affe', 'Schlange', 'Biene', 'Schnecke', 'Wal',
+    'Oktopus', 'Faultier', 'Maulwurf'
+  ]],
+  ['Freizeit & Feiern', [
+    'Oktoberfest', 'Weihnachtsmarkt', 'Fußballspiel', 'Hochzeit', 'Camping', 'Karaoke', 'Skifahren', 'Festival', 'Grillabend', 'Escape Room', 'Kirchweih',
+    'Bowling', 'Geburtstag', 'Junggesellenabschied', 'Silvester', 'Fasching', 'Kindergeburtstag', 'Picknick', 'Spieleabend', 'Konzert', 'Flohmarkt',
+    'Minigolf', 'Kreuzfahrt', 'Weinfest', 'Public Viewing', 'Firmenfeier'
+  ]],
+  ['Gegenstände', [
+    'Regenschirm', 'Zahnbürste', 'Fernbedienung', 'Kühlschrank', 'Sonnenbrille', 'Kopfhörer', 'Staubsauger', 'Toaster', 'Rucksack', 'Kerze', 'Schlüssel',
+    'Wecker', 'Spiegel', 'Brille', 'Feuerzeug', 'Taschenlampe', 'Schere', 'Kissen', 'Koffer', 'Geldbeutel', 'Handtuch', 'Armbanduhr', 'Gießkanne',
+    'Leiter', 'Hammer', 'Klebeband', 'Luftballon', 'Bilderrahmen', 'Kalender', 'Zollstock'
+  ]],
+  ['Berufe', [
+    'Feuerwehr', 'Pilot', 'Friseur', 'Lehrer', 'Bäcker', 'Polizei', 'Koch', 'Tierarzt', 'Gärtner', 'Astronaut', 'Zauberer', 'DJ', 'Arzt',
+    'Krankenpfleger', 'Bauarbeiter', 'Mechaniker', 'Postbote', 'Kellner', 'Richter', 'Detektiv', 'Schornsteinfeger', 'Clown', 'Fotograf', 'Busfahrer',
+    'Metzger', 'Imker', 'Tätowierer', 'Controller', 'Hausmeister', 'Bademeister'
+  ]],
+  ['Sport', [
+    'Fußball', 'Tennis', 'Basketball', 'Volleyball', 'Golf', 'Boxen', 'Schwimmen', 'Marathon', 'Yoga', 'Klettern', 'Surfen', 'Reiten', 'Eishockey',
+    'Handball', 'Darts', 'Billard', 'Tischtennis', 'Formel 1', 'Skispringen', 'Snowboard', 'Rudern', 'Fechten', 'Bogenschießen', 'Tauchen', 'Kegeln',
+    'Sumo'
+  ]],
+  ['Fahrzeuge', [
+    'Fahrrad', 'Motorrad', 'Traktor', 'Feuerwehrauto', 'Krankenwagen', 'Taxi', 'U-Bahn', 'Straßenbahn', 'Hubschrauber', 'Heißluftballon', 'Segelboot',
+    'Kreuzfahrtschiff', 'Wohnmobil', 'Bagger', 'Tretroller', 'Rakete', 'Zeppelin', 'Seilbahn', 'Müllauto', 'Limousine'
+  ]],
+  ['Kleidung', [
+    'Jeans', 'Hoodie', 'Krawatte', 'Badehose', 'Bikini', 'Gummistiefel', 'Schal', 'Mütze', 'Handschuhe', 'Lederhose', 'Dirndl', 'Anzug', 'Schlafanzug',
+    'Socken', 'Turnschuhe', 'Regenjacke', 'Cowboyhut', 'Bademantel', 'Hochzeitskleid', 'Hosenträger'
+  ]],
+  ['Natur & Wetter', [
+    'Gewitter', 'Regenbogen', 'Vulkan', 'Wasserfall', 'Wüste', 'Gletscher', 'Insel', 'Wald', 'Höhle', 'Schneemann', 'Tornado', 'Sonnenuntergang', 'Nebel',
+    'Hagel', 'Erdbeben', 'Lagerfeuer', 'Vollmond', 'Sternschnuppe', 'Kaktus', 'Sonnenblume', 'Weinberg', 'Polarlicht'
+  ]],
+  ['Zuhause', [
+    'Mikrowelle', 'Waschmaschine', 'Bügeleisen', 'Kochtopf', 'Bratpfanne', 'Mixer', 'Kaffeemaschine', 'Spülmaschine', 'Wäscheständer', 'Besen',
+    'Mülleimer', 'Badewanne', 'Dusche', 'Sofa', 'Hängematte', 'Kamin', 'Teppich', 'Vorhang', 'Nudelholz', 'Thermoskanne', 'Kühltruhe', 'Gartenzwerg'
+  ]],
+  ['Technik', [
+    'Handy', 'Laptop', 'Drucker', 'Fernseher', 'Spielkonsole', 'Drohne', 'Smartwatch', 'Lautsprecher', 'Kamera', 'Ladekabel', 'Powerbank', 'Router',
+    'Tastatur', 'Navi', 'Roboter', 'Taschenrechner', 'Mikrofon', 'Beamer', 'Kassette', 'Schallplatte', 'Lichterkette', 'Nebelmaschine'
+  ]],
+  ['Musik', [
+    'Gitarre', 'Klavier', 'Schlagzeug', 'Geige', 'Trompete', 'Mundharmonika', 'Dudelsack', 'Blockflöte', 'Saxofon', 'Akkordeon', 'Triangel', 'Harfe',
+    'Chor', 'Blaskapelle', 'Rockband', 'Oper', 'Mischpult', 'Kopfhörerparty'
+  ]],
+  ['Märchen & Fantasy', [
+    'Drache', 'Einhorn', 'Hexe', 'Vampir', 'Zwerg', 'Riese', 'Prinzessin', 'Ritter', 'Pirat', 'Geist', 'Meerjungfrau', 'Zauberstab', 'Schatzkarte',
+    'Rotkäppchen', 'Weihnachtsmann', 'Osterhase', 'Zahnfee', 'Werwolf', 'Alien', 'Schneewittchen', 'Superheld', 'Mumie'
+  ]],
+  ['Spiele & Spielzeug', [
+    'Lego', 'Puzzle', 'Schach', 'Monopoly', 'Kartenspiel', 'Würfel', 'Teddybär', 'Puppe', 'Murmeln', 'Kreisel', 'Jo-Jo', 'Seifenblasen', 'Trampolin',
+    'Rutsche', 'Schaukel', 'Sandkasten', 'Bobbycar', 'Wasserpistole', 'Memory', 'Flipper', 'Bällebad', 'Tischkicker'
+  ]],
+  ['Reise & Urlaub', [
+    'Reisepass', 'Sonnencreme', 'Strandkorb', 'Hotelbuffet', 'Souvenir', 'Postkarte', 'Liegestuhl', 'Schnorchel', 'Luftmatratze', 'Zelt', 'Wanderung',
+    'Stau', 'Handgepäck', 'Jetlag', 'Ferienwohnung', 'Sandburg', 'Leuchtturm', 'Autobahn', 'Raststätte', 'Gondel'
+  ]],
+  ['Schule & Büro', [
+    'Tafel', 'Kreide', 'Radiergummi', 'Spitzer', 'Füller', 'Schulranzen', 'Zeugnis', 'Hausaufgaben', 'Pausenhof', 'Klassenfahrt', 'Kopierer',
+    'Kaffeeküche', 'Meeting', 'Excel', 'Büroklammer', 'Tacker', 'Textmarker', 'Haftnotiz', 'Feierabend', 'Videokonferenz'
+  ]],
+  ['Körper & Gesundheit', [
+    'Schluckauf', 'Muskelkater', 'Sonnenbrand', 'Zahnspange', 'Gips', 'Pflaster', 'Niesen', 'Sommersprossen', 'Gänsehaut', 'Kater', 'Tattoo', 'Massage'
+  ]]
 ];
 const LIST = WORDS.flatMap(([cat, words]) => words.map((word) => ({ cat, word })));
 
