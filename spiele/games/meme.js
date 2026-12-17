@@ -1,6 +1,8 @@
 // ------------------------------------------------------------
 // MEME-DUELL
 // Jeder bekommt ein Bild oder GIF und beschriftet es (oben/unten).
+// Modi: Normal (jeder ein Zufallsbild), Themen (mit Vorgabe), Gleiches Meme (alle dasselbe Bild),
+//       Entspannt (keine Punkte, Memes werden nur gezeigt).
 // Danach werden alle Memes nacheinander gezeigt, alle stimmen ab:
 // gut = 2 Punkte, neutral = 1, schlecht = 0 (für das eigene Meme stimmt man nicht).
 //
@@ -12,6 +14,29 @@
 // ------------------------------------------------------------
 import { PACKS, TEST_IMAGES } from './meme-packs.js';
 import { GIPHY_KEY, DEMO } from '../js/config.js';
+
+// Spielmodi
+const MODES = {
+  normal:    { label: 'Normal',       desc: 'Jeder bekommt ein zufälliges Bild', color: '#E0703A',
+    icon: '<path d="M4 7h3l10 10h3M4 17h3l10-10h3M17 4l3 3-3 3M17 14l3 3-3 3"/>' },
+  themen:    { label: 'Themen',       desc: 'Memes zu einem vorgegebenen Thema', color: '#B04FD8',
+    icon: '<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4z"/><path d="M8 9h6M8 12h4"/>' },
+  gleich:    { label: 'Gleiches Meme', desc: 'Alle beschriften dasselbe Bild', color: '#3FAE5A',
+    icon: '<rect x="4" y="6" width="16" height="5" rx="1.5"/><rect x="4" y="13" width="16" height="5" rx="1.5"/>' },
+  entspannt: { label: 'Entspannt',    desc: 'Keine Punkte, einfach Memes machen', color: '#D6A23A',
+    icon: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 10.5q1-1 2 0M13.5 10.5q1-1 2 0M8.5 14.5q3.5 3 7 0"/>' }
+};
+
+// Themen für den Modus „Themen“ (beliebig erweiterbar)
+const TOPICS = ['Montagmorgen', 'Wenn der Wecker klingelt', 'Im Büro', 'Die Weihnachtsfeier', 'Mein Chef', 'Diät ab morgen', 'Endlich Urlaub',
+  'Beim Zahnarzt', 'Fußball', 'Die Schwiegereltern', 'Der Familien-Gruppenchat', 'Online-Shopping', 'Die Steuererklärung', 'Der erste Schnee',
+  'Sonntag mit Kater', 'Deutsche Bahn', 'Fitnessstudio im Januar', 'Elternabend', 'Das WLAN ist weg', 'Akku bei 1 %', 'Grillabend', 'Homeoffice',
+  'Teambesprechung', 'Neujahrsvorsätze', 'Kochen nach Rezept', 'IKEA-Möbel aufbauen', 'Mittagspause', 'Freitagnachmittag', 'Prüfungsstress',
+  'Das erste Date', 'Haustiere', 'Die Nachbarn', 'Parkplatzsuche', 'Der Wetterbericht', 'Wenn das Essen endlich kommt', 'Ausschlafen',
+  'Wäsche waschen', 'Spülmaschine ausräumen', 'Excel-Tabellen', 'Passwort vergessen', 'Ein Update wird installiert', 'Zu spät kommen',
+  'Feierabend', 'Der erste Kaffee', 'Plötzlich Besuch', 'Beim Friseur', 'Sprachnachrichten', 'Karaoke', 'Oktoberfest', 'Kirchweih',
+  'Weihnachtsgeschenke kaufen', 'Silvester', 'Der Junggesellenabschied', 'Hochzeitsgäste', 'Autofahren mit Navi', 'Der Drucker streikt',
+  'Kantine', 'Wenn die Mama anruft', 'Sport im Fernsehen', 'Schnäppchenjagd'];
 
 // Schieberegler: [min, max, Schritt]
 const RANGES = {
@@ -43,6 +68,17 @@ const CSS = `
 .mm-range .top { display: flex; justify-content: space-between; align-items: baseline; }
 .mm-range output { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
 .mm-range input { width: 100%; accent-color: var(--accent); height: 28px; }
+.mm-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mm-mode { min-height: 104px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; color: var(--text); }
+.mm-mode svg { width: 30px; height: 30px; padding: 5px; border-radius: 9px; color: #0B0A08; }
+.mm-mode b { font-size: 15px; } .mm-mode span { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.mm-mode[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; box-shadow: inset 0 0 0 1px var(--accent); }
+.mm-topic { text-align: center; padding: 10px 14px; border-radius: 12px; background: #1A170F; border: 1px solid rgba(214,180,106,.45); }
+.mm-topic small { display: block; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.mm-topic b { font-size: 19px; letter-spacing: -.01em; color: var(--accent-2); }
+.mm-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mm-gallery figure { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.mm-gallery figcaption { font-size: 12px; color: var(--muted); }
 .mm-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .mm-pills button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: var(--muted); }
 .mm-pills button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: #1A170F; }
@@ -131,9 +167,12 @@ export function mount(ctx) {
   let writeTimer = null;
 
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-meme-settings')); } catch { return null; } })();
-  const defaults = { rounds: 3, capSecs: 90, voteSecs: 15, rerolls: 2, packs: DEMO ? ['test'] : ['klassiker'], ...(saved || {}) };
+  const defaults = { mode: 'normal', rounds: 3, capSecs: 90, voteSecs: 15, rerolls: 2, packs: DEMO ? ['test'] : ['klassiker'], ...(saved || {}) };
+  if (!MODES[defaults.mode]) defaults.mode = 'normal';
   for (const k of Object.keys(RANGES)) defaults[k] = clampSetting(k, defaults[k]);
 
+  const mode = () => (MODES[g?.settings?.mode] ? g.settings.mode : 'normal');
+  const relaxed = () => mode() === 'entspannt';
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
   const avatar = (p, s = 28) => `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .45)}px">${esc((p.name || '?')[0])}</span>`;
   const subsOf = (r = g?.round) => g?.subs?.[`r${r}`] || {};
@@ -226,7 +265,7 @@ export function mount(ctx) {
       const author = g.order[g.idx];
       const v = votesOf()[author] || {};
       const voters = present.filter((p) => p.id !== author);
-      if (voters.length && voters.every((p) => v[p.id] != null)) {
+      if (!relaxed() && voters.length && voters.every((p) => v[p.id] != null)) {
         clearTimeout(timer); timerFor = key + '-done';
         timer = setTimeout(nextMeme, 900);       // kurz zeigen, dann weiter
       }
@@ -240,9 +279,19 @@ export function mount(ctx) {
 
   function assign(pool, round) {
     const picks = shuffle(pool);
+    const same = mode() === 'gleich';
     const subs = {};
-    players.forEach((p, i) => { subs[p.id] = { ref: picks[i % Math.max(1, picks.length)], top: '', bot: '', done: false, rr: 0 }; });
-    return { [`subs/r${round}`]: subs };
+    players.forEach((p, i) => { subs[p.id] = { ref: picks[same ? 0 : i % Math.max(1, picks.length)], top: '', bot: '', done: false, rr: 0 }; });
+    const extra = { [`subs/r${round}`]: subs, topic: null };
+    if (mode() === 'themen') {
+      const used = round === 1 ? [] : (g.usedTopics || []);
+      let free = TOPICS.filter((t) => !used.includes(t));
+      if (!free.length) free = TOPICS;
+      const topic = free[Math.floor(Math.random() * free.length)];
+      extra.topic = topic;
+      extra.usedTopics = [...(free === TOPICS ? [] : used), topic];
+    }
+    return extra;
   }
 
   async function startGame(el) {
@@ -250,7 +299,7 @@ export function mount(ctx) {
     el.disabled = true; el.textContent = 'Bilder werden geladen …';
     const pool = await buildPool(g.settings.packs || []);
     if (!pool.length) { startErr = 'In den gewählten Paketen wurden keine Bilder gefunden.'; draw(true); return; }
-    write({ phase: 'caption', round: 1, capStart: Date.now(), pool, subs: null, votes: null, totals: null, roundPts: null, order: null, idx: null, ...assign(pool, 1) });
+    write({ phase: 'caption', round: 1, capStart: Date.now(), pool, subs: null, votes: null, totals: null, roundPts: null, shown: null, order: null, idx: null, ...assign(pool, 1) });
   }
 
   function toVote() {
@@ -268,6 +317,7 @@ export function mount(ctx) {
   }
 
   function finishRound(order) {
+    if (relaxed()) { write({ phase: 'results', [`shown/r${g.round}`]: order.length ? order : null }); return; }
     const votes = votesOf();
     const pts = {};
     for (const id of order) pts[id] = Object.values(votes[id] || {}).reduce((a, b) => a + b, 0);
@@ -343,10 +393,11 @@ export function mount(ctx) {
       setSetting('packs', [...cur]);
     }
     if (a === 'start') startGame(el);
+    if (a === 'mode') setSetting('mode', el.dataset.v);
     if (a === 'reroll') {
       const s = subsOf()[ctx.me];
       const max = g.settings.rerolls;
-      if (!s || s.done || (s.rr || 0) >= max) return;
+      if (!s || s.done || mode() === 'gleich' || (s.rr || 0) >= max) return;
       const others = (g.pool || []).filter((r) => !sameRef(r, s.ref));
       if (!others.length) return;
       const ref = others[Math.floor(Math.random() * others.length)];
@@ -362,7 +413,7 @@ export function mount(ctx) {
     if (a === 'skip-cap') toVote();
     if (a === 'skip-vote') nextMeme();
     if (a === 'next-round') nextRound();
-    if (a === 'again') write({ phase: 'setup', round: null, subs: null, votes: null, totals: null, roundPts: null, order: null, idx: null, pool: null });
+    if (a === 'again') write({ phase: 'setup', round: null, subs: null, votes: null, totals: null, roundPts: null, shown: null, order: null, idx: null, pool: null, topic: null, usedTopics: null });
     if (a === 'end') ctx.endGame();
     // Paket-Verwalter
     if (a === 'packs') { view = 'packs'; openPack = null; uploadMsg = ''; draw(true); }
@@ -461,17 +512,23 @@ export function mount(ctx) {
         <div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules()}${ownBtn}`;
     }
     const sel = s.packs || [];
+    const m = mode();
     return `<h1>Meme-Duell</h1>
+      <div class="stack"><span class="label">Spielmodus</span>
+        <div class="mm-modes">${Object.entries(MODES).map(([id, x]) => `<button class="mm-mode" data-a="mode" data-v="${id}" aria-pressed="${m === id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="background:${x.color}">${x.icon}</svg>
+          <b>${x.label}</b><span>${x.desc}</span></button>`).join('')}</div></div>
       <div class="stack"><span class="label">Meme-Pakete</span>${packList(sel, true)}
         ${GIPHY_KEY ? '' : '<span class="muted small">Für die GIF-Pakete fehlt noch der GIPHY-Schlüssel.</span>'}</div>
       ${ownBtn}
       <div class="card stack" style="gap:16px">
         ${slider('rounds', s.rounds)}
         ${slider('capSecs', s.capSecs)}
-        ${slider('voteSecs', s.voteSecs)}
-        ${slider('rerolls', s.rerolls)}
+        ${slider('voteSecs', s.voteSecs).replace(RANGES.voteSecs.label, m === 'entspannt' ? 'Anzeigezeit je Meme' : RANGES.voteSecs.label)}
+        ${m === 'gleich' ? '' : slider('rerolls', s.rerolls)}
       </div>
-      <p class="muted small" style="margin:0">Abgestimmt wird in zufälliger Reihenfolge und ohne Namen. Haben alle abgestimmt, geht es sofort weiter.</p>
+      <p class="muted small" style="margin:0">${m === 'entspannt' ? 'Ohne Punkte: Alle Memes werden nacheinander gezeigt, ganz ohne Abstimmung.'
+        : 'Abgestimmt wird in zufälliger Reihenfolge und ohne Namen. Haben alle abgestimmt, geht es sofort weiter.'}</p>
       ${startErr ? `<p class="error">${esc(startErr)}</p>` : ''}
       <button class="btn" data-a="start" ${players.length >= 2 && sel.length ? '' : 'disabled'}>${players.length < 2 ? 'Mindestens 2 Spieler' : sel.length ? 'Spiel starten' : 'Paket wählen'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
@@ -480,11 +537,12 @@ export function mount(ctx) {
   function header(sub) {
     return `<div class="row between"><span class="label">Runde ${g.round} von ${g.settings.rounds}</span><span class="muted small">${sub}</span></div>`;
   }
+  const topicBox = () => (g.topic ? `<div class="mm-topic"><small>Thema</small><b>${esc(g.topic)}</b></div>` : '');
 
   function viewCaption() {
     const subs = subsOf();
     const done = players.filter((p) => subs[p.id]?.done).length;
-    let html = header(`<b data-secs style="color:var(--text)">${capLeft()}</b> s`) + '%%BAR%%';
+    let html = header(`<b data-secs style="color:var(--text)">${capLeft()}</b> s`) + '%%BAR%%' + topicBox();
     const mine = subs[ctx.me];
     if (ctx.isPlayer && mine) {
       const max = g.settings.rerolls;
@@ -498,7 +556,7 @@ export function mount(ctx) {
           `<div class="field"><label class="label" for="mm-top">Text oben</label><input class="input" id="mm-top" maxlength="80" autocomplete="off" placeholder="Text oben" value="${esc(mine.top || '')}"></div>
           <div class="field"><label class="label" for="mm-bot">Text unten</label><input class="input" id="mm-bot" maxlength="80" autocomplete="off" placeholder="Text unten" value="${esc(mine.bot || '')}"></div>
           <div class="row" style="gap:8px">
-            <button class="btn secondary" data-a="reroll" ${left === 0 ? 'disabled' : ''}>Anderes Bild${max === 0 ? '' : ` (${left})`}</button>
+            ${mode() === 'gleich' ? '' : `<button class="btn secondary" data-a="reroll" ${left === 0 ? 'disabled' : ''}>Anderes Bild${max === 0 ? '' : ` (${left})`}</button>`}
             <button class="btn" data-a="done">Fertig</button></div>`;
       }
     }
@@ -519,7 +577,12 @@ export function mount(ctx) {
     const v = votesOf()[author] || {};
     const present = players.filter((p) => p.online !== false && p.id !== author);
     const n = present.filter((p) => v[p.id] != null).length;
-    let html = header(`Meme ${g.idx + 1} von ${g.order.length} · <b data-secs style="color:var(--text)">${voteLeft()}</b> s`) + '%%BAR%%' + meme(s.ref, s.top, s.bot);
+    let html = header(`Meme ${g.idx + 1} von ${g.order.length} · <b data-secs style="color:var(--text)">${voteLeft()}</b> s`) + '%%BAR%%' + topicBox() + meme(s.ref, s.top, s.bot);
+    if (relaxed()) {
+      html += '<div class="grow"></div>';
+      if (ctx.isHost) html += `<button class="btn secondary" data-a="skip-vote">Weiter</button>`;
+      return html;
+    }
     if (ctx.isPlayer && author === ctx.me) {
       html += `<p class="muted" style="text-align:center;margin:0">Das ist dein Meme – die anderen stimmen ab.</p>`;
     } else if (ctx.isPlayer) {
@@ -555,13 +618,28 @@ export function mount(ctx) {
     }).join('')}</div>`;
   }
 
+  function gallery(r, ids) {
+    const subs = g.subs?.[`r${r}`] || {};
+    return `<div class="mm-gallery">${ids.map((id) => `<figure>${meme(subs[id].ref, subs[id].top, subs[id].bot, { small: true })}<figcaption>${esc(byId(id).name)}</figcaption></figure>`).join('')}</div>`;
+  }
+
   function viewResults() {
+    if (relaxed()) {
+      const ids = g.shown?.[`r${g.round}`] || [];
+      const last = g.round >= g.settings.rounds;
+      return `<div class="row between"><span class="label">Runde ${g.round} von ${g.settings.rounds}</span></div>${topicBox()}
+        <h1>Die Memes dieser Runde</h1>
+        ${ids.length ? gallery(g.round, ids) : '<p class="muted" style="text-align:center">Diese Runde hat niemand etwas geschrieben.</p>'}
+        <div class="grow"></div>
+        ${ctx.isHost ? `<button class="btn" data-a="next-round">${last ? 'Spiel beenden' : `Runde ${g.round + 1} starten`}</button>`
+          : '<p class="muted small" style="text-align:center;margin:0">Das Haupthandy startet die nächste Runde.</p>'}`;
+    }
     const rp = g.roundPts?.[`r${g.round}`] || {};
     const subs = subsOf();
     const ranked = Object.keys(rp).sort((a, b) => rp[b] - rp[a]);
     const best = ranked[0];
     const last = g.round >= g.settings.rounds;
-    let html = `<div class="row between"><span class="label">Runde ${g.round} von ${g.settings.rounds} · Ergebnis</span></div>`;
+    let html = `<div class="row between"><span class="label">Runde ${g.round} von ${g.settings.rounds} · Ergebnis</span></div>${topicBox()}`;
     if (best) {
       const s = subs[best];
       html += `<div class="stack" style="align-items:center;text-align:center;gap:6px"><span class="mm-tag gold">Meme der Runde</span>${meme(s.ref, s.top, s.bot)}
@@ -580,6 +658,15 @@ export function mount(ctx) {
   }
 
   function viewFinal() {
+    if (relaxed()) {
+      let n = 0;
+      for (let r = 1; r <= g.round; r++) n += (g.shown?.[`r${r}`] || []).length;
+      return `<span class="label">Fertig</span><div class="grow"></div>
+        <div class="stack" style="align-items:center;text-align:center;gap:8px"><h1>${n} Memes gemacht</h1><p class="muted" style="margin:0">Ganz ohne Punkte – danke fürs Mitmachen!</p></div>
+        <div class="grow"></div>
+        ${ctx.isHost ? '<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>'
+          : '<p class="muted small" style="text-align:center;margin:0">Das Haupthandy entscheidet, wie es weitergeht.</p>'}`;
+    }
     const totals = g.totals || {};
     const best = Math.max(0, ...players.map((p) => totals[p.id] || 0));
     const winners = players.filter((p) => (totals[p.id] || 0) === best && best > 0);
