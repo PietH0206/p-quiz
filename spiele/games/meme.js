@@ -108,7 +108,12 @@ const CSS = `
 .mm-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mm-thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-hi); }
 .mm-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mm-thumb button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 8px; border: 0; background: rgba(0,0,0,.7); color: #fff; }
+.mm-thumb .x { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 8px; border: 0; background: rgba(0,0,0,.72); color: #fff; }
+.mm-thumb .who { position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: rgba(0,0,0,.65); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-thumb.ask img { opacity: .35; }
+.mm-thumb .sure { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; }
+.mm-thumb .sure button { width: 100%; min-height: 32px; border-radius: 8px; border: 0; font-weight: 700; font-size: 12px; }
+.mm-thumb .sure .yes { background: var(--danger); color: #fff; } .mm-thumb .sure .no { background: rgba(255,255,255,.85); color: #0B0A08; }
 .mm-file { position: relative; overflow: hidden; }
 .mm-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .mm-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); }
@@ -170,6 +175,10 @@ export function mount(ctx) {
   let openPack = null;            // im Paket-Verwalter geöffnet
   let packIdx = {};               // Bild-IDs des geöffneten Pakets
   let uploadMsg = '';
+  let allowUpload = false;          // dürfen Spieler hochladen? (stellt das Haupthandy ein, bleibt gespeichert)
+  let confirmDel = null;            // Bild, das gerade zum Löschen angetippt wurde
+  const canUpload = () => ctx.isHost || allowUpload;
+  const canDelete = (info) => ctx.isHost || (info?.uid && info.uid === ctx.me);
   let startErr = '';
   const imgCache = new Map();     // eigene Bilder: "pack/id" → dataURL
   let writeTimer = null;
@@ -370,11 +379,13 @@ export function mount(ctx) {
 
   // ---------- Eigene Pakete ----------
   async function createPack(name) {
+    if (!canUpload()) return;
     const id = 'own' + Date.now().toString(36);
     await db.set(`memes/packs/${id}`, { name: name.slice(0, 30), by: byId(ctx.me).name || 'Haupthandy', at: Date.now(), n: 0 });
     openPack = id; listenPack();
   }
   async function upload(files) {
+    if (!canUpload()) { uploadMsg = 'Hochladen ist gerade nicht erlaubt.'; draw(true); return; }
     let ok = 0, fail = 0;
     for (const f of files) {
       if (!f.type.startsWith('image/')) { fail++; continue; }
@@ -383,7 +394,7 @@ export function mount(ctx) {
         const d = await readImage(f);
         const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         await db.set(`memes/img/${openPack}/${id}`, { d, at: Date.now() });
-        await db.set(`memes/idx/${openPack}/${id}`, { at: Date.now(), by: byId(ctx.me).name || 'Haupthandy' });
+        await db.set(`memes/idx/${openPack}/${id}`, { at: Date.now(), by: byId(ctx.me).name || 'Haupthandy', uid: ctx.me });
         imgCache.set(`${openPack}/${id}`, d);
         ok++;
       } catch (e) { console.warn(e); fail++; }
@@ -461,7 +472,12 @@ export function mount(ctx) {
     if (a === 'packs') { view = 'packs'; openPack = null; uploadMsg = ''; draw(true); }
     if (a === 'packs-back') { if (openPack) { openPack = null; stopPack?.(); uploadMsg = ''; } else view = 'game'; draw(true); }
     if (a === 'open-pack') { openPack = el.dataset.v; uploadMsg = ''; listenPack(); draw(true); }
-    if (a === 'del-img' && ctx.isHost) deleteImg(el.dataset.v);
+    if (a === 'del-img' && canDelete(packIdx[el.dataset.v])) {
+      if (confirmDel === el.dataset.v) { confirmDel = null; deleteImg(el.dataset.v); }
+      else { confirmDel = el.dataset.v; draw(true); }
+    }
+    if (a === 'del-cancel') { confirmDel = null; draw(true); }
+    if (a === 'allow-upload' && ctx.isHost) db.set('memes/allowUpload', !allowUpload);
     if (a === 'del-pack' && ctx.isHost) { el.textContent = 'Wirklich löschen? Nochmal tippen'; el.dataset.a = 'del-pack-ok'; }
     else if (a === 'del-pack-ok' && ctx.isHost) deletePack(openPack);
   }
@@ -551,7 +567,11 @@ export function mount(ctx) {
 
   function viewSetup() {
     const s = g.settings;
-    const ownBtn = `<button class="btn secondary" data-a="packs">Eigene Bilder hochladen</button>`;
+    const ownBtn = ctx.isHost
+      ? `<button class="btn secondary" data-a="packs">Eigene Bilder verwalten</button>
+         <label class="card switch"><span><b>Spieler dürfen Bilder hochladen</b><br><span class="muted small">Sonst nur das Haupthandy</span></span>
+           <input type="checkbox" data-a="allow-upload" ${allowUpload ? 'checked' : ''}><span class="track"></span></label>`
+      : allowUpload ? `<button class="btn secondary" data-a="packs">Eigene Bilder hochladen</button>` : '';
     if (!ctx.isHost) {
       return `<div class="grow"></div><div class="stack" style="align-items:center;text-align:center;gap:10px">
         <h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p>
@@ -746,21 +766,29 @@ export function mount(ctx) {
       const list = Object.entries(ownPacks);
       return `<div class="row between"><span class="label">Eigene Bilder</span><button class="link" data-a="packs-back">Zurück</button></div>
         <h1>Eigene Pakete</h1>
-        <p class="muted" style="margin:0">Leg ein Paket an (z. B. „Insider“) und lade Fotos vom Handy hoch. Das Haupthandy kann es dann wie die anderen Pakete auswählen.</p>
+        <p class="muted" style="margin:0">Leg ein Paket an (z. B. „Insider“) und lade Fotos vom Handy hoch. Die Bilder bleiben dauerhaft gespeichert, bis sie jemand löscht. Das Haupthandy wählt das Paket dann wie die anderen aus.</p>
         <div class="card players">${list.length ? list.map(([id, p]) => `<button class="player" data-a="open-pack" data-v="${esc(id)}" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:var(--text)">
             <span class="nm">${esc(p.name)}</span><span class="muted small">${p.n || 0} Bilder</span><span class="muted">›</span></button>`).join('') : '<div class="empty">Noch keine eigenen Pakete.</div>'}</div>
-        <form class="stack" data-form="newpack" style="gap:8px"><label class="label" for="mm-packname">Neues Paket</label>
+        ${canUpload() ? `<form class="stack" data-form="newpack" style="gap:8px"><label class="label" for="mm-packname">Neues Paket</label>
           <input class="input" id="mm-packname" maxlength="30" placeholder="Name, z. B. Insider" autocomplete="off">
-          <button class="btn" type="submit">Paket anlegen</button></form>`;
+          <button class="btn" type="submit">Paket anlegen</button></form>` : '<p class="muted small" style="text-align:center;margin:0">Hochladen ist gerade nicht erlaubt – das Haupthandy kann es freigeben.</p>'}`;
     }
     const p = ownPacks[openPack] || { name: '…' };
     const ids = Object.keys(packIdx).sort((a, b) => (packIdx[b].at || 0) - (packIdx[a].at || 0));
     return `<div class="row between"><span class="label">Eigenes Paket</span><button class="link" data-a="packs-back">Zurück</button></div>
       <h1>${esc(p.name)}</h1>
-      <label class="btn mm-file">Bilder hinzufügen<input type="file" accept="image/*" multiple data-upload></label>
+      ${canUpload() ? '<label class="btn mm-file">Bilder hinzufügen<input type="file" accept="image/*" multiple data-upload></label>' : '<p class="muted small" style="text-align:center;margin:0">Hochladen ist gerade nicht erlaubt.</p>'}
       ${uploadMsg ? `<p class="muted small" style="margin:0;text-align:center">${esc(uploadMsg)}</p>` : ''}
-      <div class="mm-thumbs">${ids.map((id) => `<div class="mm-thumb" data-thumb="${esc(openPack + '/' + id)}">${imgCache.has(openPack + '/' + id) ? `<img src="${esc(imgCache.get(openPack + '/' + id))}" alt="">` : ''}
-        ${ctx.isHost ? `<button data-a="del-img" data-v="${esc(id)}" aria-label="Bild löschen">✕</button>` : ''}</div>`).join('')}</div>
+      <p class="muted small" style="margin:0">${ids.length} Bilder · ${ctx.isHost ? 'Tippe auf ✕ und dann auf „Löschen“, um ein Bild einzeln zu entfernen.' : 'Eigene Bilder kannst du mit ✕ wieder löschen.'}</p>
+      <div class="mm-thumbs">${ids.map((id) => {
+        const info = packIdx[id] || {};
+        const k = openPack + '/' + id;
+        return `<div class="mm-thumb ${confirmDel === id ? 'ask' : ''}" data-thumb="${esc(k)}">${imgCache.has(k) ? `<img src="${esc(imgCache.get(k))}" alt="">` : ''}
+          ${info.by ? `<span class="who">${esc(info.by)}</span>` : ''}
+          ${canDelete(info) ? (confirmDel === id
+            ? `<div class="sure"><button class="yes" data-a="del-img" data-v="${esc(id)}">Löschen</button><button class="no" data-a="del-cancel">Abbrechen</button></div>`
+            : `<button class="x" data-a="del-img" data-v="${esc(id)}" aria-label="Bild löschen">✕</button>`) : ''}</div>`;
+      }).join('')}</div>
       ${ids.length ? '' : '<div class="empty">Noch keine Bilder in diesem Paket.</div>'}
       <div class="grow"></div>
       ${ctx.isHost ? '<button class="btn danger" data-a="del-pack">Paket löschen</button>' : ''}`;
@@ -870,12 +898,13 @@ export function mount(ctx) {
     draw(false);
   });
   const stopPacks = db.listen('memes/packs', (v) => { ownPacks = v || {}; draw(true); });
+  const stopAllow = db.listen('memes/allowUpload', (v) => { allowUpload = v === true; draw(true); });
 
   return {
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(false); },
     unmount() {
       flushText();
-      stop(); stopPacks(); stopPack?.(); clearTimeout(timer); clearInterval(tick); clearTimeout(writeTimer);
+      stop(); stopPacks(); stopAllow(); stopPack?.(); clearTimeout(timer); clearInterval(tick); clearTimeout(writeTimer);
       ctx.root.removeEventListener('click', onClick); ctx.root.removeEventListener('submit', onSubmit);
       ctx.root.removeEventListener('change', onChange); ctx.root.removeEventListener('input', onInput);
       ctx.root.removeEventListener('pointerdown', onPointerDown); removeEventListener('pointermove', onPointerMove);
