@@ -37,10 +37,14 @@ const CSS = `
 .kb-task { display: flex; align-items: center; gap: 14px; }
 .kb-letter { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); color: #1A1406; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800; flex: none; }
 .kb-cat { font-size: 21px; font-weight: 700; line-height: 1.2; }
-.kb-bomb { align-self: center; width: min(72vw, 250px); aspect-ratio: 1; border: 0; padding: 0; background: radial-gradient(circle at 50% 55%, rgba(255,106,61,.22), transparent 62%); border-radius: 50%;
+.kb-bomb { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; align-self: center; width: min(72vw, 250px); aspect-ratio: 1; border: 0; padding: 0; background: radial-gradient(circle at 50% 55%, rgba(255,106,61,.22), transparent 62%); border-radius: 50%;
   cursor: pointer; touch-action: manipulation; animation: kb-pulse .9s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
 .kb-bomb:active { transform: scale(.94); }
 .kb-bomb svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.kb-hold { position: absolute; inset: -6px; width: calc(100% + 12px) !important; height: calc(100% + 12px) !important; transform: rotate(-90deg); pointer-events: none; }
+.kb-hold circle { fill: none; stroke: #FF6A3D; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.kb-bomb.holding { animation: none; transform: scale(.95); }
+.kb-bomb.holding .kb-hold circle { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
 .kb-bomb.small { width: 120px; animation: none; background: none; cursor: default; }
 @keyframes kb-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 .kb-spark { animation: kb-flicker .18s steps(2) infinite; transform-origin: 101px 9px; }
@@ -147,11 +151,27 @@ export function mount(ctx) {
     try { navigator.vibrate?.(30); } catch { /* egal */ }
     try { await db.update(ctx.path, { holder: n, passes: (g.passes || 0) + 1 }); } finally { setTimeout(() => { passing = false; }, 300); }
   }
+  // Weitergeben nur nach 1 Sekunde Gedrückthalten
+  const HOLD_MS = 1000;
+  let holdT = null, holdEl = null;
+  function holdStart(e) {
+    const el = e.target.closest('[data-hold]'); if (!el) return;
+    e.preventDefault();
+    holdCancel();
+    holdEl = el; el.classList.add('holding');
+    try { el.setPointerCapture(e.pointerId); } catch { /* egal */ }
+    holdT = setTimeout(() => { holdT = null; el.classList.remove('holding'); pass(); }, HOLD_MS);
+  }
+  function holdCancel() {
+    clearTimeout(holdT); holdT = null;
+    holdEl?.classList.remove('holding'); holdEl = null;
+  }
+  const noMenu = (e) => { if (e.target.closest('[data-hold]')) e.preventDefault(); };
+
   function onClick(e) {
     const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
     const a = el.dataset.a;
     if (a === 'start') { el.disabled = true; newRound(1); }
-    if (a === 'pass') pass();
     if (a === 'fix' && ctx.isHost && g.phase === 'boom') db.update(ctx.path, { loser: el.dataset.id, [`history/${g.round}/loser`]: el.dataset.id });
     if (a === 'next') next();
     if (a === 'again') write({ phase: 'setup', round: null, cat: null, letter: null, order: null, holder: null, passes: null, loser: null, history: null, used: null });
@@ -172,7 +192,7 @@ export function mount(ctx) {
   function vSetup() {
     const s = g.settings;
     const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Kategorie und Anfangsbuchstabe gelten für alle.
-      Wer die Bombe hat, sagt laut einen passenden Begriff und tippt auf die Bombe – dann ist der Nächste dran. Schon genannte Begriffe zählen nicht.
+      Wer die Bombe hat, sagt laut einen passenden Begriff und hält die Bombe 1 Sekunde gedrückt – dann ist der Nächste dran. Schon genannte Begriffe zählen nicht.
       Irgendwann zwischen <b>${Math.min(s.min, s.max)} und ${Math.max(s.min, s.max)} Sekunden</b> geht sie hoch – wer sie dann hat, verliert die Runde.
       Jede überstandene Runde bringt 1 Punkt.</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><div class="kb-bomb small">${BOMB}</div><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
@@ -190,8 +210,8 @@ export function mount(ctx) {
     let x = head(`${g.passes || 0}× weitergegeben`) + task();
     if (g.holder === ctx.me) {
       x += `<p class="kb-turn">Du bist dran!</p>
-        <button class="kb-bomb" data-a="pass" aria-label="Bombe weitergeben">${BOMB}</button>
-        <p class="kb-hint">Begriff laut sagen – dann auf die Bombe tippen.<br>Sie geht weiter an <b>${esc(byId(nextOf(ctx.me)).name)}</b>.</p>`;
+        <button class="kb-bomb" data-hold aria-label="Bombe 1 Sekunde gedrückt halten zum Weitergeben">${BOMB}<svg class="kb-hold" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" pathLength="100"/></svg></button>
+        <p class="kb-hint">Begriff laut sagen – dann <b>1 Sekunde</b> auf die Bombe drücken.<br>Sie geht weiter an <b>${esc(byId(nextOf(ctx.me)).name)}</b>.</p>`;
     } else {
       const meNext = ctx.isPlayer && nextOf(g.holder) === ctx.me;
       x += `<div class="grow"></div><div class="k-center">${A(h, 64)}<p class="kb-turn">${esc(h.name)} hat die Bombe</p>
@@ -241,6 +261,9 @@ export function mount(ctx) {
   }
 
   ctx.root.addEventListener('click', onClick);
+  ctx.root.addEventListener('pointerdown', holdStart);
+  ctx.root.addEventListener('pointerup', holdCancel); ctx.root.addEventListener('pointercancel', holdCancel); ctx.root.addEventListener('lostpointercapture', holdCancel);
+  ctx.root.addEventListener('contextmenu', noMenu);
   ctx.root.addEventListener('input', onInput); ctx.root.addEventListener('change', onChange);
   const stop = db.listen(ctx.path, (v) => {
     g = v;
@@ -251,7 +274,10 @@ export function mount(ctx) {
   return {
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
-      stop(); timer.clear(); ctx.root.classList.remove('kb-shake');
+      stop(); timer.clear(); holdCancel(); ctx.root.classList.remove('kb-shake');
+      ctx.root.removeEventListener('pointerdown', holdStart);
+      ctx.root.removeEventListener('pointerup', holdCancel); ctx.root.removeEventListener('pointercancel', holdCancel); ctx.root.removeEventListener('lostpointercapture', holdCancel);
+      ctx.root.removeEventListener('contextmenu', noMenu);
       ctx.root.removeEventListener('click', onClick);
       ctx.root.removeEventListener('input', onInput); ctx.root.removeEventListener('change', onChange);
     }
