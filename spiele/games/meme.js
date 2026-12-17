@@ -1,6 +1,6 @@
 // ------------------------------------------------------------
 // MEME-DUELL
-// Jeder bekommt ein Bild oder GIF und beschriftet es (oben/unten).
+// Jeder bekommt ein Bild oder GIF und beschriftet es: Textfelder frei aufziehen, Schrift passt sich an.
 // Modi: Normal (jeder ein Zufallsbild), Themen (mit Vorgabe), Gleiches Meme (alle dasselbe Bild),
 //       Entspannt (keine Punkte, Memes werden nur gezeigt).
 // Danach werden alle Memes nacheinander gezeigt, alle stimmen ab:
@@ -54,12 +54,20 @@ const CSS = `
 .mm-frame { position: relative; display: table; max-width: 100%; margin: 0 auto; border-radius: 10px; overflow: hidden; background: #000; }
 .mm-frame img { display: block; max-width: 100%; max-height: 44vh; min-width: min(100%, 280px); object-fit: contain; }
 .mm-frame.small img { max-height: 120px; min-height: 60px; min-width: 80px; }
-.mm-frame .tx { position: absolute; left: 4%; right: 4%; text-align: center; color: #fff; text-transform: uppercase; overflow-wrap: anywhere;
-  font-family: Impact, 'Anton', 'Arial Narrow Bold', sans-serif; font-weight: 400; line-height: 1.05; letter-spacing: .01em;
-  font-size: clamp(16px, 7.5vw, 36px);
-  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000; }
-.mm-frame.small .tx { font-size: 10px; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
-.mm-frame .tx.top { top: 3%; } .mm-frame .tx.bot { bottom: 3%; }
+.mm-frame .bx { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mm-frame .bt { width: 100%; text-align: center; color: #fff; text-transform: uppercase; overflow-wrap: normal; word-break: normal;
+  font-family: Impact, 'Anton', 'Arial Narrow Bold', sans-serif; font-weight: 400; line-height: 1.05; letter-spacing: .01em; font-size: 20px;
+  text-shadow: -.06em -.06em 0 #000, .06em -.06em 0 #000, -.06em .06em 0 #000, .06em .06em 0 #000, 0 .06em 0 #000, 0 -.06em 0 #000, .06em 0 0 #000, -.06em 0 0 #000; }
+/* Editor: Textfelder zeichnen, verschieben, Größe ändern */
+.mm-edit { touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.mm-edit .bx { outline: 1.5px dashed rgba(255,255,255,.75); outline-offset: -1px; cursor: move; overflow: visible; }
+.mm-edit .bx.sel { outline: 2px solid var(--accent); }
+.mm-edit .bx .ph-t { color: rgba(255,255,255,.65); font-family: Inter, sans-serif; text-transform: none; text-shadow: none; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.mm-edit .hd { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid #0B0A08; right: -11px; bottom: -11px; cursor: nwse-resize; display: none; }
+.mm-edit .del { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F2666E; color: #fff; border: 2px solid #0B0A08; right: -12px; top: -12px; font-size: 12px; line-height: 1; display: none; align-items: center; justify-content: center; padding: 0; }
+.mm-edit .bx.sel .hd { display: block; } .mm-edit .bx.sel .del { display: flex; }
+.mm-edit .nb { position: absolute; left: 3px; top: 2px; font: 700 10px Inter, sans-serif; color: #0B0A08; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 4px; text-shadow: none; }
+.mm-edit .bx.sel .nb { background: var(--accent); }
 .mm-frame .ph { width: 240px; height: 180px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; }
 .mm-time { height: 6px; border-radius: 3px; background: var(--surface-hi); overflow: hidden; }
 .mm-time span { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: mm-shrink linear forwards; }
@@ -177,7 +185,13 @@ export function mount(ctx) {
   const avatar = (p, s = 28) => `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .45)}px">${esc((p.name || '?')[0])}</span>`;
   const subsOf = (r = g?.round) => g?.subs?.[`r${r}`] || {};
   const votesOf = (r = g?.round) => g?.votes?.[`r${r}`] || {};
-  const hasText = (s) => !!(s && ((s.top || '').trim() || (s.bot || '').trim()));
+  // Textfelder: {x, y, w, h, t} – Position und Größe relativ zum Bild (0…1)
+  const DEFAULT_BOXES = () => [{ x: 0.04, y: 0.03, w: 0.92, h: 0.22, t: '' }, { x: 0.04, y: 0.75, w: 0.92, h: 0.22, t: '' }];
+  const boxesOf = (s) => (Array.isArray(s?.boxes) ? s.boxes.filter(Boolean)
+    : [{ ...DEFAULT_BOXES()[0], t: s?.top || '' }, { ...DEFAULT_BOXES()[1], t: s?.bot || '' }]);
+  const hasText = (s) => boxesOf(s).some((b) => (b.t || '').trim());
+  const MAX_BOXES = 6;
+  let edit = null;                 // lokal beim Beschriften: { round, boxes, sel }
   const capLeft = () => Math.max(0, Math.ceil((g.capStart + g.settings.capSecs * 1000 - Date.now()) / 1000));
   const voteLeft = () => Math.max(0, Math.ceil((g.voteStart + g.settings.voteSecs * 1000 - Date.now()) / 1000));
 
@@ -189,12 +203,33 @@ export function mount(ctx) {
     if (ref.t === 'own') return imgCache.get(`${ref.p}/${ref.id}`) || '';
     return '';
   }
-  function meme(ref, top, bot, { small = false, live = false } = {}) {
+  const pct = (v) => `${(Math.max(0, Math.min(1, v)) * 100).toFixed(2)}%`;
+  function meme(ref, boxes, { small = false, editor = false } = {}) {
     const src = srcOf(ref);
     const own = ref?.t === 'own' ? `${ref.p}/${ref.id}` : '';
-    return `<div class="mm-frame ${small ? 'small' : ''}" ${own && !src ? `data-own="${esc(own)}"` : ''}>
-      ${src ? `<img src="${esc(src)}" alt="Meme-Bild">` : '<div class="ph">Bild lädt …</div>'}
-      <span class="tx top" ${live ? 'data-live="top"' : ''}>${esc(top || '')}</span><span class="tx bot" ${live ? 'data-live="bot"' : ''}>${esc(bot || '')}</span></div>`;
+    const list = (boxes || []).filter((b) => editor || (b.t || '').trim());
+    return `<div class="mm-frame ${small ? 'small' : ''} ${editor ? 'mm-edit' : ''}" ${editor ? 'data-editor' : ''} ${own && !src ? `data-own="${esc(own)}"` : ''}>
+      ${src ? `<img src="${esc(src)}" alt="Meme-Bild" draggable="false">` : '<div class="ph">Bild lädt …</div>'}
+      ${list.map((b, i) => `<div class="bx ${editor && edit?.sel === i ? 'sel' : ''}" data-bx="${i}" style="left:${pct(b.x)};top:${pct(b.y)};width:${pct(b.w)};height:${pct(b.h)}">
+        <span class="bt">${(b.t || '').trim() ? esc(b.t) : editor ? `<span class="ph-t">Feld ${i + 1}</span>` : ''}</span>
+        ${editor ? `<span class="nb">${i + 1}</span><span class="hd" data-hd="${i}"></span><button class="del" data-del="${i}" aria-label="Feld ${i + 1} löschen">✕</button>` : ''}</div>`).join('')}</div>`;
+  }
+
+  // Schriftgröße so wählen, dass der Text genau ins Feld passt
+  function fitAll(root = ctx.root) {
+    root.querySelectorAll('.mm-frame .bx').forEach((bx) => {
+      const t = bx.querySelector('.bt');
+      if (!t || t.querySelector('.ph-t')) return;
+      const H = bx.clientHeight, W = bx.clientWidth;
+      if (!H || !W) return;
+      let lo = 5, hi = Math.max(6, Math.min(H, 160));
+      while (hi - lo > 0.5) {
+        const mid = (lo + hi) / 2;
+        t.style.fontSize = mid + 'px';
+        if (t.scrollHeight <= H + 1 && t.scrollWidth <= W + 1) lo = mid; else hi = mid;
+      }
+      t.style.fontSize = lo + 'px';
+    });
   }
   async function fillOwn() {
     for (const el of ctx.root.querySelectorAll('[data-own]')) {
@@ -404,6 +439,12 @@ export function mount(ctx) {
       db.update(`${ctx.path}/subs/r${g.round}/${ctx.me}`, { ref, rr: (s.rr || 0) + 1 });
     }
     if (a === 'done') { flushText(); db.update(`${ctx.path}/subs/r${g.round}/${ctx.me}`, { done: true }); }
+    if (a === 'addbox' && edit && edit.boxes.length < MAX_BOXES) {
+      const n = edit.boxes.length;
+      edit.boxes.push({ x: 0.15, y: Math.min(0.7, 0.35 + (n % 3) * 0.1), w: 0.7, h: 0.18, t: '' });
+      edit.sel = edit.boxes.length - 1; saveSoon(); draw(true);
+      ctx.root.querySelector('#mm-text')?.focus();
+    }
     if (a === 'edit') db.update(`${ctx.path}/subs/r${g.round}/${ctx.me}`, { done: false });
     if (a === 'vote') {
       const author = g.order?.[g.idx];
@@ -435,12 +476,14 @@ export function mount(ctx) {
     if (e.target.matches('[data-range]') && ctx.isHost) setSetting(e.target.dataset.range, clampSetting(e.target.dataset.range, e.target.value));
     if (e.target.matches('[data-upload]') && e.target.files?.length) upload([...e.target.files]);
   }
+  const round3 = (v) => Math.round(v * 1000) / 1000;
   function flushText() {
     clearTimeout(writeTimer);
-    const top = ctx.root.querySelector('#mm-top'), bot = ctx.root.querySelector('#mm-bot');
-    if (!top || !bot || g?.phase !== 'caption') return;
-    db.update(`${ctx.path}/subs/r${g.round}/${ctx.me}`, { top: top.value.slice(0, 80), bot: bot.value.slice(0, 80) });
+    if (!edit || g?.phase !== 'caption' || edit.round !== g.round) return;
+    const boxes = edit.boxes.map((b) => ({ x: round3(b.x), y: round3(b.y), w: round3(b.w), h: round3(b.h), t: (b.t || '').slice(0, 120) }));
+    db.update(`${ctx.path}/subs/r${g.round}/${ctx.me}`, { boxes: boxes.length ? boxes : [] , top: null, bot: null });
   }
+  const saveSoon = () => { clearTimeout(writeTimer); writeTimer = setTimeout(flushText, 400); };
   function onInput(e) {
     const t = e.target;
     if (t.matches('[data-range]')) {
@@ -448,11 +491,11 @@ export function mount(ctx) {
       if (out) out.textContent = RANGES[t.dataset.range].fmt(Number(t.value));
       return;
     }
-    if (t.id === 'mm-top' || t.id === 'mm-bot') {
-      const span = ctx.root.querySelector(`[data-live="${t.id === 'mm-top' ? 'top' : 'bot'}"]`);
-      if (span) span.textContent = t.value;
-      clearTimeout(writeTimer);
-      writeTimer = setTimeout(flushText, 500);
+    if (t.id === 'mm-text' && edit?.boxes[edit.sel]) {
+      edit.boxes[edit.sel].t = t.value;
+      const bt = ctx.root.querySelector(`[data-editor] [data-bx="${edit.sel}"] .bt`);
+      if (bt) { bt.textContent = t.value; if (!t.value.trim()) bt.innerHTML = `<span class="ph-t">Feld ${edit.sel + 1}</span>`; fitAll(); }
+      saveSoon();
     }
   }
 
@@ -465,18 +508,20 @@ export function mount(ctx) {
     if (!force && html === lastHtml) return;
     lastHtml = html;
     // Eingaben beim Neuzeichnen behalten
+    draw.textFocus = document.activeElement?.id === 'mm-text';
     const keep = {};
     let focusId = null;
-    ['mm-top', 'mm-bot', 'mm-packname'].forEach((id) => { const el = ctx.root.querySelector('#' + id); if (el) { keep[id] = el.value; if (document.activeElement === el) focusId = id; } });
+    ['mm-packname'].forEach((id) => { const el = ctx.root.querySelector('#' + id); if (el) { keep[id] = el.value; if (document.activeElement === el) focusId = id; } });
     let out = html;
     if (g.phase === 'caption' && view === 'game') out = out.replace('%%BAR%%', bar(g.capStart, g.settings.capSecs));
     if (g.phase === 'vote' && view === 'game') out = out.replace('%%BAR%%', bar(g.voteStart, g.settings.voteSecs));
     ctx.root.innerHTML = out;
     for (const [id, v] of Object.entries(keep)) { const el = ctx.root.querySelector('#' + id); if (el) el.value = v; }
-    const live = ctx.root.querySelector('[data-live="top"]'); if (live && keep['mm-top'] != null) live.textContent = keep['mm-top'];
-    const liveB = ctx.root.querySelector('[data-live="bot"]'); if (liveB && keep['mm-bot'] != null) liveB.textContent = keep['mm-bot'];
+    const textFocused = draw.textFocus;
     if (focusId) ctx.root.querySelector('#' + focusId)?.focus({ preventScroll: true });
+    if (textFocused) { const ti = ctx.root.querySelector('#mm-text'); if (ti) { ti.focus({ preventScroll: true }); ti.setSelectionRange(ti.value.length, ti.value.length); } }
     fillOwn();
+    fitAll();
   }
 
   function slider(k, value) {
@@ -548,13 +593,19 @@ export function mount(ctx) {
       const max = g.settings.rerolls;
       const left = Math.max(0, max - (mine.rr || 0));
       if (mine.done) {
-        html += meme(mine.ref, mine.top, mine.bot) +
+        html += meme(mine.ref, boxesOf(mine)) +
           `<div class="stack" style="align-items:center;text-align:center;gap:6px"><b>Fertig ✓</b><span class="muted small">Warte auf die anderen … (${done}/${players.length})</span></div>
           <button class="btn secondary" data-a="edit">Nochmal bearbeiten</button>`;
       } else {
-        html += meme(mine.ref, mine.top, mine.bot, { live: true }) +
-          `<div class="field"><label class="label" for="mm-top">Text oben</label><input class="input" id="mm-top" maxlength="80" autocomplete="off" placeholder="Text oben" value="${esc(mine.top || '')}"></div>
-          <div class="field"><label class="label" for="mm-bot">Text unten</label><input class="input" id="mm-bot" maxlength="80" autocomplete="off" placeholder="Text unten" value="${esc(mine.bot || '')}"></div>
+        if (!edit || edit.round !== g.round) edit = { round: g.round, boxes: boxesOf(mine).map((b) => ({ ...b })), sel: 0 };
+        if (edit.sel >= edit.boxes.length) edit.sel = edit.boxes.length - 1;
+        const cur = edit.boxes[edit.sel];
+        html += meme(mine.ref, edit.boxes, { editor: true }) +
+          `<p class="muted small" style="margin:-4px 0 0;text-align:center">Auf dem Bild ein Feld aufziehen · Feld antippen zum Bearbeiten, ziehen zum Verschieben, Ecke zum Vergrößern</p>
+          ${cur ? `<div class="field"><label class="label" for="mm-text">Text für Feld ${edit.sel + 1}</label>
+            <input class="input" id="mm-text" maxlength="120" autocomplete="off" placeholder="Text eingeben" value="${esc(cur.t || '')}"></div>`
+          : '<p class="muted" style="text-align:center;margin:0">Kein Textfeld – zieh eins auf dem Bild auf.</p>'}
+          <button class="btn secondary" data-a="addbox" ${edit.boxes.length >= MAX_BOXES ? 'disabled' : ''}>+ Textfeld</button>
           <div class="row" style="gap:8px">
             ${mode() === 'gleich' ? '' : `<button class="btn secondary" data-a="reroll" ${left === 0 ? 'disabled' : ''}>Anderes Bild${max === 0 ? '' : ` (${left})`}</button>`}
             <button class="btn" data-a="done">Fertig</button></div>`;
@@ -577,7 +628,7 @@ export function mount(ctx) {
     const v = votesOf()[author] || {};
     const present = players.filter((p) => p.online !== false && p.id !== author);
     const n = present.filter((p) => v[p.id] != null).length;
-    let html = header(`Meme ${g.idx + 1} von ${g.order.length} · <b data-secs style="color:var(--text)">${voteLeft()}</b> s`) + '%%BAR%%' + topicBox() + meme(s.ref, s.top, s.bot);
+    let html = header(`Meme ${g.idx + 1} von ${g.order.length} · <b data-secs style="color:var(--text)">${voteLeft()}</b> s`) + '%%BAR%%' + topicBox() + meme(s.ref, boxesOf(s));
     if (relaxed()) {
       html += '<div class="grow"></div>';
       if (ctx.isHost) html += `<button class="btn secondary" data-a="skip-vote">Weiter</button>`;
@@ -620,7 +671,7 @@ export function mount(ctx) {
 
   function gallery(r, ids) {
     const subs = g.subs?.[`r${r}`] || {};
-    return `<div class="mm-gallery">${ids.map((id) => `<figure>${meme(subs[id].ref, subs[id].top, subs[id].bot, { small: true })}<figcaption>${esc(byId(id).name)}</figcaption></figure>`).join('')}</div>`;
+    return `<div class="mm-gallery">${ids.map((id) => `<figure>${meme(subs[id].ref, boxesOf(subs[id]), { small: true })}<figcaption>${esc(byId(id).name)}</figcaption></figure>`).join('')}</div>`;
   }
 
   function viewResults() {
@@ -642,10 +693,10 @@ export function mount(ctx) {
     let html = `<div class="row between"><span class="label">Runde ${g.round} von ${g.settings.rounds} · Ergebnis</span></div>${topicBox()}`;
     if (best) {
       const s = subs[best];
-      html += `<div class="stack" style="align-items:center;text-align:center;gap:6px"><span class="mm-tag gold">Meme der Runde</span>${meme(s.ref, s.top, s.bot)}
+      html += `<div class="stack" style="align-items:center;text-align:center;gap:6px"><span class="mm-tag gold">Meme der Runde</span>${meme(s.ref, boxesOf(s))}
         <span class="row" style="gap:8px">${avatar(byId(best), 24)}<b>${esc(byId(best).name)}</b><span class="muted small">${rp[best]} Punkte</span></span></div>`;
       html += `<div class="card" style="padding:4px 14px">${ranked.slice(1).map((id) => `<div class="mm-res">
-          <div style="width:96px;flex:none">${meme(subs[id].ref, subs[id].top, subs[id].bot, { small: true })}</div>
+          <div style="width:96px;flex:none">${meme(subs[id].ref, boxesOf(subs[id]), { small: true })}</div>
           <span class="stack" style="gap:2px">${'<span class="row" style="gap:6px">' + avatar(byId(id), 22) + '<b>' + esc(byId(id).name) + '</b></span>'}<span class="muted small">${breakdown(votesOf()[id])}</span></span>
           <span class="pts">${rp[id]}</span></div>`).join('')}</div>`;
     } else {
@@ -681,7 +732,7 @@ export function mount(ctx) {
         <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5l4.4 3.8L12 5.5l4.1 6.8 4.4-3.8-1.8 9H5.3z" fill="#D6B46A"/><rect x="5.3" y="18.8" width="13.4" height="2.2" rx="1.1" fill="#B08A43"/></svg>
         <h1>${winners.length ? `${winners.map((p) => esc(p.name)).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!` : 'Keine Punkte – nächstes Mal!'}</h1></div>
       ${standings(false)}`;
-    if (top?.s) html += `<div class="stack" style="align-items:center;text-align:center;gap:6px"><span class="mm-tag gold">Bestes Meme des Spiels</span>${meme(top.s.ref, top.s.top, top.s.bot)}
+    if (top?.s) html += `<div class="stack" style="align-items:center;text-align:center;gap:6px"><span class="mm-tag gold">Bestes Meme des Spiels</span>${meme(top.s.ref, boxesOf(top.s))}
       <span class="muted small">von ${esc(byId(top.id).name)} · ${top.pts} Punkte</span></div>`;
     html += '<div class="grow"></div>';
     if (ctx.isHost) html += `<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
@@ -714,6 +765,82 @@ export function mount(ctx) {
       ${ctx.isHost ? '<button class="btn danger" data-a="del-pack">Paket löschen</button>' : ''}`;
   }
 
+  // ---------- Textfelder mit dem Finger: aufziehen, verschieben, Größe ändern ----------
+  let drag = null;
+  function frameRect() { const f = ctx.root.querySelector('[data-editor]'); return f ? f.getBoundingClientRect() : null; }
+  function onPointerDown(e) {
+    const frame = e.target.closest('[data-editor]');
+    if (!frame || !edit) return;
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      e.preventDefault();
+      edit.boxes.splice(Number(del.dataset.del), 1);
+      edit.sel = Math.max(0, Math.min(edit.sel, edit.boxes.length - 1));
+      saveSoon(); draw(true); return;
+    }
+    const r = frame.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    const hd = e.target.closest('[data-hd]');
+    const bx = e.target.closest('[data-bx]');
+    if (hd) { const i = Number(hd.dataset.hd); drag = { kind: 'size', i, b0: { ...edit.boxes[i] }, px, py }; }
+    else if (bx) {
+      const i = Number(bx.dataset.bx);
+      if (edit.sel !== i) { edit.sel = i; draw(true); }
+      drag = { kind: 'move', i, b0: { ...edit.boxes[i] }, px, py, moved: false };
+    } else if (edit.boxes.length < MAX_BOXES) {
+      drag = { kind: 'new', px, py, i: null };
+    } else return;
+    e.preventDefault();
+    try { ctx.root.querySelector('[data-editor]').setPointerCapture(e.pointerId); } catch { /* egal */ }
+  }
+  function onPointerMove(e) {
+    if (!drag) return;
+    const r = frameRect(); if (!r) return;
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    const minW = 0.12, minH = 0.08;
+    if (drag.kind === 'new') {
+      if (drag.i == null) {
+        if (Math.abs(px - drag.px) < 0.03 && Math.abs(py - drag.py) < 0.03) return;
+        edit.boxes.push({ x: drag.px, y: drag.py, w: 0.01, h: 0.01, t: '' });
+        drag.i = edit.boxes.length - 1; edit.sel = drag.i; draw(true);
+      }
+      const b = edit.boxes[drag.i];
+      b.x = Math.min(px, drag.px); b.y = Math.min(py, drag.py);
+      b.w = Math.abs(px - drag.px); b.h = Math.abs(py - drag.py);
+    } else if (drag.kind === 'move') {
+      const b = edit.boxes[drag.i], b0 = drag.b0;
+      if (Math.abs(px - drag.px) + Math.abs(py - drag.py) > 0.01) drag.moved = true;
+      b.x = Math.max(0, Math.min(1 - b0.w, b0.x + px - drag.px));
+      b.y = Math.max(0, Math.min(1 - b0.h, b0.y + py - drag.py));
+    } else if (drag.kind === 'size') {
+      const b = edit.boxes[drag.i], b0 = drag.b0;
+      b.w = Math.max(minW, Math.min(1 - b0.x, b0.w + px - drag.px));
+      b.h = Math.max(minH, Math.min(1 - b0.y, b0.h + py - drag.py));
+    }
+    const el = ctx.root.querySelector(`[data-editor] [data-bx="${drag.i}"]`);
+    const b = edit.boxes[drag.i];
+    if (el && b) { el.style.left = pct(b.x); el.style.top = pct(b.y); el.style.width = pct(b.w); el.style.height = pct(b.h); fitAll(); }
+  }
+  function onPointerUp() {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.kind === 'new' && d.i != null) {
+      const b = edit.boxes[d.i];
+      b.w = Math.max(b.w, 0.12); b.h = Math.max(b.h, 0.08);
+      b.x = Math.min(b.x, 1 - b.w); b.y = Math.min(b.y, 1 - b.h);
+      draw(true);
+      ctx.root.querySelector('#mm-text')?.focus({ preventScroll: true });
+    } else if (d.kind === 'new') {
+      // nur getippt, nichts aufgezogen
+      return;
+    } else if (d.kind === 'move' && !d.moved) {
+      ctx.root.querySelector('#mm-text')?.focus({ preventScroll: true });
+    }
+    saveSoon();
+  }
+  const onLoadImg = (e) => { if (e.target.tagName === 'IMG' && e.target.closest('.mm-frame')) fitAll(); };
+  const onResize = () => fitAll();
+
   // Sekunden
   tick = setInterval(() => {
     if (!g || view !== 'game') return;
@@ -728,6 +855,12 @@ export function mount(ctx) {
   ctx.root.addEventListener('submit', onSubmit);
   ctx.root.addEventListener('change', onChange);
   ctx.root.addEventListener('input', onInput);
+  ctx.root.addEventListener('pointerdown', onPointerDown);
+  addEventListener('pointermove', onPointerMove);
+  addEventListener('pointerup', onPointerUp);
+  addEventListener('pointercancel', onPointerUp);
+  ctx.root.addEventListener('load', onLoadImg, true);
+  addEventListener('resize', onResize);
   const stop = db.listen(ctx.path, (v) => {
     const prev = g?.phase;
     g = v;
@@ -744,6 +877,9 @@ export function mount(ctx) {
       stop(); stopPacks(); stopPack?.(); clearTimeout(timer); clearInterval(tick); clearTimeout(writeTimer);
       ctx.root.removeEventListener('click', onClick); ctx.root.removeEventListener('submit', onSubmit);
       ctx.root.removeEventListener('change', onChange); ctx.root.removeEventListener('input', onInput);
+      ctx.root.removeEventListener('pointerdown', onPointerDown); removeEventListener('pointermove', onPointerMove);
+      removeEventListener('pointerup', onPointerUp); removeEventListener('pointercancel', onPointerUp);
+      ctx.root.removeEventListener('load', onLoadImg, true); removeEventListener('resize', onResize);
     }
   };
 }
