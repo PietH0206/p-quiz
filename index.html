@@ -1262,7 +1262,7 @@ async function testDevice(){
   }
 }
 function openSettings(){
-  show('settings'); renderAfter();
+  show('settings'); renderAfter(); renderDiag();
   if (!playlists.length) loadPlaylists(); else renderSelInfo();
   loadDevices();
 }
@@ -1272,7 +1272,7 @@ function openPlaylists(){
 }
 
 /* ---------- Stapel ---------- */
-const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
 const cleanTitle = s => String(s || '').replace(/\s[-–]\s.*$/, '').replace(/[(\[].*?[)\]]/g, '');
 const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -1467,7 +1467,9 @@ async function wakeHold(){
   try { const dev = await resolveDevice(); if (!dev.guess) { clip.dev = dev; await playSilence(dev.id); } } catch {}
 }
 // Startstelle zufällig zwischen 30 und 70 % des Songs. Bei sehr kurzen Songs so, dass die Hörzeit noch hineinpasst.
+// Ist die Länge unbekannt, wird mit 2:30 gerechnet. Die echte Länge kommt dann beim Abspielen von Spotify.
 function startPos(dur, secs){
+  dur = dur || 150000;
   const L = secs * 1000 + 500;
   let lo = 0.30 * dur, hi = Math.min(0.70 * dur, dur - L);
   if (hi < lo) { lo = hi = Math.max(0, Math.min(0.30 * dur, dur - L)); }
@@ -1522,7 +1524,7 @@ async function playClip(card, onEnd, resume){
   Object.assign(clip, { on:true, card, onEnd, dev, pos0:pos, t0:Date.now(), end:Date.now() + dur });
   clip.timer = setTimeout(() => { if (tok === clip.token) { clip.token++; clip.on = false; holdMusic(); onEnd(); } }, dur);
   // Läuft wirklich dieser Song, und an der richtigen Stelle? (Ergebnis für startSong, die Korrektur der Stelle passiert immer)
-  const check = verifyPlay(card, tok, dev, pos, !resume && !card.start, prevUri).catch(e => { if (e instanceof AuthError) throw e; return 'ok'; });
+  const check = verifyPlay(card, tok, dev, pos, !resume && !card.duration, prevUri).catch(e => { if (e instanceof AuthError) throw e; return 'ok'; });
   check.catch(() => {});
   return { tok, dur, check };
 }
@@ -1539,12 +1541,12 @@ function sameSong(item, card){
   return !got.length || got.some(a => who.includes(a));
 }
 /* Nach dem Start bei Spotify nachfragen, was läuft, und zwar mehrmals, weil Spotify den neuen Stand oft erst nach ein, zwei Sekunden meldet.
-   Läuft der Song, aber vom Anfang (Spotify hat die Startstelle übergangen), wird an die richtige Stelle gesprungen.
+   Sobald der Song läuft, wird an die Startstelle gesprungen (siehe fixPosition).
    'ok' = läuft, 'track' = dieser Song spielt nicht (nächsten nehmen), 'device' = auf dem Gerät läuft gar nichts.
    Ein noch gemeldeter alter Stand (Stille oder der vorige Song) gilt nie als Fehler des neuen Songs, solange gewartet wird. */
-const PLAY_CHECKS = [700, 600, 700, 800, 1000, 1200];
+const PLAY_CHECKS = [400, 500, 600, 700, 900, 1100, 1300];
 async function verifyPlay(card, tok, dev, pos, unknownStart, prevUri){
-  let st = null, matched = false;
+  let st = null, hit = null;
   for (const wait of PLAY_CHECKS) {
     await sleep(wait);
     if (tok !== clip.token) return 'ok';
@@ -1554,25 +1556,56 @@ async function verifyPlay(card, tok, dev, pos, unknownStart, prevUri){
     if (!item) continue;
     // Noch der alte Stand (Stille oder der vorige Song): weiter warten. Jeder andere Song ist die Karte, notfalls in einer anderen Fassung.
     if (!sameSong(item, card) && (SILENT.has(item.uri) || (prevUri && item.uri === prevUri))) continue;
-    matched = true;
+    hit = st;
     if (st.is_playing === false) continue;
     await fixPosition(card, tok, dev, pos, unknownStart, st);
     return 'ok';
   }
-  if (matched) return 'ok';
+  // Der Song ist da, Spotify meldet ihn aber noch als angehalten: trotzdem an die Startstelle springen
+  if (hit) { await fixPosition(card, tok, dev, pos, unknownStart, hit); return 'ok'; }
   if (!st) return 'device';
   if (st.device && dev && st.device.id !== dev.id && st.device.name !== dev.name && !(dev.name === SDK_LABEL && st.device.name === SDK_NAME)) return 'device';
   return 'track';
 }
-// Startstelle prüfen und bei Bedarf nachsetzen. Ohne bekannte Länge wird die Stelle aus der Länge berechnet, die Spotify jetzt meldet.
+/* An die Startstelle springen. Spotify übergeht die Startstelle beim Abspielen manchmal und meldet trotzdem die gewünschte Stelle zurück.
+   Darum wird immer einmal gesprungen, egal was Spotify meldet. Steht der Song danach laut Spotify noch am Anfang, wird noch einmal gesprungen.
+   Ohne bekannte Länge wird die Stelle aus der Länge berechnet, die Spotify jetzt meldet. Was passiert ist, steht unter Musik bei „Letzter Start“. */
+let playDiag = null;
+const mmss = ms => { const s = Math.max(0, Math.round((ms || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function renderDiag(){
+  const host = $('#devTest');
+  if (!host) return;
+  let p = $('#playDiag');
+  if (!p) { p = el('p', 'muted small'); p.id = 'playDiag'; p.style.margin = '.5rem 0 0'; host.after(p); }
+  const d = playDiag;
+  p.hidden = !d;
+  if (d) p.textContent = 'Letzter Start: „' + d.title + '“ (' + mmss(d.dur) + ' lang). Gewünscht ab ' + mmss(d.want) + ', Spotify meldete ' + mmss(d.got) +
+    (d.err ? '. Springen ging nicht: ' + d.err : d.jumps ? ', gesprungen' + (d.jumps > 1 ? ' (' + d.jumps + ' Mal)' : '') + (typeof d.after === 'number' ? ', danach ' + mmss(d.after) : '') : '') + '.';
+}
 async function fixPosition(card, tok, dev, pos, unknownStart, st){
   let want = pos;
+  const dur = (st.item && st.item.duration_ms) || card.duration || 0;
   if (unknownStart && st.item && st.item.duration_ms) want = startPos(st.item.duration_ms, clipSecs());
-  if (want < 4000 || typeof st.progress_ms !== 'number') return;
-  const now = want + (Date.now() - clip.t0);
-  if (Math.abs(st.progress_ms - now) < 4000) return;
+  const d = playDiag = { title:card.title, dur, want, got:st.progress_ms, jumps:0, err:'' };
+  renderDiag();
+  if (want < 4000 || tok !== clip.token) return;
+  const seek = devId => {
+    if (tok !== clip.token) return Promise.resolve();
+    d.jumps++;
+    return api('/me/player/seek?position_ms=' + Math.round(want + (Date.now() - clip.t0)) + (devId ? '&device_id=' + encodeURIComponent(devId) : ''), { method:'PUT' });
+  };
+  try { await seek(dev && dev.id); }
+  catch (e) { if (e instanceof AuthError) throw e; d.err = e.message || 'Fehler'; renderDiag(); }
+  // Nachsehen, ob der Sprung angekommen ist. Wenn nicht, nochmal, diesmal ohne Geräte-Kennung (dann gilt das gerade aktive Gerät).
+  await sleep(1300);
   if (tok !== clip.token) return;
-  await api('/me/player/seek?position_ms=' + Math.round(now) + (dev && dev.id ? '&device_id=' + encodeURIComponent(dev.id) : ''), { method:'PUT' });
+  const s2 = await api('/me/player').catch(e => { if (e instanceof AuthError) throw e; return null; });
+  if (tok !== clip.token) return;
+  if (s2 && typeof s2.progress_ms === 'number') d.after = s2.progress_ms;
+  if (s2 && typeof s2.progress_ms === 'number' && s2.progress_ms < want - 3000) {
+    try { await seek(null); d.err = ''; } catch (e) { if (e instanceof AuthError) throw e; d.err = e.message || 'Fehler'; }
+  }
+  renderDiag();
 }
 const silentText = () => {
   const d = store.get('device', null), n = isSdkDev(d) ? 'diesem Browser' : d ? '„' + d.name + '“' : 'dem Abspielgerät';
@@ -1658,7 +1691,7 @@ function needsInput(task, check){
    Zusätze wie „- Remastered 2011“, „- Single Version“, „(feat. …)“ oder „[Live]“ gehören nicht zum Titel.
    Groß- und Kleinschreibung, Satzzeichen, Leerzeichen und Akzente zählen nie. */
 const stripExtras = s => String(s || '').replace(/\s+[-–—]\s+.*$/, '').replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/\s+(feat|ft|featuring)\.?\s.*$/i, '').trim();
-const canon = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss')
+const canon = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss')
   .replace(/&/g, ' and ').replace(/\bund\b/g, ' and ').replace(/[^a-z0-9]+/g, '');
 function titleTargets(t){
   const a = stripExtras(t), b = String(t || '').replace(/\s+[-–—]\s+.*$/, '').replace(/\s+(feat|ft|featuring)\.?\s.*$/i, '');
@@ -1854,7 +1887,7 @@ function bingoMissing(marks, win){
   }
   return Math.min(...LINES.map(l => l.filter(i => !marks[i]).length));
 }
-  /* ---------- Hauptmenü und Regeln ---------- */
+/* ---------- Hauptmenü und Regeln ---------- */
 const MODES = {
   turns:{ name:'Zeitstrahl reihum', desc:'Einer ist dran und ordnet ein, die anderen schauen zu.' },
   together:{ name:'Zeitstrahl gleichzeitig', desc:'Alle ordnen denselben Song in ihren eigenen Zeitstrahl ein.' },
@@ -4190,3 +4223,10 @@ function wire(){
 </style>
 </body>
 </html>
+
+
+
+
+
+
+
