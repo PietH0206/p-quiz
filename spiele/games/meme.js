@@ -13,10 +13,14 @@
 import { PACKS, TEST_IMAGES } from './meme-packs.js';
 import { GIPHY_KEY, DEMO } from '../js/config.js';
 
-const ROUND_OPTIONS = [3, 5, 8];
-const CAP_OPTIONS = [60, 90, 120, 180];
-const VOTE_OPTIONS = [10, 15, 20, 30];
-const REROLL_OPTIONS = [0, 1, 2, 3, -1];      // -1 = unbegrenzt
+// Schieberegler: [min, max, Schritt]
+const RANGES = {
+  rounds:   { min: 1,  max: 20,  step: 1, label: 'Runden',                  fmt: (v) => `${v}` },
+  capSecs:  { min: 10, max: 120, step: 5, label: 'Zeit zum Beschriften',    fmt: (v) => `${v} s` },
+  voteSecs: { min: 5,  max: 60,  step: 1, label: 'Zeit zum Abstimmen je Meme', fmt: (v) => `${v} s` },
+  rerolls:  { min: 0,  max: 15,  step: 1, label: 'Bild wechseln erlaubt',   fmt: (v) => (v === 0 ? 'nie' : `${v}×`) }
+};
+const clampSetting = (k, v) => { const r = RANGES[k]; return Math.min(r.max, Math.max(r.min, Math.round(Number(v) || r.min))); };
 const POINTS = { 2: 'gut', 1: 'neutral', 0: 'schlecht' };
 const MAX_UPLOAD_PX = 900;
 
@@ -35,6 +39,10 @@ const CSS = `
 .mm-time { height: 6px; border-radius: 3px; background: var(--surface-hi); overflow: hidden; }
 .mm-time span { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: mm-shrink linear forwards; }
 @keyframes mm-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.mm-range { display: flex; flex-direction: column; gap: 6px; }
+.mm-range .top { display: flex; justify-content: space-between; align-items: baseline; }
+.mm-range output { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.mm-range input { width: 100%; accent-color: var(--accent); height: 28px; }
 .mm-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .mm-pills button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: var(--muted); }
 .mm-pills button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: #1A170F; }
@@ -124,6 +132,7 @@ export function mount(ctx) {
 
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-meme-settings')); } catch { return null; } })();
   const defaults = { rounds: 3, capSecs: 90, voteSecs: 15, rerolls: 2, packs: DEMO ? ['test'] : ['klassiker'], ...(saved || {}) };
+  for (const k of Object.keys(RANGES)) defaults[k] = clampSetting(k, defaults[k]);
 
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
   const avatar = (p, s = 28) => `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .45)}px">${esc((p.name || '?')[0])}</span>`;
@@ -132,7 +141,6 @@ export function mount(ctx) {
   const hasText = (s) => !!(s && ((s.top || '').trim() || (s.bot || '').trim()));
   const capLeft = () => Math.max(0, Math.ceil((g.capStart + g.settings.capSecs * 1000 - Date.now()) / 1000));
   const voteLeft = () => Math.max(0, Math.ceil((g.voteStart + g.settings.voteSecs * 1000 - Date.now()) / 1000));
-  const rerollText = (n) => (n === -1 ? '∞' : String(n));
 
   // ---------- Bilder ----------
   function srcOf(ref) {
@@ -329,7 +337,6 @@ export function mount(ctx) {
     const el = e.target.closest('[data-a]');
     if (!el || el.disabled) return;
     const a = el.dataset.a;
-    if (['rounds', 'capSecs', 'voteSecs', 'rerolls'].includes(a)) setSetting(a, Number(el.dataset.v));
     if (a === 'pack') {
       const cur = new Set(g.settings.packs || []);
       cur.has(el.dataset.v) ? cur.delete(el.dataset.v) : cur.add(el.dataset.v);
@@ -339,7 +346,7 @@ export function mount(ctx) {
     if (a === 'reroll') {
       const s = subsOf()[ctx.me];
       const max = g.settings.rerolls;
-      if (!s || s.done || (max !== -1 && (s.rr || 0) >= max)) return;
+      if (!s || s.done || (s.rr || 0) >= max) return;
       const others = (g.pool || []).filter((r) => !sameRef(r, s.ref));
       if (!others.length) return;
       const ref = others[Math.floor(Math.random() * others.length)];
@@ -374,6 +381,7 @@ export function mount(ctx) {
     if (name) createPack(name);
   }
   function onChange(e) {
+    if (e.target.matches('[data-range]') && ctx.isHost) setSetting(e.target.dataset.range, clampSetting(e.target.dataset.range, e.target.value));
     if (e.target.matches('[data-upload]') && e.target.files?.length) upload([...e.target.files]);
   }
   function flushText() {
@@ -384,6 +392,11 @@ export function mount(ctx) {
   }
   function onInput(e) {
     const t = e.target;
+    if (t.matches('[data-range]')) {
+      const out = ctx.root.querySelector(`[data-out="${t.dataset.range}"]`);
+      if (out) out.textContent = RANGES[t.dataset.range].fmt(Number(t.value));
+      return;
+    }
     if (t.id === 'mm-top' || t.id === 'mm-bot') {
       const span = ctx.root.querySelector(`[data-live="${t.id === 'mm-top' ? 'top' : 'bot'}"]`);
       if (span) span.textContent = t.value;
@@ -415,8 +428,10 @@ export function mount(ctx) {
     fillOwn();
   }
 
-  function pills(a, options, value, fmt = (v) => v) {
-    return `<div class="mm-pills">${options.map((v) => `<button data-a="${a}" data-v="${v}" aria-pressed="${value === v}">${fmt(v)}</button>`).join('')}</div>`;
+  function slider(k, value) {
+    const r = RANGES[k];
+    return `<div class="mm-range"><div class="top"><label class="label" for="mm-r-${k}">${r.label}</label><output data-out="${k}">${r.fmt(value)}</output></div>
+      <input type="range" id="mm-r-${k}" data-range="${k}" min="${r.min}" max="${r.max}" step="${r.step}" value="${value}"></div>`;
   }
 
   function packList(selected, clickable) {
@@ -450,10 +465,13 @@ export function mount(ctx) {
       <div class="stack"><span class="label">Meme-Pakete</span>${packList(sel, true)}
         ${GIPHY_KEY ? '' : '<span class="muted small">Für die GIF-Pakete fehlt noch der GIPHY-Schlüssel.</span>'}</div>
       ${ownBtn}
-      <div class="stack"><span class="label">Runden</span>${pills('rounds', ROUND_OPTIONS, s.rounds)}</div>
-      <div class="stack"><span class="label">Zeit zum Beschriften</span>${pills('capSecs', CAP_OPTIONS, s.capSecs, (v) => v + ' s')}</div>
-      <div class="stack"><span class="label">Zeit zum Abstimmen (je Meme)</span>${pills('voteSecs', VOTE_OPTIONS, s.voteSecs, (v) => v + ' s')}</div>
-      <div class="stack"><span class="label">Bild wechseln erlaubt</span>${pills('rerolls', REROLL_OPTIONS, s.rerolls, (v) => (v === -1 ? 'unbegrenzt' : v === 0 ? 'nie' : v + '×'))}</div>
+      <div class="card stack" style="gap:16px">
+        ${slider('rounds', s.rounds)}
+        ${slider('capSecs', s.capSecs)}
+        ${slider('voteSecs', s.voteSecs)}
+        ${slider('rerolls', s.rerolls)}
+      </div>
+      <p class="muted small" style="margin:0">Abgestimmt wird in zufälliger Reihenfolge und ohne Namen. Haben alle abgestimmt, geht es sofort weiter.</p>
       ${startErr ? `<p class="error">${esc(startErr)}</p>` : ''}
       <button class="btn" data-a="start" ${players.length >= 2 && sel.length ? '' : 'disabled'}>${players.length < 2 ? 'Mindestens 2 Spieler' : sel.length ? 'Spiel starten' : 'Paket wählen'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
@@ -470,7 +488,7 @@ export function mount(ctx) {
     const mine = subs[ctx.me];
     if (ctx.isPlayer && mine) {
       const max = g.settings.rerolls;
-      const left = max === -1 ? -1 : Math.max(0, max - (mine.rr || 0));
+      const left = Math.max(0, max - (mine.rr || 0));
       if (mine.done) {
         html += meme(mine.ref, mine.top, mine.bot) +
           `<div class="stack" style="align-items:center;text-align:center;gap:6px"><b>Fertig ✓</b><span class="muted small">Warte auf die anderen … (${done}/${players.length})</span></div>
@@ -480,7 +498,7 @@ export function mount(ctx) {
           `<div class="field"><label class="label" for="mm-top">Text oben</label><input class="input" id="mm-top" maxlength="80" autocomplete="off" placeholder="Text oben" value="${esc(mine.top || '')}"></div>
           <div class="field"><label class="label" for="mm-bot">Text unten</label><input class="input" id="mm-bot" maxlength="80" autocomplete="off" placeholder="Text unten" value="${esc(mine.bot || '')}"></div>
           <div class="row" style="gap:8px">
-            <button class="btn secondary" data-a="reroll" ${left === 0 ? 'disabled' : ''}>Anderes Bild${max === 0 ? '' : ` (${rerollText(left)})`}</button>
+            <button class="btn secondary" data-a="reroll" ${left === 0 ? 'disabled' : ''}>Anderes Bild${max === 0 ? '' : ` (${left})`}</button>
             <button class="btn" data-a="done">Fertig</button></div>`;
       }
     }
