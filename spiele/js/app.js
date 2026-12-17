@@ -13,8 +13,6 @@ const app = document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const avatar = (p, cls = '') => `<span class="avatar ${cls}" style="background:${esc(p.color)}">${esc((p.name || '?')[0])}</span>`;
 const params = new URLSearchParams(location.search);
-// Nachfragen (in der Demo/Büro-Vorschau ohne Rückfrage, dort sind Dialoge gesperrt)
-const ask = (m) => { if (DEMO) return true; try { return confirm(m); } catch { return true; } };
 const keepParams = () => (DEMO ? '?demo' : '') + (PHONE ? `${DEMO ? '&' : '?'}phone=${PHONE}` : '');
 const joinUrl = (code) => `${location.origin}${location.pathname}?join=${code}${DEMO ? '&demo' : ''}`;
 // In der Demo/Büro-Vorschau öffnet das P-Quiz die echte Seite in einem neuen Tab
@@ -32,10 +30,31 @@ function toast(text) {
   setTimeout(() => t.remove(), 3500);
 }
 
+// Rückfrage als Fenster auf der Seite (confirm() ist in manchen Ansichten gesperrt)
+function sheet({ title, text, ok, cancel = 'Abbrechen', danger = false }) {
+  return new Promise((resolve) => {
+    document.querySelector('.sheet-bg')?.remove();
+    const bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
+      <button class="btn ${danger ? 'danger' : ''}" data-ok>${esc(ok)}</button>
+      <button class="btn secondary" data-no>${esc(cancel)}</button></div>`;
+    const done = (v) => { bg.remove(); resolve(v); };
+    bg.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ok]')) done(true);
+      else if (e.target.closest('[data-no]') || e.target === bg) done(false);
+    });
+    document.body.appendChild(bg);
+    bg.querySelector('[data-ok]').focus();
+  });
+}
+
 // Laufender Raum
 let cur = null;   // { code, stopWatch, stopPresence, presenceKey, room, game: {id, inst} }
 
 function leaveCurrent() {
+  document.querySelector('.sheet-bg')?.remove();
   if (!cur) return;
   cur.stopWatch?.(); cur.stopPresence?.();
   unmountGame();
@@ -271,9 +290,9 @@ function hostLobby({ code, room, isPlayer, players }) {
   app.querySelectorAll('[data-start]').forEach((b) => b.onclick = () => { b.disabled = true; startGame(code, b.dataset.start); });
   app.querySelectorAll('[data-kick]').forEach((b) => b.onclick = () => {
     const pl = players.find((x) => x.id === b.dataset.kick);
-    if (ask(`${pl?.name || 'Spieler'} aus dem Raum entfernen?`)) kick(code, b.dataset.kick);
+    sheet({ title: `${pl?.name || 'Spieler'} entfernen?`, ok: 'Entfernen', danger: true }).then((y) => y && kick(code, b.dataset.kick));
   });
-  app.querySelector('[data-close]').onclick = () => { if (ask('Raum schließen? Alle fliegen raus.')) { closeRoom(code); } };
+  app.querySelector('[data-close]').onclick = async () => { if (await sheet({ title: 'Raum schließen?', text: 'Alle fliegen raus.', ok: 'Raum schließen', danger: true })) closeRoom(code); };
   const plays = app.querySelector('#plays');
   plays.onchange = () => {
     if (plays.checked) {
@@ -308,7 +327,7 @@ function playerLobby({ code, room, players }) {
     ${playersCard(players, { isHost: false, code })}
     <button class="link" data-leave>Raum verlassen</button>
   </section>`;
-  app.querySelector('[data-leave]').onclick = () => { if (ask('Raum wirklich verlassen?')) { leaveRoom(code); showStart(); } };
+  app.querySelector('[data-leave]').onclick = async () => { if (await sheet({ title: 'Raum verlassen?', ok: 'Verlassen', danger: true })) { await leaveRoom(code); showStart(); } };
 }
 
 // ------------------------------------------------------------
@@ -330,8 +349,17 @@ async function showGame({ code, room, isHost, isPlayer, players }) {
   const def = gameById(room.game);
   const token = {};
   cur.game = { id: room.game, inst: null, token };
-  app.innerHTML = '<div id="game-root"><div class="grow"></div><div class="dots" style="align-self:center"><span></span><span></span><span></span></div><div class="grow"></div></div>';
+  app.innerHTML = `<div class="gbar"><span class="label">${esc(def?.name || 'Spiel')}</span>
+      <button class="gx" id="gexit">${isHost ? 'Spiel beenden' : 'Verlassen'}</button></div>
+    <div id="game-root"><div class="grow"></div><div class="dots" style="align-self:center"><span></span><span></span><span></span></div><div class="grow"></div></div>`;
   const root = app.querySelector('#game-root');
+  app.querySelector('#gexit').onclick = async () => {
+    if (isHost) {
+      if (await sheet({ title: 'Spiel beenden?', text: 'Alle kommen zurück in den Warteraum. Der Spielstand geht verloren.', ok: 'Spiel beenden', danger: true })) endGame(code);
+    } else if (await sheet({ title: 'Raum verlassen?', text: 'Du bist dann nicht mehr im Raum und musst neu beitreten.', ok: 'Verlassen', danger: true })) {
+      await leaveRoom(code); showStart();
+    }
+  };
   if (!def?.module) {
     root.innerHTML = '<div class="grow"></div><p class="muted" style="text-align:center">Dieses Spiel gibt es hier nicht.</p><div class="grow"></div>' +
       (isHost ? '<button class="btn secondary" id="back">Zurück zum Menü</button>' : '');
