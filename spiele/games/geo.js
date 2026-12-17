@@ -38,14 +38,12 @@ const LEVELS = {
   gemischt: { label: 'Gemischt', tiers: [1, 2, 3, 4], desc: 'Alle Stufen bunt gemischt, von leicht bis Experte' }
 };
 
-// Externe Quellen (werden nur bei Bedarf geladen)
-const FLAG_URL = (code) => `https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/${code}.svg`;
-const MAP_LIBS = [
-  'https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js',
-  'https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js',
-  'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'
-];
-const MAP_DATA = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json';
+// Flaggen, Kartenbibliotheken und Kartendaten liegen im Ordner lib/ direkt beim Spiel
+// (externe Server werden in der Büroversion blockiert und sind so auch offline unabhängig)
+const LIB = (f) => new URL(`./lib/${f}`, import.meta.url).href;
+const FLAG_URL = (code) => LIB(`flags/${code}.svg`);
+const MAP_LIBS = [LIB('d3-array.min.js'), LIB('d3-geo.min.js'), LIB('topojson-client.min.js')];
+const MAP_DATA = LIB('countries-50m.json');
 // Gebiete, die im Kartensatz getrennt geführt werden, aber zum Land gehören
 const MAP_MERGE = { '706': ['Somaliland'], '196': ['N. Cyprus'] };
 // Länder mit weit entfernten Inseln, die den Umriss winzig machen würden
@@ -190,8 +188,10 @@ function loadScript(src) {
 function loadMap() {
   if (!mapPromise) {
     mapPromise = (async () => {
-      for (const src of MAP_LIBS) await loadScript(src);
-      const topo = await (await fetch(MAP_DATA)).json();
+      if (!window.d3?.geoPath || !window.topojson) for (const src of MAP_LIBS) await loadScript(src);
+      const res = await fetch(MAP_DATA);
+      if (!res.ok) throw new Error('Kartendaten: HTTP ' + res.status);
+      const topo = await res.json();
       const geoms = topo.objects.countries.geometries;
       const find = (key) => geoms.filter((g) => g.id === key || (!g.id && g.properties?.name === key));
       return { topo, find };
