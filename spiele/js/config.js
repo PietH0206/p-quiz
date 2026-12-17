@@ -34,3 +34,7 @@ export const ADMIN_PIN = '2468';
 
 // Adresse vom Musikquiz (liegt eine Ebene höher im selben Repo)
 export const PQUIZ_URL = '../';
+
+// GIPHY-Schlüssel für die GIF-Pakete im Meme-Duell (kostenlos auf developers.giphy.com).
+// Leer = GIF-Pakete ausgegraut, Klassiker und eigene Bilder gehen trotzdem.
+export const GIPHY_KEY = '';
