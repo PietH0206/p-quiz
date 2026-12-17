@@ -10,6 +10,7 @@ import { EREIGNISSE } from './zeitstrahl-ereignisse.js';
 import { css, shuffle, avatar, secsLeft, BAR, barHtml, ranking, winnersTitle, CROWN, paint, hostTimer, slider } from './kit.js';
 
 const COUNT = 5;
+const yearText = (y) => (y < 0 ? `${-y} v. Chr.` : String(y));
 const PAIR_PTS = 10;
 
 const CSS = `
@@ -26,7 +27,7 @@ const CSS = `
 .zs-end { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .zs-sol { display: flex; flex-direction: column; gap: 6px; }
 .zs-sol .r { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.zs-sol .y { width: 52px; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; flex: none; }
+.zs-sol .y { min-width: 52px; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; flex: none; }
 .zs-sol .t { flex: 1; font-size: 14px; font-weight: 600; }
 .zs-sol .m { font-size: 12px; color: var(--muted); flex: none; }
 .zs-sol .m.ok { color: var(--ok); }
@@ -198,7 +199,7 @@ export function mount(ctx) {
     const last = g.round >= g.settings.rounds;
     let h = head('Auflösung') + `<div class="zs-sol">${sol.map((i, k) => {
       const myPos = mine.indexOf(i);
-      return `<div class="r"><span class="y">${ev(i)[0]}</span><span class="t">${esc(ev(i)[1])}</span>
+      return `<div class="r"><span class="y">${yearText(ev(i)[0])}</span><span class="t">${esc(ev(i)[1])}</span>
         ${ctx.isPlayer ? `<span class="m ${myPos === k ? 'ok' : ''}">${myPos === k ? '✓' : 'du: ' + (myPos + 1)}</span>` : ''}</div>`;
     }).join('')}</div>`;
     if (ctx.isPlayer) h += `<div class="card k-done" style="padding:12px"><span class="k-big" style="font-size:34px;color:var(--accent-2)">+${g.gained?.[ctx.me] || 0}</span><span class="muted small">${(g.gained?.[ctx.me] || 0) / PAIR_PTS} von 10 Paaren richtig</span></div>`;
