@@ -17,7 +17,7 @@
 const N = 10;
 const FLEET = [5, 4, 3, 3, 2, 2];
 const SHIP_NAMES = { 5: 'Schlachtschiff', 4: 'Kreuzer', 3: 'Zerstörer', 2: 'U-Boot' };
-const SECS = [15, 25, 40];
+const SECS = [10, 20, 30, 40, 50, 60];
 const COLS = 'ABCDEFGHIJ';
 const RESULT_MS = 1800;          // so lange steht „Treffer!“ groß da
 
@@ -59,6 +59,32 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 
 // ---------- Aussehen ----------
 const CSS = `
+.bs-top { display: flex; align-items: center; gap: 10px; }
+.bs-top .bs-turn { flex: 1; }
+.bs-title { display: flex; flex-direction: column; gap: 2px; }
+.bs-title b { font-size: 22px; letter-spacing: -.02em; }
+.bs-title span { color: var(--muted); font-size: 14px; }
+.bs-target { display: flex; align-items: center; gap: 10px; }
+.bs-target b { font-size: 16px; }
+.bs-switch { margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
+.bs-pips { display: inline-flex; gap: 3px; align-items: center; }
+.bs-pips i { height: 6px; border-radius: 3px; background: #C9CED6; display: block; }
+.bs-pips i.dead { background: #8A3036; }
+.bs-sea { padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.bs-me { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); justify-content: center; }
+.bs-me b { color: var(--text); }
+.bs-last { display: flex; align-items: center; gap: 7px; font-size: 13px; padding-top: 2px; }
+.bs-last .avatar { width: 20px; height: 20px; font-size: 9px; border-radius: 6px; }
+.bs-last .res { margin-left: auto; font-weight: 700; }
+.bs-opp .nm { font-weight: 600; font-size: 15px; }
+.bs-toast { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 70; min-width: 240px; max-width: 86%;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 18px 22px; border-radius: 18px;
+  background: rgba(19,19,22,.96); border: 1px solid var(--line-2); box-shadow: 0 20px 60px rgba(0,0,0,.6); pointer-events: none; animation: bs-pop .18s ease-out; }
+.bs-toast b { font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.bs-toast span { font-size: 13px; color: var(--muted); }
+.bs-toast .again { color: var(--accent-2); font-weight: 600; }
+.bs-toast.hit b { color: var(--danger); } .bs-toast.sunk b { color: var(--accent-2); } .bs-toast.miss b { color: var(--muted); }
+@keyframes bs-pop { from { transform: translate(-50%, -50%) scale(.92); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .bs-turn { display: flex; gap: 4px; align-items: flex-start; overflow-x: auto; scrollbar-width: none; }
 .bs-turn .t { display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: .45; flex: none; width: 46px; }
 .bs-turn .t.on { opacity: 1; }
@@ -157,7 +183,8 @@ export function mount(ctx) {
   let flash = null, flashSeen = null, flashTimer = null;
 
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-schiffe-settings')); } catch { return null; } })();
-  const defaults = { placement: 'manual', secs: 25, ...(saved || {}) };
+  const defaults = { placement: 'manual', secs: 30, ...(saved || {}) };
+  if (!SECS.includes(defaults.secs)) defaults.secs = 30;
 
   // ---------- Hilfen ----------
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
@@ -170,7 +197,7 @@ export function mount(ctx) {
   const shotsOn = (id) => g?.shots?.[id] || {};
   const sunkOf = (id) => g?.sunk?.[id] || [];
   const leftOf = (id) => FLEET.length - sunkOf(id).length;
-  const secs = () => g?.settings?.secs || 25;
+  const secs = () => g?.settings?.secs || 30;
   const turnLeft = () => Math.max(0, Math.ceil(((g?.turn?.start || 0) + secs() * 1000 - Date.now()) / 1000));
 
   function shapeClass(ship, x, y) {
@@ -220,13 +247,22 @@ export function mount(ctx) {
       <div class="n"><b data-secs>${left}</b><small>SEK</small></div></div>`;
   }
 
-  function turnBar() {
+  function topBar() {
     const act = g.turn?.pid;
-    return `<div class="bs-turn">${(g.order || []).map((id) => {
+    return `<div class="bs-top"><div class="bs-turn">${(g.order || []).map((id) => {
       const p = byId(id);
       return `<div class="t ${id === act ? 'on' : ''} ${isOut(id) ? 'out' : ''}">${avatar(p, 26)}<small>${esc(p.name)}</small></div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${ring()}</div>`;
   }
+  // Schiffe übrig als kleine Balken
+  const pips = (id) => {
+    const sunkLens = sunkOf(id).map((sh) => sh[2]);
+    return `<span class="bs-pips" title="${leftOf(id)} von ${FLEET.length} Schiffen">${FLEET.map((len) => {
+      const k = sunkLens.indexOf(len);
+      if (k >= 0) sunkLens.splice(k, 1);
+      return `<i class="${k >= 0 ? 'dead' : ''}" style="width:${len * 4}px"></i>`;
+    }).join('')}</span>`;
+  };
 
   function oppCards(shooter, selected, clickable) {
     const opps = order().filter((id) => id !== shooter);
@@ -250,6 +286,16 @@ export function mount(ctx) {
       <div style="width:62%;align-self:center">${grid(ctx.me, { own: true, mini: true })}</div></div>`;
   }
 
+  function resultToast() {
+    if (!flash) return '';
+    const by = byId(flash.by), t = byId(flash.target);
+    const cls = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
+    const word = flash.skip ? 'Zeit um' : flash.sunk ? 'Versenkt!' : flash.hit ? 'Treffer!' : 'Wasser';
+    const sub = flash.skip ? `${esc(by.name)} hat nicht geschossen`
+      : flash.sunk ? `${esc(SHIP_NAMES[flash.sunk])} von ${esc(t.name)}${flash.out ? ` – ${esc(t.name)} ist raus` : ''}`
+      : `${esc(by.name)} → ${esc(t.name)} · ${fieldName(flash.x, flash.y)}`;
+    return `<div class="bs-toast ${cls}"><b>${word}</b><span>${sub}</span>${flash.hit && !flash.skip ? `<span class="again">${esc(by.name)} darf nochmal</span>` : ''}</div>`;
+  }
   function resultCard() {
     if (!flash) return '';
     const by = byId(flash.by), t = byId(flash.target);
@@ -335,7 +381,9 @@ export function mount(ctx) {
       pid = pid || live[0];
     }
     const n = t.n + 1;
-    const upd = { ...extra, turn: { pid, start: Date.now(), n }, aim: null, fire: null };
+    // Nach einem Treffer bleibt das Ziel beim selben Gegner (man kann aber wechseln)
+    const keep = again && pid === t.pid && logEntry?.target && !extra[`out/${logEntry.target}`] && !isOut(logEntry.target);
+    const upd = { ...extra, turn: { pid, start: Date.now(), n }, aim: keep ? { target: logEntry.target, n } : null, fire: null };
     if (logEntry) { upd[`log/n${t.n}`] = { ...logEntry, n: t.n }; upd.last = { ...logEntry, n: t.n, t: Date.now() }; }
     write(upd);
   }
@@ -416,9 +464,8 @@ export function mount(ctx) {
     if (a === 'ready' && draft.every(Boolean)) db.set(`${ctx.path}/fleets/${ctx.me}`, { ships: draft, ready: true });
     if (a === 'unready') db.update(`${ctx.path}/fleets/${ctx.me}`, { ready: false });
     // Spielen
-    if (a === 'pick' && myTurn) { pickTarget = el.dataset.id; db.set(`${ctx.path}/aim`, { target: pickTarget, n: g.turn.n, choosing: true }); }
-    if (a === 'attack' && myTurn && pickTarget) db.set(`${ctx.path}/aim`, { target: pickTarget, n: g.turn.n });
-    if (a === 'switch' && myTurn) db.set(`${ctx.path}/aim`, { target: g.aim?.target || null, n: g.turn.n, choosing: true });
+    if (a === 'pick' && myTurn) db.set(`${ctx.path}/aim`, { target: el.dataset.id, n: g.turn.n });
+    if (a === 'switch' && myTurn) db.set(`${ctx.path}/aim`, { n: g.turn.n, choosing: true });
     if (a === 'aim' && myTurn && g.aim?.target) {
       db.set(`${ctx.path}/aim`, { target: g.aim.target, x: Number(el.dataset.x), y: Number(el.dataset.y), n: g.turn.n });
     }
@@ -450,7 +497,7 @@ export function mount(ctx) {
   function rules() {
     return `<div class="card stack" style="gap:8px"><span class="label">So geht’s</span>
       <span class="small" style="line-height:1.45">Jeder hat eine Flotte: 1× Schlachtschiff (5), 1× Kreuzer (4), 2× Zerstörer (3), 2× U-Boot (2).
-      Reihum wählt der Spieler am Zug einen Gegner und ein Feld. <b>Treffer = nochmal schießen.</b>
+      Reihum wählt der Spieler am Zug einen Gegner und ein Feld. <b>Solange du triffst, darfst du weiterschießen</b> – auf denselben oder einen anderen Gegner.
       Alle sehen live mit, auf wen gezielt wird. Wer keine Schiffe mehr hat, ist raus – die letzte Flotte gewinnt.</span></div>`;
   }
 
@@ -468,7 +515,7 @@ export function mount(ctx) {
           <button data-a="placement" data-v="manual" aria-pressed="${s.placement !== 'auto'}">Selbst platzieren</button>
           <button data-a="placement" data-v="auto" aria-pressed="${s.placement === 'auto'}">Automatisch</button></div></div>
       <div class="stack"><span class="label">Zeit pro Zug</span>
-        <div class="bs-pills" style="grid-template-columns:repeat(3,1fr)">${SECS.map((v) => `<button data-a="secs" data-v="${v}" aria-pressed="${s.secs === v}">${v} s</button>`).join('')}</div></div>
+        <div class="bs-pills" style="grid-template-columns:repeat(6,1fr)">${SECS.map((v) => `<button data-a="secs" data-v="${v}" aria-pressed="${s.secs === v}">${v} s</button>`).join('')}</div></div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${n >= 2 && n <= 6 ? '' : 'disabled'}>${n < 2 ? 'Mindestens 2 Spieler' : n > 6 ? 'Höchstens 6 Spieler' : 'Spiel starten'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
@@ -502,8 +549,16 @@ export function mount(ctx) {
     return html;
   }
 
-  function header(title, sub) {
-    return `<div class="bs-head"><div class="stack" style="gap:3px"><span class="label">Zug ${g.turn.n}</span><span class="tt">${title}</span><span class="muted small">${sub}</span></div>${ring()}</div>`;
+  function bigSea(id, opts = {}) {
+    return `<div class="bs-sea">${grid(id, opts)}</div>`;
+  }
+
+  function lastLine() {
+    const e = Object.values(g.log || {}).sort((a, b) => b.n - a.n)[0];
+    if (!e) return '';
+    const txt = e.skip ? 'Zeit abgelaufen' : e.sunk ? `Versenkt · ${esc(SHIP_NAMES[e.sunk])}` : e.hit ? 'Treffer' : 'Wasser';
+    return `<div class="bs-last"><span class="label">Letzter Schuss</span>${avatar(byId(e.by), 20)}${e.skip ? '' : `<span style="color:var(--dim)">→</span>${avatar(byId(e.target), 20)}<span class="muted small">${fieldName(e.x, e.y)}</span>`}
+      <span class="res" style="color:${e.sunk ? 'var(--accent-2)' : e.hit ? 'var(--danger)' : 'var(--muted)'}">${txt}</span></div>`;
   }
 
   function viewPlay() {
@@ -511,44 +566,50 @@ export function mount(ctx) {
     const shooter = byId(t.pid);
     const myTurn = t.pid === ctx.me;
     const aim = g.aim && g.aim.n === t.n ? g.aim : null;
-    let html = turnBar();
-    if (flash) html += resultCard();
+    const target = aim && !aim.choosing && aim.target && !isOut(aim.target) ? aim.target : null;
+    const field = target && aim.x != null ? fieldName(aim.x, aim.y) : null;
+    let html = topBar() + resultToast();
 
+    // ---------- Ich bin dran ----------
     if (myTurn) {
-      if (!aim || aim.choosing || !aim.target || isOut(aim.target)) {
-        if (aim?.target && !isOut(aim.target)) pickTarget = aim.target;
-        if (pickTarget && isOut(pickTarget)) pickTarget = null;
-        html += header('Du bist dran', 'Wähle, auf wen du schießt') + oppCards(ctx.me, pickTarget, true) + legend +
-          `<div class="grow"></div><button class="btn" data-a="attack" ${pickTarget ? '' : 'disabled'}>${pickTarget ? esc(byId(pickTarget).name) + ' angreifen' : 'Gegner antippen'}</button>`;
-      } else {
-        const tp = byId(aim.target);
-        const field = aim.x != null ? fieldName(aim.x, aim.y) : null;
-        html += header('Du bist dran', `Ziel auf ${esc(tp.name)} · Feld antippen`) +
-          `<div class="row between"><span class="row" style="gap:8px">${avatar(tp, 24)}<b>Meer von ${esc(tp.name)}</b></span><button class="link" data-a="switch">Gegner wechseln</button></div>
-          ${grid(aim.target, { click: 'aim', aim: aim.x != null ? [aim.x, aim.y] : null })}${legend}
-          <button class="btn" data-a="fire" ${field && !g.fire ? '' : 'disabled'}>${field ? 'Feuer auf ' + field : 'Feld wählen'}</button>`;
+      const again = g.last && g.last.by === ctx.me && g.last.hit && g.last.n === t.n - 1;
+      if (!target) {
+        html += `<div class="bs-title"><b>Du bist dran</b><span>${again ? 'Treffer! Du darfst nochmal – auf wen?' : 'Tippe auf den Gegner, auf den du schießen willst'}</span></div>`;
+        html += `<div class="bs-opps">${order().filter((id) => id !== ctx.me && !isOut(id)).map((id) => {
+          const p = byId(id);
+          return `<button class="bs-opp" data-a="pick" data-id="${esc(id)}">
+            <span class="row" style="gap:7px">${avatar(p, 24)}<span class="nm">${esc(p.name)}</span></span>
+            ${grid(id, { mini: true })}<span class="row between" style="width:100%">${pips(id)}<span class="left">${leftOf(id)}/${FLEET.length}</span></span></button>`;
+        }).join('')}</div>`;
+        return html;
       }
-      html += myFleetCard();
+      const tp = byId(target);
+      html += `<div class="bs-title"><b>${again ? 'Treffer! Nochmal' : 'Du bist dran'}</b><span>${field ? `Ziel: ${field} – jetzt Feuer` : 'Tippe auf ein Feld im Meer'}</span></div>
+        <div class="bs-target">${avatar(tp, 26)}<span class="stack" style="gap:2px"><b>${esc(tp.name)}</b>${pips(target)}</span>
+          <button class="bs-switch" data-a="switch">Gegner wechseln</button></div>
+        ${bigSea(target, { click: 'aim', aim: aim.x != null ? [aim.x, aim.y] : null })}
+        <button class="btn" data-a="fire" ${field && !g.fire ? '' : 'disabled'}>${field ? 'Feuer auf ' + field : 'Feld wählen'}</button>`;
       return html;
     }
 
-    // Alle anderen sehen live mit
-    const target = aim && !aim.choosing ? aim.target : null;
+    // ---------- Jemand anderes ist dran ----------
     const onMe = target === ctx.me;
-    const field = aim && aim.x != null ? fieldName(aim.x, aim.y) : null;
+    const amAlive = inGame(ctx.me) && !isOut(ctx.me);
     const t1 = target ? (onMe ? `${esc(shooter.name)} zielt auf dich!` : `${esc(shooter.name)} zielt auf ${esc(byId(target).name)}`) : `${esc(shooter.name)} ist dran`;
-    const t2 = target ? (field ? `Feld ${field} ausgewählt` : 'wählt ein Feld …') : 'wählt gerade einen Gegner …';
-    html += `<div class="bs-banner ${onMe ? 'red' : ''}">${avatar(shooter, 34)}<div class="stack" style="gap:2px"><span class="t1">${t1}</span><span class="t2">${t2}</span></div><span class="grow"></span>${ring()}</div>`;
-    if (isOut(ctx.me) && inGame(ctx.me)) html += `<p class="muted small" style="margin:0;text-align:center">Deine Flotte ist versenkt – du schaust weiter zu.</p>`;
-    if (!target) {
-      html += oppCards(t.pid, aim?.target || null, false) + legend;
-    } else {
+    const t2 = target ? (field ? `Feld ${field}` : 'sucht ein Feld aus …') : 'wählt gerade einen Gegner …';
+    html += `<div class="bs-banner ${onMe ? 'red' : ''}">${avatar(shooter, 36)}<div class="stack" style="gap:2px"><span class="t1">${t1}</span><span class="t2">${t2}</span></div></div>`;
+    if (target) {
       const tp = byId(target);
-      html += `<div class="row between"><span class="row" style="gap:8px">${avatar(tp, 24)}<b>${onMe ? 'Deine Flotte' : 'Meer von ' + esc(tp.name)}</b></span><span class="small" style="font-weight:600">${leftOf(target)}/${FLEET.length} Schiffe</span></div>
-        ${grid(target, { own: onMe, aim: aim.x != null ? [aim.x, aim.y] : null, aimRed: onMe })}${legend}`;
+      html += `<div class="bs-target">${avatar(tp, 26)}<span class="stack" style="gap:2px"><b>${onMe ? 'Deine Flotte' : esc(tp.name)}</b>${pips(target)}</span></div>
+        ${bigSea(target, { own: onMe, aim: aim.x != null ? [aim.x, aim.y] : null, aimRed: onMe })}`;
+      if (amAlive && !onMe) html += `<div class="bs-me">Deine Flotte: <b>${leftOf(ctx.me)}/${FLEET.length}</b> Schiffe ${pips(ctx.me)}</div>`;
+    } else if (amAlive) {
+      html += `<div class="bs-target">${avatar(byId(ctx.me), 26)}<span class="stack" style="gap:2px"><b>Deine Flotte</b>${pips(ctx.me)}</span></div>${bigSea(ctx.me, { own: true })}`;
+    } else {
+      if (inGame(ctx.me)) html += `<p class="muted small" style="margin:0;text-align:center">Deine Flotte ist versenkt – du schaust weiter zu.</p>`;
+      html += `<div class="card players">${order().map((id) => `<div class="player ${isOut(id) ? 'off' : ''}">${avatar(byId(id), 26)}<span class="nm">${esc(byId(id).name)}</span>${isOut(id) ? '<span class="muted small">raus</span>' : pips(id)}</div>`).join('')}</div>`;
     }
-    if (ctx.isHost && !ctx.isPlayer) html += logCard();
-    else if (!onMe) html += myFleetCard();
+    html += lastLine();
     return html;
   }
 
