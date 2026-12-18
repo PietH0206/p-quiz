@@ -2,7 +2,7 @@
 // Bildschirme: Start, Raum erstellen, Beitreten, Lobby, Spiel
 // ------------------------------------------------------------
 import { db } from './backend.js';
-import { DEMO, MAX_PLAYERS, PHONE } from './config.js';
+import { DEMO, MAX_PLAYERS, PHONE, ROOM_PASSWORD_HASH } from './config.js';
 import { GAMES, gameById } from './games.js';
 import {
   me, COLORS, cleanCode, session, profile, playersList,
@@ -115,6 +115,13 @@ const readProfile = (root) => ({
 // ------------------------------------------------------------
 // Raum erstellen
 // ------------------------------------------------------------
+async function passwordOk(pw) {
+  const data = new TextEncoder().encode('partyabend:' + String(pw || '').trim());
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex === ROOM_PASSWORD_HASH;
+}
+
 function showCreate() {
   app.innerHTML = `<section class="screen">
     <div class="row between"><span class="label">Raum erstellen</span><button class="link" data-back>Zurück</button></div>
@@ -124,6 +131,8 @@ function showCreate() {
       <label class="card switch"><span><b>Auf diesem Handy mitspielen</b><br><span class="muted small">Sonst nur Steuerung</span></span>
         <input type="checkbox" id="plays"><span class="track"></span></label>
       <div class="stack" id="prof" hidden style="gap:14px">${profileFields()}</div>
+      ${DEMO ? '' : `<div class="stack" style="gap:6px"><label class="label" for="pw">Passwort zum Eröffnen</label>
+        <input class="input" id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="letter-spacing:.3em;font-size:20px"></div>`}
       <p class="error" id="err"></p>
       <button class="btn" type="submit">Raum erstellen</button>
     </form>
@@ -141,6 +150,11 @@ function showCreate() {
       p = readProfile(app);
       if (!p.name) { err.textContent = 'Bitte gib deinen Namen ein.'; return; }
       profile.set(p);
+    }
+    if (!DEMO && !(await passwordOk(app.querySelector('#pw').value))) {
+      err.textContent = 'Falsches Passwort.';
+      app.querySelector('#pw').value = ''; app.querySelector('#pw').focus();
+      return;
     }
     form.querySelector('[type=submit]').disabled = true;
     try {

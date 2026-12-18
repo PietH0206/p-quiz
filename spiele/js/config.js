@@ -32,6 +32,10 @@ export const ROOM_MAX_AGE_HOURS = 12;
 // Steht im Quelltext, ist also kein echter Schutz – für den Spieleabend reicht das.
 export const ADMIN_PIN = '2468';
 
+// Passwort zum Eröffnen eines Raums. Gespeichert ist nur der Prüfwert (SHA-256 von 'partyabend:' + Passwort),
+// damit es nicht im Klartext im Quelltext steht. Neues Passwort: Prüfwert neu berechnen und hier eintragen.
+export const ROOM_PASSWORD_HASH = '3505ebe15875f1fe151ae28d9573c4fa7158fd8cf6bbcea6f414ce9001e169ff';
+
 // Adresse vom Musikquiz (liegt eine Ebene höher im selben Repo)
 export const PQUIZ_URL = '../';
 
