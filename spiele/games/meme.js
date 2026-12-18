@@ -384,11 +384,20 @@ export function mount(ctx) {
     await db.set(`memes/packs/${id}`, { name: name.slice(0, 30), by: byId(ctx.me).name || 'Haupthandy', at: Date.now(), n: 0 });
     openPack = id; listenPack();
   }
+  // Direkt hochladen, ohne vorher ein Paket anzulegen: landet im Paket „Eigene Bilder“
+  async function quickUpload(files) {
+    if (!canUpload()) return;
+    const id = 'own-standard';
+    if (!ownPacks[id]) await db.set(`memes/packs/${id}`, { name: 'Eigene Bilder', by: byId(ctx.me).name || 'Haupthandy', at: Date.now(), n: 0 });
+    view = 'packs'; openPack = id; listenPack();
+    await upload(files);
+    if (ctx.isHost && g?.settings && !(g.settings.packs || []).includes(id)) db.update(ctx.path, { settings: { ...g.settings, packs: [...(g.settings.packs || []), id] } });
+  }
   async function upload(files) {
     if (!canUpload()) { uploadMsg = 'Hochladen ist gerade nicht erlaubt.'; draw(true); return; }
     let ok = 0, fail = 0;
     for (const f of files) {
-      if (!f.type.startsWith('image/')) { fail++; continue; }
+      if (!(f.type || '').startsWith('image/') && !/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name || '')) { fail++; continue; }
       uploadMsg = `Lädt hoch … ${ok + 1}/${files.length}`; draw(true);
       try {
         const d = await readImage(f);
@@ -492,6 +501,7 @@ export function mount(ctx) {
   function onChange(e) {
     if (e.target.matches('[data-range]') && ctx.isHost) setSetting(e.target.dataset.range, clampSetting(e.target.dataset.range, e.target.value));
     if (e.target.matches('[data-upload]') && e.target.files?.length) upload([...e.target.files]);
+    if (e.target.matches('[data-upload-quick]') && e.target.files?.length) quickUpload([...e.target.files]);
   }
   const round3 = (v) => Math.round(v * 1000) / 1000;
   function flushText() {
@@ -568,10 +578,11 @@ export function mount(ctx) {
   function viewSetup() {
     const s = g.settings;
     const ownBtn = ctx.isHost
-      ? `<button class="btn secondary" data-a="packs">Eigene Bilder verwalten</button>
+      ? `<label class="btn secondary mm-file">📷 Eigene Bilder hochladen<input type="file" accept="image/*" multiple data-upload-quick></label>
+         <button class="btn secondary" data-a="packs">Eigene Bilder verwalten</button>
          <label class="card switch"><span><b>Spieler dürfen Bilder hochladen</b><br><span class="muted small">Sonst nur das Haupthandy</span></span>
            <input type="checkbox" data-a="allow-upload" ${allowUpload ? 'checked' : ''}><span class="track"></span></label>`
-      : allowUpload ? `<button class="btn secondary" data-a="packs">Eigene Bilder hochladen</button>` : '';
+      : allowUpload ? `<label class="btn secondary mm-file">📷 Eigene Bilder hochladen<input type="file" accept="image/*" multiple data-upload-quick></label>` : '';
     if (!ctx.isHost) {
       return `<div class="grow"></div><div class="stack" style="align-items:center;text-align:center;gap:10px">
         <h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p>
@@ -584,9 +595,8 @@ export function mount(ctx) {
         <div class="mm-modes">${Object.entries(MODES).map(([id, x]) => `<button class="mm-mode" data-a="mode" data-v="${id}" aria-pressed="${m === id}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="background:${x.color}">${x.icon}</svg>
           <b>${x.label}</b><span>${x.desc}</span></button>`).join('')}</div></div>
-      <div class="stack"><span class="label">Meme-Pakete</span>${packList(sel, true)}
+      <div class="stack"><span class="label">Meme-Pakete</span>${ownBtn}${packList(sel, true)}
         ${GIPHY_KEY ? '' : '<span class="muted small">Für die GIF-Pakete fehlt noch der GIPHY-Schlüssel.</span>'}</div>
-      ${ownBtn}
       <div class="card stack" style="gap:16px">
         ${slider('rounds', s.rounds)}
         ${slider('capSecs', s.capSecs)}
@@ -766,7 +776,9 @@ export function mount(ctx) {
       const list = Object.entries(ownPacks);
       return `<div class="row between"><span class="label">Eigene Bilder</span><button class="link" data-a="packs-back">Zurück</button></div>
         <h1>Eigene Pakete</h1>
-        <p class="muted" style="margin:0">Leg ein Paket an (z. B. „Insider“) und lade Fotos vom Handy hoch. Die Bilder bleiben dauerhaft gespeichert, bis sie jemand löscht. Das Haupthandy wählt das Paket dann wie die anderen aus.</p>
+        ${canUpload() ? `<label class="btn mm-file">📷 Bilder vom Handy hochladen<input type="file" accept="image/*" multiple data-upload-quick></label>
+          ${uploadMsg ? `<p class="muted small" style="margin:0;text-align:center">${esc(uploadMsg)}</p>` : ''}` : ''}
+        <p class="muted" style="margin:0">Hochgeladene Bilder landen im Paket „Eigene Bilder“ und bleiben gespeichert, bis jemand sie löscht. Für Insider-Sammlungen kannst du unten auch eigene Pakete anlegen.</p>
         <div class="card players">${list.length ? list.map(([id, p]) => `<button class="player" data-a="open-pack" data-v="${esc(id)}" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:var(--text)">
             <span class="nm">${esc(p.name)}</span><span class="muted small">${p.n || 0} Bilder</span><span class="muted">›</span></button>`).join('') : '<div class="empty">Noch keine eigenen Pakete.</div>'}</div>
         ${canUpload() ? `<form class="stack" data-form="newpack" style="gap:8px"><label class="label" for="mm-packname">Neues Paket</label>
