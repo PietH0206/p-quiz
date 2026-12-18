@@ -72,12 +72,31 @@ const CSS = `
 .bj-hand { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px; border-radius: 16px; border: 2px solid transparent; transition: border-color .2s; }
 .bj-hand.on { border-color: var(--gold); background: rgba(217,184,102,.08); box-shadow: 0 0 18px rgba(217,184,102,.35); }
 .bj-row { display: flex; align-items: center; gap: 8px; }
-.bj-stack { position: relative; width: 34px; height: 34px; }
-.bj-chip { position: absolute; left: 0; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800; color: #fff; border: 3px dashed rgba(255,255,255,.85); box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 0 0 3px rgba(0,0,0,.15); }
-.bj-chip.fly { animation: bj-chip .45s cubic-bezier(.2,.9,.3,1) both; }
-@keyframes bj-chip { from { transform: translateY(80px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-.bj-bet { font-size: 13px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.bj-stack { position: relative; width: 46px; height: 46px; flex: none; }
+.bj-seat .bj-stack { width: 32px; height: 32px; }
+.bj-chip { position: absolute; left: 0; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  background: radial-gradient(circle, var(--c) 0 50%, rgba(255,255,255,.95) 51% 55%, transparent 56%), repeating-conic-gradient(var(--c) 0 22.5deg, #F4F1E8 22.5deg 45deg);
+  box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 5px 10px rgba(0,0,0,.45), inset 0 0 0 2px rgba(0,0,0,.2); }
+.bj-seat .bj-chip { width: 32px; height: 32px; font-size: 9px; }
+.bj-chip.fly { animation: bj-chip .55s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes bj-chip { from { transform: translate(0, 110px) rotate(-200deg) scale(.5); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 1; } }
+.bj-stack.won .bj-chip { animation: bj-won 1.2s ease-in-out .3s 2 both; }
+@keyframes bj-won { 50% { transform: translateY(-10px) scale(1.12); box-shadow: 0 0 18px rgba(255,215,110,.9), 0 5px 10px rgba(0,0,0,.45); } }
+.bj-stack.lost .bj-chip { animation: bj-lost .9s ease-in .4s both; }
+@keyframes bj-lost { to { transform: translateY(-160px) scale(.5) rotate(180deg); opacity: 0; } }
+.bj-bet { font-size: 15px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 12px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(217,184,102,.6); }
+.bj-seat .bj-bet { font-size: 11px; padding: 1px 7px; }
+.bj-hand.on { animation: bj-glow 1.4s ease-in-out infinite; }
+@keyframes bj-glow { 50% { box-shadow: 0 0 30px rgba(217,184,102,.6); } }
+.bj-total.bust { animation: bj-shake .5s; }
+@keyframes bj-shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.bj-total.bj { animation: bj-shine 1.6s ease-in-out infinite; }
+@keyframes bj-shine { 50% { box-shadow: 0 0 16px rgba(217,184,102,.9); } }
+.bj-status.go { animation: bj-pop .5s cubic-bezier(.2,1.6,.4,1) both; color: var(--accent-2); }
+.bj-head-chips { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; }
+.bj-head-chips i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, #D9B866 0 45%, #fff 46% 52%, transparent 53%), repeating-conic-gradient(#D9B866 0 30deg, #fff 30deg 60deg); }
+.bj-head-chips.up { animation: bj-pop .5s both; color: #5BE39A; } .bj-head-chips.down { animation: bj-shake .5s both; color: #FF6B76; }
 .bj-res { font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 10px; animation: bj-pop .5s cubic-bezier(.2,1.6,.4,1) both; }
 .bj-res.win { background: #2E9E5B; color: #fff; } .bj-res.bj { background: var(--gold); color: #2A1E05; box-shadow: 0 0 18px rgba(217,184,102,.8); }
 .bj-res.lose { background: #B3202E; color: #fff; } .bj-res.push { background: rgba(255,255,255,.85); color: #222; }
@@ -101,8 +120,9 @@ const CSS = `
 .bj-actions .dbl { background: linear-gradient(#E3B54E, #B88A26); color: #2A1E05; } .bj-actions .split { background: linear-gradient(#5B7CFA, #3A56C8); }
 .bj-actions button:disabled { background: var(--surface-hi); color: var(--dim); }
 .bj-chips { display: flex; justify-content: center; gap: 12px; }
-.bj-chips button { width: 62px; height: 62px; border-radius: 50%; border: 4px dashed rgba(255,255,255,.85); color: #fff; font: inherit; font-size: 15px; font-weight: 900;
-  box-shadow: 0 4px 10px rgba(0,0,0,.45), inset 0 0 0 4px rgba(0,0,0,.18); -webkit-tap-highlight-color: transparent; }
+.bj-chips button { width: 70px; height: 70px; border-radius: 50%; border: 0; color: #fff; font: inherit; font-size: 17px; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  background: radial-gradient(circle, var(--c) 0 52%, rgba(255,255,255,.95) 53% 57%, transparent 58%), repeating-conic-gradient(var(--c) 0 22.5deg, #F4F1E8 22.5deg 45deg);
+  box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 16px rgba(0,0,0,.45); -webkit-tap-highlight-color: transparent; transition: transform .12s; }
 .bj-chips button:active:not(:disabled) { transform: translateY(-4px) scale(1.05); }
 .bj-chips button:disabled { opacity: .3; }
 .bj-wallet { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
@@ -121,6 +141,7 @@ export function mount(ctx) {
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false;
   const timer = hostTimer();
+  let lastChips = null;
   let dealerTimer = null, seenCards = new Set(), seenChips = new Set(), lastRoundShown = null;
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-blackjack')); } catch { return null; } })();
   const defaults = { bank: 'pc', start: 1000, min: 10, max: 500, rounds: 10, secs: 20, ...(saved || {}) };
@@ -362,7 +383,7 @@ export function mount(ctx) {
     const cls = t > 21 ? 'bust' : isBJ(cards, split) ? 'bj' : t === 21 ? 't21' : '';
     return `<span class="bj-total ${cls}">${isBJ(cards, split) ? 'BJ' : t > 21 ? t + ' ✕' : soft && t < 21 ? `${t - 10}/${t}` : t}</span>`;
   }
-  function chipStack(amount, key) {
+  function chipStack(amount, key, state = '') {
     if (!amount) return '';
     const parts = [];
     let rest = amount;
@@ -370,7 +391,7 @@ export function mount(ctx) {
     if (!parts.length) parts.push(5);
     const isNew = !seenChips.has(key + amount);
     seenChipsNow.add(key + amount);
-    return `<span class="bj-stack">${parts.map((v, i) => `<span class="bj-chip ${isNew ? 'fly' : ''}" style="top:${-i * 4}px;background:${CHIP_COLORS[v]};${isNew ? `animation-delay:${i * 60}ms` : ''}">${i === parts.length - 1 ? (amount >= 1000 ? Math.round(amount / 100) / 10 + 'k' : amount) : ''}</span>`).join('')}</span>`;
+    return `<span class="bj-stack ${state}">${parts.map((v, i) => `<span class="bj-chip ${isNew ? 'fly' : ''}" style="top:${-i * 5}px;--c:${CHIP_COLORS[v]};${isNew ? `animation-delay:${i * 70}ms` : ''}">${i === parts.length - 1 ? (amount >= 1000 ? Math.round(amount / 100) / 10 + 'k' : amount) : ''}</span>`).join('')}</span>`;
   }
   let seenChipsNow = new Set();
   const resLabel = { win: 'Gewonnen', bj: 'Blackjack!', lose: 'Verloren', bust: 'Überkauft', push: 'Unentschieden' };
@@ -404,7 +425,7 @@ export function mount(ctx) {
     if (!hs.length) return `<div class="bj-me"><span class="bj-who" style="opacity:.7">${bankId() === ctx.me ? 'Du bist die Bank' : 'Du setzt diese Runde aus'}</span></div>`;
     return `<div class="bj-me">${hs.map((h, i) => `<div class="bj-hand ${g.turn?.pid === ctx.me && g.turn.h === i ? 'on' : ''}">
       ${cardsHtml(h.cards, false)}
-      <span class="bj-row">${totalBadge(h.cards, h.split)}${chipStack(h.bet, `h${ctx.me}${i}`)}<span class="bj-bet">${fmt(h.bet)}${h.doubled ? ' ×2' : ''}</span></span>
+      <span class="bj-row">${totalBadge(h.cards, h.split)}${chipStack(h.bet, `h${ctx.me}${i}`, res?.[i] ? (res[i].net > 0 ? 'won' : res[i].net < 0 ? 'lost' : '') : '')}<span class="bj-bet">${fmt(h.bet)}${h.doubled ? ' ×2' : ''}</span></span>
       ${res?.[i] ? `<span class="bj-res ${resCls[res[i].res]}">${resLabel[res[i].res]} ${res[i].net > 0 ? '+' + fmt(res[i].net) : res[i].net < 0 ? fmt(res[i].net) : ''}</span>` : ''}</div>`).join('')}</div>`;
   }
 
@@ -449,7 +470,10 @@ export function mount(ctx) {
   }
 
   function head() {
-    return `<div class="k-head"><span class="label">Runde ${g.round} von ${g.settings.rounds}</span><span class="r">${ctx.isPlayer ? `${fmt(chipsOf(ctx.me))} Chips` : ''}</span></div>`;
+    const now = chipsOf(ctx.me);
+    const cls = lastChips != null && now !== lastChips ? (now > lastChips ? 'up' : 'down') : '';
+    const from = lastChips ?? now;
+    return `<div class="k-head"><span class="label">Runde ${g.round} von ${g.settings.rounds}</span><span class="r">${ctx.isPlayer ? `<span class="bj-head-chips ${cls}"><i></i><span data-count="${from}" data-to="${now}">${fmt(from)}</span></span>` : ''}</span></div>`;
   }
 
   function vBet() {
@@ -461,7 +485,7 @@ export function mount(ctx) {
     if (canPlay) {
       h += `<div class="bj-status">${ok ? 'Einsatz steht – warte auf die anderen' : 'Setz deinen Einsatz'}<small>Min. ${fmt(g.settings.min)} · Max. ${fmt(g.settings.max)}</small></div>`;
       if (!ok) {
-        h += `<div class="bj-chips">${CHIP_VALUES.map((v) => `<button data-a="chip" data-v="${v}" style="background:${CHIP_COLORS[v]}" ${b + v > g.settings.max || b + v > chipsOf(me) ? 'disabled' : ''}>${v}</button>`).join('')}</div>
+        h += `<div class="bj-chips">${CHIP_VALUES.map((v) => `<button data-a="chip" data-v="${v}" style="--c:${CHIP_COLORS[v]}" ${b + v > g.settings.max || b + v > chipsOf(me) ? 'disabled' : ''}>${v}</button>`).join('')}</div>
           <div class="bj-actions"><button class="stand" data-a="clear" ${b ? '' : 'disabled'}>Löschen</button>
           <button class="hit" data-a="ok" ${b >= g.settings.min ? '' : 'disabled'}>Setzen${b ? `<small>${fmt(b)} Chips</small>` : ''}</button></div>`;
       } else h += `<div class="bj-actions" style="grid-template-columns:1fr"><button class="split" data-a="unok">Einsatz ändern</button></div>`;
@@ -484,7 +508,7 @@ export function mount(ctx) {
       const two = hand.cards.length === 2;
       const canDouble = two && chipsOf(ctx.me) >= hand.bet;
       const canSplit = two && handsOf(ctx.me).length === 1 && valueOf(rankOf(hand.cards[0])) === valueOf(rankOf(hand.cards[1])) && chipsOf(ctx.me) >= hand.bet;
-      h += `<div class="bj-status">Du bist dran${handsOf(ctx.me).length > 1 ? ` · Hand ${t.h + 1}` : ''}<small>${total(hand.cards).t} Punkte</small></div>
+      h += `<div class="bj-status go">Du bist dran${handsOf(ctx.me).length > 1 ? ` · Hand ${t.h + 1}` : ''}<small>${total(hand.cards).t} Punkte</small></div>
         <div class="bj-actions">
           <button class="hit" data-a="hit">Karte<small>Hit</small></button>
           <button class="stand" data-a="stand">Halten<small>Stand</small></button>
@@ -524,6 +548,14 @@ export function mount(ctx) {
     seenNow.forEach((id) => seenCards.add(id));
     seenChipsNow.forEach((k) => seenChips.add(k));
     if (g.phase === 'result') lastRoundShown = g.round;
+    ctx.root.querySelectorAll('[data-count]').forEach((el) => {
+      const a = Number(el.dataset.count), b = Number(el.dataset.to);
+      if (a === b) return;
+      const t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    if (ctx.isPlayer && g.chips) lastChips = chipsOf(ctx.me);
     if (g.phase === 'bet') { seenCards = new Set(); }
   }
 
