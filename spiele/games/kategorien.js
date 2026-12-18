@@ -10,14 +10,57 @@
 // ------------------------------------------------------------
 import { css, shuffle, pick, avatar, ranking, winnersTitle, CROWN, paint, hostTimer, slider } from './kit.js';
 
-export const KATEGORIEN = [
-  'Tiere', 'Städte', 'Länder', 'Vornamen', 'Berufe', 'Obst & Gemüse', 'Lebensmittel', 'Getränke', 'Marken', 'Automarken', 'Sportarten',
-  'Musiker & Bands', 'Songs', 'Filme', 'Serien', 'Promis', 'Comicfiguren', 'Dinge im Haushalt', 'Dinge im Badezimmer', 'Dinge in der Küche',
-  'Kleidung', 'Körperteile', 'Hobbys', 'Spiele', 'Pflanzen', 'Gewürze & Kräuter', 'Süßigkeiten', 'Werkzeuge', 'Musikinstrumente',
-  'Fortbewegungsmittel', 'Dinge, die fliegen', 'Dinge, die man auf einer Party findet', 'Dinge im Supermarkt', 'Schimpfwörter (harmlos)',
-  'Adjektive', 'Verben', 'Flüsse, Seen & Meere', 'Gerichte', 'Fußballvereine', 'Dinge, die man verschenkt', 'Dinge aus Holz', 'Farben'
-];
+import { PAKETE, STANDARD } from './kategorien-daten.js';
 export const BUCHSTABEN = 'ABDEFGHIKLMNOPRSTUW'.split('');
+
+
+// ---------- Ton (wird im Handy selbst erzeugt, keine Audiodateien nötig) ----------
+let AC = null;
+function audio() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+  } catch { AC = null; }
+  return AC;
+}
+// iPhones geben Ton erst nach einer Berührung frei
+function unlockAudio() {
+  const a = audio(); if (!a) return;
+  const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource();
+  src.buffer = b; src.connect(a.destination); src.start(0);
+}
+function tickSound(high) {
+  const a = audio(); if (!a || a.state !== 'running') return;
+  const t = a.currentTime;
+  const o = a.createOscillator(), gn = a.createGain(), f = a.createBiquadFilter();
+  o.type = 'square'; o.frequency.value = high ? 1700 : 1250;
+  f.type = 'bandpass'; f.frequency.value = high ? 2600 : 2000; f.Q.value = 3;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.5, t + 0.003); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  o.connect(f); f.connect(gn); gn.connect(a.destination);
+  o.start(t); o.stop(t + 0.06);
+}
+function boomSound(loud) {
+  const a = audio(); if (!a || a.state !== 'running') return;
+  const t = a.currentTime, len = 2.6;
+  const master = a.createGain(); master.gain.value = loud ? 1 : 0.7;
+  const comp = a.createDynamicsCompressor(); master.connect(comp); comp.connect(a.destination);
+  // Druckwelle: Rauschen, das immer dumpfer wird
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+  const n = a.createBufferSource(); n.buffer = buf;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5000, t); lp.frequency.exponentialRampToValueAtTime(90, t + 1.8);
+  const ng = a.createGain(); ng.gain.setValueAtTime(1.4, t); ng.gain.exponentialRampToValueAtTime(0.001, t + len);
+  n.connect(lp); lp.connect(ng); ng.connect(master); n.start(t);
+  // tiefer Wumms
+  const o = a.createOscillator(), og = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.9);
+  og.gain.setValueAtTime(1.6, t); og.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+  o.connect(og); og.connect(master); o.start(t); o.stop(t + 1.3);
+  // Knall am Anfang
+  const cb = a.createBuffer(1, Math.floor(a.sampleRate * 0.08), a.sampleRate), cd = cb.getChannelData(0);
+  for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * (1 - i / cd.length);
+  const c = a.createBufferSource(); c.buffer = cb; const cg = a.createGain(); cg.gain.value = 1.2; c.connect(cg); cg.connect(master); c.start(t);
+}
 
 const BOMB = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <path d="M78 30 C 86 18, 96 18, 100 10" fill="none" stroke="#C8B38A" stroke-width="4" stroke-linecap="round"/>
@@ -64,6 +107,16 @@ const CSS = `
 .kb-fix { display: flex; flex-wrap: wrap; gap: 6px; }
 .kb-fix button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px 0 6px; border-radius: 19px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; }
 .kb-fix button[aria-pressed="true"] { border-color: #FF6A3D; background: rgba(255,106,61,.14); }
+.kb-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kb-pack { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; font: inherit; }
+.kb-pack b { font-size: 15px; padding-right: 22px; } .kb-pack span { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.kb-pack[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; box-shadow: inset 0 0 0 1px var(--accent); }
+.kb-pack[aria-pressed="true"]::after { content: '✓'; position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #1A1406; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.kb-pack.adult { border-color: rgba(242,102,110,.35); }
+.kb-pack.adult[aria-pressed="true"] { border-color: #F2666E; background: #24110F; box-shadow: inset 0 0 0 1px #F2666E; }
+.kb-pack.adult[aria-pressed="true"]::after { background: #F2666E; color: #fff; }
+.kb-18 { align-self: flex-start; font-size: 10px !important; font-weight: 800; color: #fff !important; background: #D6404A; padding: 1px 6px; border-radius: 6px; margin-bottom: 2px; }
+.kb-sound { min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
 .kb-count { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
 `;
 
@@ -73,7 +126,9 @@ export function mount(ctx) {
   let players = ctx.players, g = null, busy = false, lastHtml = '', lastPhase = null;
   const timer = hostTimer();
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-bombe')); } catch { return null; } })();
-  const defaults = { rounds: 8, min: 20, max: 60, ...(saved || {}) };
+  const defaults = { rounds: 8, min: 20, max: 60, packs: STANDARD, ...(saved || {}) };
+  const pool = () => { const sel = g?.settings?.packs?.length ? g.settings.packs : STANDARD; return PAKETE.filter((p) => sel.includes(p.id)).flatMap((p) => p.kat); };
+  let soundOn = (() => { try { return localStorage.getItem('ps-bombe-ton') !== 'aus'; } catch { return true; } })();
   const A = (p, s) => avatar(esc, p, s);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
   const inGame = () => (g?.order || []).filter((id) => players.some((p) => p.id === id));
@@ -103,8 +158,9 @@ export function mount(ctx) {
   }
   function newRound(r) {
     const used = r === 1 ? [] : (g.used || []);
-    let free = KATEGORIEN.map((_, i) => i).filter((i) => !used.includes(i));
-    if (!free.length) free = KATEGORIEN.map((_, i) => i);
+    const all = pool();
+    let free = all.filter((k) => !used.includes(k));
+    if (!free.length) free = all;
     const cat = shuffle(free)[0];
     const letter = pick(BUCHSTABEN.filter((l) => l !== g.letter));
     const lo = Math.min(g.settings.min, g.settings.max), hi = Math.max(g.settings.min, g.settings.max);
@@ -132,6 +188,11 @@ export function mount(ctx) {
     return { scores, bombs };
   }
   function next() { if (g.round >= g.settings.rounds) write({ phase: 'final' }); else newRound(g.round + 1); }
+  function togglePack(id) {
+    const cur = new Set(g.settings.packs?.length ? g.settings.packs : STANDARD);
+    if (cur.has(id)) { if (cur.size > 1) cur.delete(id); } else cur.add(id);
+    setSetting('packs', PAKETE.map((p) => p.id).filter((x) => cur.has(x)));
+  }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
     if (k === 'min' && settings.max < v) settings.max = v;
@@ -172,6 +233,8 @@ export function mount(ctx) {
     const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
     const a = el.dataset.a;
     if (a === 'start') { el.disabled = true; newRound(1); }
+    if (a === 'pack' && ctx.isHost) togglePack(el.dataset.v);
+    if (a === 'sound') { soundOn = !soundOn; try { localStorage.setItem('ps-bombe-ton', soundOn ? 'an' : 'aus'); } catch { /* egal */ } if (soundOn) unlockAudio(); lastHtml = ''; draw(); }
     if (a === 'fix' && ctx.isHost && g.phase === 'boom') db.update(ctx.path, { loser: el.dataset.id, [`history/${g.round}/loser`]: el.dataset.id });
     if (a === 'next') next();
     if (a === 'again') write({ phase: 'setup', round: null, cat: null, letter: null, order: null, holder: null, passes: null, loser: null, history: null, used: null });
@@ -184,8 +247,8 @@ export function mount(ctx) {
   function onChange(e) { if (e.target.dataset.range && ctx.isHost) setSetting(e.target.dataset.range, Number(e.target.value)); }
 
   // ---------- Ansichten ----------
-  const head = (r) => `<div class="k-head"><span class="label">Runde ${g.round} von ${g.settings.rounds}</span><span class="r">${r}</span></div>`;
-  const task = () => `<div class="card kb-task"><span class="kb-letter">${esc(g.letter)}</span><span class="kb-cat">${esc(KATEGORIEN[g.cat])}</span></div>`;
+  const head = (r) => `<div class="k-head"><span class="label">Runde ${g.round} von ${g.settings.rounds}</span><span class="r" style="display:flex;gap:8px;align-items:center">${r}<button class="kb-sound" data-a="sound" aria-label="Ton an oder aus" style="min-height:28px;padding:0 9px">${soundOn ? '🔊' : '🔇'}</button></span></div>`;
+  const task = () => `<div class="card kb-task"><span class="kb-letter">${esc(g.letter)}</span><span class="kb-cat">${esc(g.cat)}</span></div>`;
   const ring = () => `<div class="kb-ring">${inGame().map(byId).map((p) =>
     `<span class="pl ${p.id === g.holder ? 'has' : ''}">${A(p, 36)}${esc(p.name)}</span>`).join('')}</div>`;
 
@@ -195,8 +258,13 @@ export function mount(ctx) {
       Wer die Bombe hat, sagt laut einen passenden Begriff und hält die Bombe 1 Sekunde gedrückt – dann ist der Nächste dran. Schon genannte Begriffe zählen nicht.
       Irgendwann zwischen <b>${Math.min(s.min, s.max)} und ${Math.max(s.min, s.max)} Sekunden</b> geht sie hoch – wer sie dann hat, verliert die Runde.
       Jede überstandene Runde bringt 1 Punkt.</span></div>`;
-    if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><div class="kb-bomb small">${BOMB}</div><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
+    if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><div class="kb-bomb small">${BOMB}</div><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p>
+      <button class="kb-sound" data-a="sound">${soundOn ? '🔊 Ton an' : '🔇 Ton aus'}</button></div><div class="grow"></div>${rules}`;
     return `<h1>Kategorienblitz</h1>${rules}
+      <div class="stack"><div class="row between"><span class="label">Kategorien</span><span class="muted small">${pool().length} Kategorien</span></div>
+        <div class="kb-packs">${PAKETE.map((p) => `<button class="kb-pack ${p.adult ? 'adult' : ''}" data-a="pack" data-v="${p.id}" aria-pressed="${(s.packs?.length ? s.packs : STANDARD).includes(p.id)}">
+          ${p.adult ? '<span class="kb-18">18+</span>' : ''}<b>${esc(p.name)}</b><span>${esc(p.desc)} · ${p.kat.length}</span></button>`).join('')}</div></div>
+      <button class="kb-sound" data-a="sound" style="align-self:flex-start">${soundOn ? '🔊 Ton an' : '🔇 Ton aus'}</button>
       <div class="card stack" style="gap:16px">${slider(esc, 'rounds', 'Runden', s.rounds, 1, 20, 1)}
         ${slider(esc, 'min', 'Frühestens hoch nach', s.min, 15, 90, 5, (v) => v + ' s')}
         ${slider(esc, 'max', 'Spätestens hoch nach', s.max, 15, 90, 5, (v) => v + ' s')}</div>
@@ -227,7 +295,7 @@ export function mount(ctx) {
     const note = {}; for (const [id, n] of Object.entries(bombs)) note[id] = `${n}× explodiert`;
     let x = head('Bumm!') + `<div class="kb-boom">${BOOM}</div>
       <div class="k-center">${A(l, 44)}<p class="kb-turn">${g.loser === ctx.me ? 'Bei dir ist sie hochgegangen!' : `Bei ${esc(l.name)} ist sie hochgegangen`}</p>
-      <p class="kb-count">${esc(KATEGORIEN[g.cat])} mit ${esc(g.letter)} · ${g.passes || 0}× weitergegeben</p></div>`;
+      <p class="kb-count">${esc(g.cat)} mit ${esc(g.letter)} · ${g.passes || 0}× weitergegeben</p></div>`;
     if (ctx.isHost) {
       x += `<div class="card stack" style="gap:8px"><span class="label">Korrigieren</span>
         <span class="small muted">Hat jemand zu Unrecht weitergegeben? Tippe an, bei wem die Bombe wirklich hochgegangen ist.</span>
@@ -257,9 +325,18 @@ export function mount(ctx) {
     if (justBoomed) {
       ctx.root.classList.remove('kb-shake'); void ctx.root.offsetWidth; ctx.root.classList.add('kb-shake');
       if (g.loser === ctx.me) { try { navigator.vibrate?.([200, 80, 300]); } catch { /* egal */ } }
+      if (soundOn) boomSound(g.loser === ctx.me);
     }
   }
 
+  // Ticken nur auf dem Handy, das gerade die Bombe hat
+  let tickN = 0;
+  const ticker = setInterval(() => {
+    if (!soundOn || g?.phase !== 'play' || g.holder !== ctx.me || Date.now() >= g.boomAt) return;
+    tickSound(tickN++ % 2 === 0);
+  }, 500);
+  const unlock = () => { if (soundOn) unlockAudio(); };
+  document.addEventListener('pointerdown', unlock, true);
   ctx.root.addEventListener('click', onClick);
   ctx.root.addEventListener('pointerdown', holdStart);
   ctx.root.addEventListener('pointerup', holdCancel); ctx.root.addEventListener('pointercancel', holdCancel); ctx.root.addEventListener('lostpointercapture', holdCancel);
@@ -274,7 +351,7 @@ export function mount(ctx) {
   return {
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
-      stop(); timer.clear(); holdCancel(); ctx.root.classList.remove('kb-shake');
+      stop(); timer.clear(); holdCancel(); clearInterval(ticker); document.removeEventListener('pointerdown', unlock, true); ctx.root.classList.remove('kb-shake');
       ctx.root.removeEventListener('pointerdown', holdStart);
       ctx.root.removeEventListener('pointerup', holdCancel); ctx.root.removeEventListener('pointercancel', holdCancel); ctx.root.removeEventListener('lostpointercapture', holdCancel);
       ctx.root.removeEventListener('contextmenu', noMenu);
