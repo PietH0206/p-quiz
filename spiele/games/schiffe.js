@@ -59,106 +59,181 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 
 // ---------- Aussehen ----------
 const CSS = `
+/* ---------- Kopf & Texte ---------- */
 .bs-top { display: flex; align-items: center; gap: 10px; }
 .bs-top .bs-turn { flex: 1; }
 .bs-title { display: flex; flex-direction: column; gap: 2px; }
-.bs-title b { font-size: 22px; letter-spacing: -.02em; }
+.bs-title b { font-size: 24px; letter-spacing: -.02em; }
 .bs-title span { color: var(--muted); font-size: 14px; }
 .bs-target { display: flex; align-items: center; gap: 10px; }
 .bs-target b { font-size: 16px; }
-.bs-switch { margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
+.bs-switch { margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
 .bs-pips { display: inline-flex; gap: 3px; align-items: center; }
-.bs-pips i { height: 6px; border-radius: 3px; background: #C9CED6; display: block; }
-.bs-pips i.dead { background: #8A3036; }
-.bs-sea { padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.bs-pips i { height: 6px; border-radius: 3px; background: linear-gradient(#DCE3EA, #9AA6B2); display: block; }
+.bs-pips i.dead { background: #6B2A2E; }
 .bs-me { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); justify-content: center; }
 .bs-me b { color: var(--text); }
-.bs-last { display: flex; align-items: center; gap: 7px; font-size: 13px; padding-top: 2px; }
+.bs-last { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .bs-last .avatar { width: 20px; height: 20px; font-size: 9px; border-radius: 6px; }
 .bs-last .res { margin-left: auto; font-weight: 700; }
-.bs-opp .nm { font-weight: 600; font-size: 15px; }
-.bs-toast { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 70; min-width: 240px; max-width: 86%;
-  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 18px 22px; border-radius: 18px;
-  background: rgba(19,19,22,.96); border: 1px solid var(--line-2); box-shadow: 0 20px 60px rgba(0,0,0,.6); pointer-events: none; animation: bs-pop .18s ease-out; }
-.bs-toast b { font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-.bs-toast span { font-size: 13px; color: var(--muted); }
-.bs-toast .again { color: var(--accent-2); font-weight: 600; }
-.bs-toast.hit b { color: var(--danger); } .bs-toast.sunk b { color: var(--accent-2); } .bs-toast.miss b { color: var(--muted); }
-@keyframes bs-pop { from { transform: translate(-50%, -50%) scale(.92); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .bs-turn { display: flex; gap: 4px; align-items: flex-start; overflow-x: auto; scrollbar-width: none; }
 .bs-turn .t { display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: .45; flex: none; width: 46px; }
 .bs-turn .t.on { opacity: 1; }
-.bs-turn .t.on .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.bs-turn .t.out { opacity: .18; }
+.bs-turn .t.on .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #4FC3F7; }
+.bs-turn .t.out { opacity: .18; filter: grayscale(1); }
 .bs-turn small { font-size: 10px; font-weight: 600; color: var(--muted); max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bs-head .tt { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
-.bs-ring { position: relative; width: 58px; height: 58px; flex: none; }
+.bs-ring { position: relative; width: 56px; height: 56px; flex: none; }
 .bs-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.bs-ring .tr { stroke: var(--line); }
-.bs-ring .pr { stroke: var(--text); stroke-linecap: round; stroke-dasharray: 201; animation: bs-ring linear forwards; }
+.bs-ring .tr { stroke: #173149; }
+.bs-ring .pr { stroke: #4FC3F7; stroke-linecap: round; stroke-dasharray: 201; animation: bs-ring linear forwards; }
 @keyframes bs-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 201; } }
 .bs-ring .n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .bs-ring b { font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
 .bs-ring small { font-size: 8px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
 .bs-ring.low .pr { stroke: var(--danger); } .bs-ring.low b { color: var(--danger); }
-.bs-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #1A170F; border: 1px solid rgba(214,180,106,.5); }
-.bs-banner.red { background: #2A1214; border-color: rgba(242,102,110,.55); }
-.bs-banner.red .t1 { color: var(--danger); }
+.bs-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #0F2234, #0B1824); border: 1px solid rgba(79,195,247,.28); }
+.bs-banner.red { background: linear-gradient(135deg, #34141A, #1E0D10); border-color: rgba(242,102,110,.55); animation: bs-alarm 1.4s ease-in-out infinite; }
+@keyframes bs-alarm { 50% { box-shadow: 0 0 0 4px rgba(242,102,110,.18); } }
+.bs-banner.red .t1 { color: #FF8A8F; }
 .bs-banner .t1 { font-weight: 700; font-size: 16px; }
 .bs-banner .t2 { font-size: 12px; color: var(--muted); }
-.bs-grid { display: grid; gap: 2px; width: 100%; }
-.bs-grid.big { grid-template-columns: 16px repeat(10, minmax(0, 1fr)); }
-.bs-grid.mini { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 1.5px; }
-.bs-grid .lab { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: var(--dim); }
-.bs-grid .lab.top { aspect-ratio: auto; height: 16px; }
-.bs-c { aspect-ratio: 1; background: #121A22; border-radius: 3px; position: relative; border: 0; padding: 0; display: block; }
-.bs-grid.mini .bs-c { border-radius: 2px; }
-.bs-grid.mini .bs-c:not(.ship):not(.hit):not(.sunk):not(.aim) { background: #16202A; }
-button.bs-c { cursor: pointer; }
-.bs-c.ship { background: #C9CED6; border-radius: 0; }
-.bs-c.hs { border-radius: 6px 0 0 6px; } .bs-c.he { border-radius: 0 6px 6px 0; } .bs-c.vs { border-radius: 6px 6px 0 0; } .bs-c.ve { border-radius: 0 0 6px 6px; }
-.bs-grid.mini .bs-c.hs { border-radius: 3px 0 0 3px; } .bs-grid.mini .bs-c.he { border-radius: 0 3px 3px 0; } .bs-grid.mini .bs-c.vs { border-radius: 3px 3px 0 0; } .bs-grid.mini .bs-c.ve { border-radius: 0 0 3px 3px; }
-.bs-c.ship.sel { background: var(--accent-2); }
-.bs-c.miss::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; transform: translate(-50%, -50%); border-radius: 50%; background: #4A5561; }
-.bs-c.hit { background: #3A1518; }
-.bs-c.hit::after { content: ''; position: absolute; inset: 24%; border-radius: 50%; background: var(--danger); box-shadow: 0 0 8px rgba(242,102,110,.6); }
-.bs-c.ship.hit { background: #C9CED6; }
-.bs-c.sunk { background: #8A3036 !important; }
-.bs-c.sunk::after { content: ''; position: absolute; inset: 32%; border-radius: 0; box-shadow: none;
-  background: linear-gradient(45deg, transparent 40%, #FFB3B8 40%, #FFB3B8 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #FFB3B8 40%, #FFB3B8 60%, transparent 60%); opacity: .85; }
-.bs-c.aim { background: #2A2414; box-shadow: inset 0 0 0 2px var(--accent); }
-.bs-c.aim::before { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; transform: translateX(-50%); background: var(--accent); opacity: .6; }
-.bs-c.aimred { box-shadow: inset 0 0 0 2px var(--danger), 0 0 0 3px rgba(242,102,110,.3); }
-.bs-c.ghost { background: rgba(214,180,106,.25); }
-.bs-opps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.bs-opp { padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: left; color: var(--text); }
-.bs-opp.on { border-color: var(--accent); background: #17150F; box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* ---------- Meer ---------- */
+.bs-sea { position: relative; padding: 8px 8px 8px 4px; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(120% 90% at 30% 0%, #15507A 0%, #0D3657 45%, #082338 100%);
+  box-shadow: inset 0 0 0 1px rgba(120,200,255,.18), inset 0 -30px 60px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35); }
+.bs-sea::before { content: ''; position: absolute; inset: -40%; pointer-events: none; opacity: .5;
+  background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 14px, rgba(255,255,255,.035) 15px 16px, transparent 17px 30px);
+  animation: bs-waves 14s linear infinite; }
+@keyframes bs-waves { from { transform: translate(0, 0) rotate(0); } to { transform: translate(-6%, 4%) rotate(8deg); } }
+.bs-grid { position: relative; display: grid; gap: 0; width: 100%; }
+.bs-grid.big { grid-template-columns: 18px repeat(10, minmax(0, 1fr)); grid-template-rows: 16px; }
+.bs-grid.mini { grid-template-columns: repeat(10, minmax(0, 1fr)); border-radius: 8px; overflow: hidden;
+  background: linear-gradient(160deg, #11466C, #0A2A42); box-shadow: inset 0 0 0 1px rgba(120,200,255,.16); }
+.bs-grid .lab { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: rgba(160,210,240,.55); }
+.bs-c { aspect-ratio: 1; background: transparent; position: relative; border: 0; padding: 0; display: block; z-index: 2;
+  box-shadow: inset -1px -1px 0 rgba(170,220,255,.09); }
+.bs-grid.mini .bs-c { box-shadow: inset -1px -1px 0 rgba(170,220,255,.06); }
+button.bs-c { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.bs-c:active { background: rgba(79,195,247,.18); }
+
+/* Schiffe als Grafik über dem Raster */
+.bs-ship { position: relative; z-index: 1; pointer-events: none; display: block; padding: 7%; }
+.bs-grid.mini .bs-ship { padding: 4%; }
+.bs-ship svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+.bs-ship.sel svg { filter: drop-shadow(0 0 6px rgba(231,204,143,.85)); }
+.bs-ship.sunk svg { filter: saturate(.6) drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.bs-ship.sunk { animation: bs-sink .9s ease-out; }
+@keyframes bs-sink { from { transform: translateY(-6%) rotate(-2deg); opacity: .3; } }
+
+/* Wasser (daneben) */
+.bs-c.miss::after { content: ''; position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 1.5px solid rgba(220,240,255,.55); background: radial-gradient(circle, rgba(220,240,255,.75) 0 22%, transparent 26%); }
+.bs-grid.mini .bs-c.miss::after { width: 30%; height: 30%; border: 0; background: rgba(220,240,255,.45); }
+/* Treffer: Feuer */
+.bs-c.hit::after { content: ''; position: absolute; inset: 14%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, #FFF3C4 0 14%, #FFC14D 26%, #FF6A2B 52%, rgba(214,40,40,.85) 66%, transparent 72%);
+  box-shadow: 0 0 10px 2px rgba(255,110,40,.55); animation: bs-flicker .5s ease-in-out infinite alternate; }
+.bs-grid.mini .bs-c.hit::after { inset: 18%; box-shadow: 0 0 5px rgba(255,110,40,.6); animation: none; }
+@keyframes bs-flicker { from { transform: scale(.92); filter: brightness(1); } to { transform: scale(1.06); filter: brightness(1.2); } }
+.bs-c.sunk::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, #FF9A5A 0 30%, rgba(180,40,30,.8) 60%, transparent 70%); opacity: .8; }
+/* neuer Schuss: Einschlag */
+.bs-c.new { z-index: 3; }
+.bs-c.new.miss::before, .bs-c.new.hit::before { content: ''; position: absolute; inset: -60%; border-radius: 50%; pointer-events: none; animation: bs-ripple .9s ease-out forwards; }
+.bs-c.new.miss::before { border: 2px solid rgba(220,240,255,.8); }
+.bs-c.new.hit::before { background: radial-gradient(circle, rgba(255,230,150,.95) 0 20%, rgba(255,120,40,.7) 40%, transparent 70%); }
+@keyframes bs-ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+/* Zielkreuz */
+.bs-c.aim, .bs-c.aimred { z-index: 4; }
+.bs-c.aim::before, .bs-c.aimred::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--accent-2); box-shadow: 0 0 10px rgba(231,204,143,.7), inset 0 0 6px rgba(231,204,143,.5); animation: bs-lock 1.1s ease-in-out infinite; }
+.bs-c.aim::after, .bs-c.aimred::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(var(--accent-2), var(--accent-2)) center / 2px 100% no-repeat, linear-gradient(var(--accent-2), var(--accent-2)) center / 100% 2px no-repeat; opacity: .9; }
+.bs-c.aimred::before { border-color: #FF6A6F; box-shadow: 0 0 12px rgba(255,80,90,.8); }
+.bs-c.aimred::after { background: linear-gradient(#FF6A6F, #FF6A6F) center / 2px 100% no-repeat, linear-gradient(#FF6A6F, #FF6A6F) center / 100% 2px no-repeat; }
+@keyframes bs-lock { 0%,100% { transform: scale(1); } 50% { transform: scale(.82); } }
+
+/* ---------- Gegnerwahl ---------- */
+.bs-opps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bs-opp { padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: left; color: var(--text); font: inherit; }
+button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
+.bs-opp .nm { font-weight: 600; font-size: 15px; }
 .bs-opp.out { opacity: .3; }
-.bs-opp .left { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: auto; }
-.bs-legend { display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--muted); }
-.bs-legend span { display: flex; align-items: center; gap: 5px; }
-.bs-legend i { width: 10px; height: 10px; border-radius: 3px; display: block; }
-.bs-tray { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; }
-.bs-tship { display: flex; gap: 2px; background: none; border: 0; padding: 4px; border-radius: 8px; }
-.bs-tship i { width: 20px; height: 20px; background: #C9CED6; display: block; }
-.bs-tship i:first-child { border-radius: 6px 0 0 6px; } .bs-tship i:last-child { border-radius: 0 6px 6px 0; }
-.bs-tship.sel i { background: var(--accent-2); }
-.bs-tship.done i { background: var(--line-2); }
-.bs-tship[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
-.bs-result { text-align: center; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-.bs-result .big { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-.bs-result .hit { color: var(--danger); } .bs-result .miss { color: var(--muted); } .bs-result .sunk { color: var(--accent-2); }
-.bs-log .row { min-height: 38px; border-bottom: 1px solid var(--line); }
-.bs-log .row:last-child { border-bottom: 0; }
-.bs-log .avatar { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; }
-.bs-log .res { margin-left: auto; font-weight: 700; font-size: 13px; }
+.bs-opp .left { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: auto; color: var(--muted); }
+
+/* ---------- Ergebnis-Einblendung ---------- */
+.bs-toast { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 70; min-width: 250px; max-width: 86%;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 24px 20px; border-radius: 22px;
+  background: rgba(12,16,22,.94); border: 1px solid var(--line-2); box-shadow: 0 24px 70px rgba(0,0,0,.65); pointer-events: none; animation: bs-pop .32s cubic-bezier(.2,1.5,.4,1); }
+.bs-toast svg { width: 74px; height: 74px; }
+.bs-toast b { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.bs-toast span { font-size: 13px; color: var(--muted); }
+.bs-toast .again { color: var(--accent-2); font-weight: 700; font-size: 14px; }
+.bs-toast.hit { border-color: rgba(255,120,60,.6); box-shadow: 0 0 60px rgba(255,100,40,.35), 0 24px 70px rgba(0,0,0,.65); }
+.bs-toast.sunk { border-color: rgba(231,204,143,.6); box-shadow: 0 0 60px rgba(231,204,143,.3), 0 24px 70px rgba(0,0,0,.65); }
+.bs-toast.miss { border-color: rgba(79,195,247,.45); }
+.bs-toast.hit b { color: #FF7A45; } .bs-toast.sunk b { color: var(--accent-2); } .bs-toast.miss b { color: #8FD3F5; }
+@keyframes bs-pop { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.bs-flash { position: fixed; inset: 0; z-index: 69; pointer-events: none; animation: bs-flash .6s ease-out forwards; }
+.bs-flash.hit { background: radial-gradient(circle at 50% 45%, rgba(255,140,60,.35), transparent 65%); }
+.bs-flash.sunk { background: radial-gradient(circle at 50% 45%, rgba(255,200,100,.35), transparent 65%); }
+@keyframes bs-flash { from { opacity: 1; } to { opacity: 0; } }
+.bs-shake { animation: bs-shake .5s; }
+@keyframes bs-shake { 15% { transform: translate(-7px, 2px); } 30% { transform: translate(6px, -3px); } 45% { transform: translate(-5px, 1px); } 60% { transform: translate(4px, 2px); } 80% { transform: translate(-2px, -1px); } }
+
+/* ---------- Feuer-Knopf ---------- */
+.bs-fire { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 16px; border: 0; width: 100%;
+  font: inherit; font-size: 18px; font-weight: 800; letter-spacing: .02em; color: #fff;
+  background: linear-gradient(180deg, #FF7A45, #E5452B); box-shadow: 0 8px 24px rgba(229,69,43,.35), inset 0 1px 0 rgba(255,255,255,.3); }
+.bs-fire svg { width: 22px; height: 22px; }
+.bs-fire:disabled { background: var(--surface-hi); color: var(--dim); box-shadow: none; }
+.bs-fire:not(:disabled):active { transform: scale(.97); }
+
+/* ---------- Aufstellen ---------- */
+.bs-tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; justify-content: center; }
+.bs-tship { display: block; background: transparent; border: 1px solid transparent; padding: 6px 8px; border-radius: 12px; height: 38px; }
+.bs-tship svg { height: 100%; width: auto; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+.bs-tship.done { opacity: .25; }
+.bs-tship[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; }
 .bs-pills { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 .bs-pills button { min-height: 42px; border-radius: 9px; background: transparent; border: 0; font-weight: 600; font-size: 14px; color: var(--muted); }
 .bs-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .bs-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); }
 .bs-tag.gold { border-color: rgba(214,180,106,.45); color: var(--accent-2); }
+.bs-hero { display: block; width: 100%; height: auto; border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .bs-sea::before, .bs-c.hit::after, .bs-c.aim::before, .bs-c.aimred::before, .bs-banner.red { animation: none !important; } }
 `;
+
+// ---------- Grafiken ----------
+// Schiff als SVG: Bug links bzw. oben, Aufbauten und Geschütztürme je nach Länge
+function shipSvg(len, v, state = 'ok') {
+  const W = len * 20, H = 20;
+  const hull = state === 'sunk' ? ['#5A2328', '#3A1518'] : state === 'sel' ? ['#F3DFA8', '#C9A85E'] : ['#E4EAF0', '#8C99A6'];
+  const deck = state === 'sunk' ? '#2A0F12' : state === 'sel' ? '#8C7036' : '#56626E';
+  const id = `g${len}${v}${state}`;
+  let parts = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hull[0]}"/><stop offset="1" stop-color="${hull[1]}"/></linearGradient></defs>
+    <path d="M1 10 L9 2.5 H${W - 5} Q${W - 1} 2.5 ${W - 1} 6.5 V13.5 Q${W - 1} 17.5 ${W - 5} 17.5 H9 Z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>
+    <path d="M9 6 H${W - 6} M9 14 H${W - 6}" stroke="rgba(0,0,0,.12)" stroke-width=".8"/>
+    <rect x="${W * .42}" y="6.2" width="${Math.max(10, W * .2)}" height="7.6" rx="1.6" fill="${deck}"/>`;
+  const towers = len >= 4 ? [0.22, 0.78] : len === 3 ? [0.25, 0.8] : [0.78];
+  towers.forEach((t) => { parts += `<circle cx="${W * t}" cy="10" r="2.9" fill="${deck}"/><path d="M${W * t} 10 h${-6}" stroke="${deck}" stroke-width="1.6" stroke-linecap="round"/>`; });
+  if (state === 'sunk') parts += `<path d="M${W * .3} 4 l3 5 -2 3 4 5 M${W * .7} 3 l-2 6 3 2 -2 6" stroke="#FF8A5A" stroke-width=".9" fill="none" opacity=".7"/>`;
+  const vb = v ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`;
+  const inner = v ? `<g transform="translate(${H} 0) rotate(90)">${parts}</g>` : parts;
+  return `<svg viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
+}
+const ICONS = {
+  miss: `<svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="56" rx="30" ry="8" fill="none" stroke="#8FD3F5" stroke-width="2.5" opacity=".6"/><ellipse cx="40" cy="56" rx="18" ry="5" fill="none" stroke="#8FD3F5" stroke-width="2.5"/>
+    <path d="M40 54 C 34 40, 30 34, 32 22 M40 54 C 40 38, 40 30, 40 14 M40 54 C 46 40, 50 34, 48 22" stroke="#CDEFFF" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="31" cy="18" r="3" fill="#CDEFFF"/><circle cx="40" cy="10" r="3.5" fill="#CDEFFF"/><circle cx="49" cy="18" r="3" fill="#CDEFFF"/></svg>`,
+  hit: `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 4l7 17 16-9-5 18 18 2-15 11 12 14-18-3 2 18-14-12-9 16-4-18-17 8 9-16-18-5 17-8-11-15 18 4z" fill="#FF6A2B"/>
+    <path d="M40 18l4 11 10-6-3 11 11 1-9 7 7 9-11-2 1 11-8-7-6 10-2-11-10 5 5-10-11-3 10-5-6-9 11 3z" fill="#FFC14D"/><circle cx="40" cy="40" r="8" fill="#FFF3C4"/></svg>`,
+  sunk: `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M14 40 L26 30 H62 Q68 30 68 36 L60 52 H22 Z" fill="#C9A85E" transform="rotate(-18 40 40)"/><rect x="34" y="22" width="12" height="9" rx="2" fill="#8C7036" transform="rotate(-18 40 40)"/>
+    <path d="M6 56 q8 -6 16 0 t16 0 t16 0 t16 0" stroke="#4FC3F7" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M10 66 q8 -6 16 0 t16 0 t16 0 t16 0" stroke="#2A86B8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <circle cx="54" cy="16" r="5" fill="#6B6F78" opacity=".7"/><circle cx="62" cy="9" r="4" fill="#6B6F78" opacity=".5"/></svg>`,
+  skip: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="28" fill="none" stroke="#8B8B93" stroke-width="5"/><path d="M40 24 V40 L52 48" stroke="#8B8B93" stroke-width="5" stroke-linecap="round" fill="none"/></svg>`
+};
+const FIRE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>`;
+
 function injectCss() {
   if (document.getElementById('bs-css')) return;
   const s = document.createElement('style'); s.id = 'bs-css'; s.textContent = CSS; document.head.appendChild(s);
@@ -207,37 +282,43 @@ export function mount(ctx) {
     return k === 0 ? 'hs' : k === len - 1 ? 'he' : '';
   }
 
-  // Meer zeichnen. opts: { own, ships, aim:[x,y], aimRed, click:'aim'|'place', mini }
+  // Meer zeichnen. opts: { own, ships, aim:[x,y], aimRed, click:'aim'|'place', mini, sel }
   function grid(targetId, opts = {}) {
     const ships = opts.ships || (opts.own ? shipsOf(targetId) : []);
     const shots = targetId ? shotsOn(targetId) : {};
     const sunk = targetId ? sunkOf(targetId) : [];
-    const shipAt = {}, sunkAt = {};
-    ships.forEach((s, i) => s && cellsOf(s).forEach(([x, y]) => { shipAt[key(x, y)] = [s, i]; }));
+    const sunkAt = {};
     sunk.forEach((s) => cellsOf(s).forEach(([x, y]) => { sunkAt[key(x, y)] = s; }));
+    const fresh = flash && !flash.skip && flash.target === targetId ? key(flash.x, flash.y) : null;
+    const off = opts.mini ? 1 : 2;
     let h = `<div class="bs-grid ${opts.mini ? 'mini' : 'big'}">`;
     if (!opts.mini) { h += '<span></span>'; for (let x = 0; x < N; x++) h += `<span class="lab top">${COLS[x]}</span>`; }
     for (let y = 0; y < N; y++) {
-      if (!opts.mini) h += `<span class="lab">${y + 1}</span>`;
+      if (!opts.mini) h += `<span class="lab" style="grid-column:1;grid-row:${y + 2}">${y + 1}</span>`;
       for (let x = 0; x < N; x++) {
         const k = key(x, y);
         let c = 'bs-c';
-        const sh = shipAt[k];
-        if (sunkAt[k]) c += ' sunk ' + shapeClass(sunkAt[k], x, y);
-        else {
-          if (sh) { c += ' ship ' + shapeClass(sh[0], x, y); if (opts.sel === sh[1]) c += ' sel'; }
-          const s = shots[k];
-          if (s) c += s.hit ? ' hit' : ' miss';
-        }
+        const s = shots[k];
+        if (sunkAt[k]) c += ' sunk';
+        else if (s) c += s.hit ? ' hit' : ' miss';
+        if (k === fresh) c += ' new';
         if (opts.aim && opts.aim[0] === x && opts.aim[1] === y) c += opts.aimRed ? ' aimred' : ' aim';
         const can = opts.click === 'place' || (opts.click === 'aim' && !shots[k]);
-        h += can ? `<button class="${c}" data-a="${opts.click}" data-x="${x}" data-y="${y}" aria-label="${fieldName(x, y)}"></button>` : `<span class="${c}"></span>`;
+        const pos = `style="grid-column:${x + off};grid-row:${y + off}"`;
+        h += can ? `<button class="${c}" ${pos} data-a="${opts.click}" data-x="${x}" data-y="${y}" aria-label="${fieldName(x, y)}"></button>` : `<span class="${c}" ${pos}></span>`;
       }
     }
+    // Schiffe (eigene bzw. versenkte) als Grafik darüberlegen
+    const drawShip = (sh, state) => {
+      const [x, y, len, v] = sh;
+      const area = v ? `grid-column:${x + off};grid-row:${y + off} / span ${len}` : `grid-column:${x + off} / span ${len};grid-row:${y + off}`;
+      return `<span class="bs-ship ${state}" style="${area}">${shipSvg(len, v, state)}</span>`;
+    };
+    const sunkKeys = new Set(sunk.map((s) => s.join(',')));
+    ships.forEach((sh, i) => { if (sh && !sunkKeys.has(sh.join(','))) h += drawShip(sh, opts.sel === i ? 'sel' : 'ok'); });
+    sunk.forEach((sh) => { h += drawShip(sh, 'sunk'); });
     return h + '</div>';
   }
-
-  const legend = `<div class="bs-legend"><span><i style="background:#4A5561;border-radius:50%"></i>Wasser</span><span><i style="background:#F2666E;border-radius:50%"></i>Treffer</span><span><i style="background:#8A3036;width:18px;border-radius:5px"></i>versenkt</span></div>`;
 
   function ring() {
     const left = turnLeft();
@@ -289,12 +370,13 @@ export function mount(ctx) {
   function resultToast() {
     if (!flash) return '';
     const by = byId(flash.by), t = byId(flash.target);
-    const cls = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
+    const cls = flash.skip ? 'miss' : flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
     const word = flash.skip ? 'Zeit um' : flash.sunk ? 'Versenkt!' : flash.hit ? 'Treffer!' : 'Wasser';
+    const icon = ICONS[flash.skip ? 'skip' : cls];
     const sub = flash.skip ? `${esc(by.name)} hat nicht geschossen`
       : flash.sunk ? `${esc(SHIP_NAMES[flash.sunk])} von ${esc(t.name)}${flash.out ? ` – ${esc(t.name)} ist raus` : ''}`
       : `${esc(by.name)} → ${esc(t.name)} · ${fieldName(flash.x, flash.y)}`;
-    return `<div class="bs-toast ${cls}"><b>${word}</b><span>${sub}</span>${flash.hit && !flash.skip ? `<span class="again">${esc(by.name)} darf nochmal</span>` : ''}</div>`;
+    return `${flash.hit && !flash.skip ? `<div class="bs-flash ${cls}"></div>` : ''}<div class="bs-toast ${cls}">${icon}<b>${word}</b><span>${sub}</span>${flash.hit && !flash.skip ? `<span class="again">${esc(by.name)} darf nochmal</span>` : ''}</div>`;
   }
   function resultCard() {
     if (!flash) return '';
@@ -488,11 +570,18 @@ export function mount(ctx) {
       flashSeen = g.last.n;
       if (Date.now() - (g.last.t || 0) < RESULT_MS + 3000) {
         flash = g.last; clearTimeout(flashTimer);
+        if (flash.hit && flash.target === ctx.me) {
+          ctx.root.classList.remove('bs-shake'); void ctx.root.offsetWidth; ctx.root.classList.add('bs-shake');
+          try { navigator.vibrate?.(flash.sunk ? [120, 60, 220] : 120); } catch { /* egal */ }
+        }
         flashTimer = setTimeout(() => { flash = null; draw(); }, RESULT_MS);
       }
     }
     ctx.root.innerHTML = { setup: viewSetup, place: viewPlace, play: viewPlay, final: viewFinal }[g.phase]();
   }
+
+  const heroFleet = randomFleet();
+  function hero() { return `<div class="bs-sea" style="padding:6px;width:56%;align-self:center;border-radius:14px">${grid(null, { ships: heroFleet, mini: true })}</div>`; }
 
   function rules() {
     return `<div class="card stack" style="gap:8px"><span class="label">So geht’s</span>
@@ -506,10 +595,10 @@ export function mount(ctx) {
     if (!ctx.isHost) {
       return `<div class="grow"></div><div class="stack" style="align-items:center;text-align:center;gap:10px">
         <h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p>
-        <div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules()}`;
+        <div class="dots"><span></span><span></span><span></span></div></div>${hero()}<div class="grow"></div>${rules()}`;
     }
     const n = players.length;
-    return `<h1>Schiffe versenken</h1>${rules()}
+    return `<h1>Schiffe versenken</h1>${hero()}${rules()}
       <div class="stack"><span class="label">Schiffe aufstellen</span>
         <div class="bs-pills" style="grid-template-columns:1fr 1fr">
           <button data-a="placement" data-v="manual" aria-pressed="${s.placement !== 'auto'}">Selbst platzieren</button>
@@ -531,8 +620,8 @@ export function mount(ctx) {
       const placed = draft.filter(Boolean).length;
       html += `<div class="row between"><span class="label">Flotte aufstellen</span><span class="bs-tag">${placed} / ${FLEET.length} gesetzt</span></div>
         <p class="muted small" style="margin:0">Schiff unten wählen, dann aufs Feld tippen. Tippen auf ein Schiff dreht es. Schiffe dürfen sich nicht berühren.</p>
-        ${grid(null, { ships: draft, click: 'place', sel: selShip >= 0 ? -1 : -1 })}
-        <div class="card bs-tray">${FLEET.map((len, i) => `<button class="bs-tship ${draft[i] ? 'done' : ''} ${i === selShip ? 'sel' : ''}" data-a="tray" data-i="${i}" aria-pressed="${i === selShip}" aria-label="${SHIP_NAMES[len]} (${len})">${'<i></i>'.repeat(len)}</button>`).join('')}</div>
+        ${bigSea(null, { ships: draft, click: 'place' })}
+        <div class="card bs-tray">${FLEET.map((len, i) => `<button class="bs-tship ${draft[i] ? 'done' : ''} ${i === selShip ? 'sel' : ''}" data-a="tray" data-i="${i}" aria-pressed="${i === selShip}" aria-label="${SHIP_NAMES[len]} (${len})">${shipSvg(len, 0, i === selShip ? 'sel' : 'ok')}</button>`).join('')}</div>
         <p class="small" style="margin:0;min-height:18px;color:var(--danger);text-align:center">${esc(msg)}</p>
         <div class="row" style="gap:8px"><button class="btn secondary" data-a="rotate">↻ ${vertical ? 'Senkrecht' : 'Waagerecht'}</button><button class="btn secondary" data-a="random">Zufällig</button></div>
         <button class="btn" data-a="ready" ${placed === FLEET.length ? '' : 'disabled'}>Bereit</button>`;
@@ -540,7 +629,7 @@ export function mount(ctx) {
       draft = null;
       html += `<div class="row between"><span class="label">Flotte aufstellen</span><span class="bs-tag gold">Bereit ✓</span></div>
         <p class="muted" style="margin:0">Deine Flotte steht. Warte auf die anderen …</p>
-        ${grid(ctx.me, { own: true })}${readyList}
+        ${bigSea(ctx.me, { own: true })}${readyList}
         <button class="btn secondary" data-a="unready">Neu aufstellen</button>`;
     } else {
       html += `<h1>Flotten werden aufgestellt</h1>${readyList}<div class="grow"></div>`;
@@ -588,7 +677,7 @@ export function mount(ctx) {
         <div class="bs-target">${avatar(tp, 26)}<span class="stack" style="gap:2px"><b>${esc(tp.name)}</b>${pips(target)}</span>
           <button class="bs-switch" data-a="switch">Gegner wechseln</button></div>
         ${bigSea(target, { click: 'aim', aim: aim.x != null ? [aim.x, aim.y] : null })}
-        <button class="btn" data-a="fire" ${field && !g.fire ? '' : 'disabled'}>${field ? 'Feuer auf ' + field : 'Feld wählen'}</button>`;
+        <button class="bs-fire" data-a="fire" ${field && !g.fire ? '' : 'disabled'}>${field ? FIRE_ICON + 'Feuer auf ' + field : 'Feld im Meer antippen'}</button>`;
       return html;
     }
 
@@ -672,6 +761,7 @@ export function mount(ctx) {
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
       stop(); clearTimeout(timer); clearInterval(tick); clearTimeout(flashTimer); clearTimeout(msgTimer);
+      ctx.root.classList.remove('bs-shake');
       ctx.root.removeEventListener('click', onClick);
     }
   };
