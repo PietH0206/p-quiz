@@ -19,7 +19,9 @@ const FLEET = [5, 4, 3, 3, 2, 2];
 const SHIP_NAMES = { 5: 'Schlachtschiff', 4: 'Kreuzer', 3: 'Zerstörer', 2: 'U-Boot' };
 const SECS = [10, 20, 30, 40, 50, 60];
 const COLS = 'ABCDEFGHIJ';
-const RESULT_MS = 1800;          // so lange steht „Treffer!“ groß da
+// So lange wird ein Schuss allen gezeigt, bevor der nächste Zug beginnt (Daneben / Treffer / Versenkt)
+const SHOW_MS = { miss: 2800, hit: 2600, sunk: 3400, skip: 1400 };
+const showMs = (e) => SHOW_MS[!e || e.skip ? 'skip' : e.sunk ? 'sunk' : e.hit ? 'hit' : 'miss'];
 
 const key = (x, y) => `c${x}${y}`;
 const fieldName = (x, y) => `${COLS[x]}${y + 1}`;
@@ -99,7 +101,7 @@ const CSS = `
 .bs-banner .t2 { font-size: 12px; color: var(--muted); }
 
 /* ---------- Meer ---------- */
-.bs-sea { position: relative; padding: 8px 8px 8px 4px; border-radius: 18px; overflow: hidden;
+.bs-sea { position: relative; padding: 8px 8px 8px 4px; border-radius: 18px; overflow: hidden; isolation: isolate;
   background: radial-gradient(120% 90% at 30% 0%, #15507A 0%, #0D3657 45%, #082338 100%);
   box-shadow: inset 0 0 0 1px rgba(120,200,255,.18), inset 0 -30px 60px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35); }
 .bs-sea::before { content: ''; position: absolute; inset: -40%; pointer-events: none; opacity: .5;
@@ -137,12 +139,51 @@ button.bs-c:active { background: rgba(79,195,247,.18); }
 .bs-grid.mini .bs-c.hit::after { inset: 18%; box-shadow: 0 0 5px rgba(255,110,40,.6); animation: none; }
 @keyframes bs-flicker { from { transform: scale(.92); filter: brightness(1); } to { transform: scale(1.06); filter: brightness(1.2); } }
 .bs-c.sunk::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, #FF9A5A 0 30%, rgba(180,40,30,.8) 60%, transparent 70%); opacity: .8; }
-/* neuer Schuss: Einschlag */
-.bs-c.new { z-index: 3; }
-.bs-c.new.miss::before, .bs-c.new.hit::before { content: ''; position: absolute; inset: -60%; border-radius: 50%; pointer-events: none; animation: bs-ripple .9s ease-out forwards; }
-.bs-c.new.miss::before { border: 2px solid rgba(220,240,255,.8); }
-.bs-c.new.hit::before { background: radial-gradient(circle, rgba(255,230,150,.95) 0 20%, rgba(255,120,40,.7) 40%, transparent 70%); }
-@keyframes bs-ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+/* neuer Schuss: Granate fällt, schlägt ein, Wellen/Explosion, Schild */
+.bs-c.new { z-index: 5; overflow: visible; }
+.bs-c .fx-shell, .bs-c .fx-boom, .bs-c .fx-r, .bs-c .fx-tag { position: absolute; pointer-events: none; display: block; font-style: normal; }
+.fx-shell { left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9AA3AD, #2B3138 70%);
+  box-shadow: 0 0 6px rgba(0,0,0,.6); animation: fx-fall .45s cubic-bezier(.5,0,1,1) forwards; }
+@keyframes fx-fall { from { transform: translateY(-420%) scale(1.8); opacity: 0; } 15% { opacity: 1; } 99% { transform: none; opacity: 1; } to { opacity: 0; transform: none; } }
+.fx-boom { inset: -90%; border-radius: 50%; opacity: 0; animation: fx-boom 1.1s .42s ease-out forwards; }
+.bs-c.new.miss .fx-boom { background: radial-gradient(circle, rgba(230,246,255,.95) 0 12%, rgba(143,211,245,.55) 30%, transparent 62%); }
+.bs-c.new.hit .fx-boom, .bs-c.new.sunk .fx-boom { background: radial-gradient(circle, #FFF6D0 0 10%, #FFC14D 22%, rgba(255,106,43,.85) 40%, rgba(200,40,30,.4) 55%, transparent 68%); }
+@keyframes fx-boom { 0% { transform: scale(.2); opacity: 1; } 40% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+.fx-r { inset: -10%; border-radius: 50%; opacity: 0; border: 2px solid #CDEFFF; animation: fx-ring 1.1s ease-out 2 forwards; }
+.fx-r.r1 { animation-delay: .45s; } .fx-r.r2 { animation-delay: .75s; } .fx-r.r3 { animation-delay: 1.05s; }
+.bs-c.new.hit .fx-r, .bs-c.new.sunk .fx-r { border-color: #FF8A4A; }
+@keyframes fx-ring { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
+.bs-c.new::after { animation: fx-mark .35s .45s cubic-bezier(.2,1.8,.4,1) both !important; }
+@keyframes fx-mark { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Daneben: großes blaues X statt kleinem Punkt */
+.bs-c.new.miss::after { inset: 14%; width: auto; height: auto; left: auto; top: auto; border: 0; border-radius: 0;
+  background: linear-gradient(45deg, transparent 42%, #CDEFFF 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #CDEFFF 42% 58%, transparent 58%);
+  filter: drop-shadow(0 0 4px rgba(143,211,245,.9)); }
+.bs-c.new.hit::after { inset: 4%; }
+.fx-tag { left: 50%; bottom: 125%; transform: translateX(-50%); white-space: nowrap; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 800;
+  letter-spacing: .02em; color: #08131C; background: #CDEFFF; box-shadow: 0 4px 12px rgba(0,0,0,.45); opacity: 0; animation: fx-tag .3s .55s ease-out forwards; z-index: 6; }
+.fx-tag.hit { background: #FF8A4A; color: #1E0A04; } .fx-tag.sunk { background: var(--accent-2); color: #1A1406; }
+.fx-tag.below { bottom: auto; top: 125%; }
+.fx-tag.l { left: 0; transform: none; } .fx-tag.r { left: auto; right: 0; transform: none; }
+@keyframes fx-tag { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+/* letzter Schuss bleibt markiert */
+.bs-c.lastshot { z-index: 3; }
+.bs-c.lastshot::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; border: 2px dashed rgba(205,239,255,.7); }
+.bs-c.lastshot.hit::before, .bs-c.lastshot.sunk::before { border: 2px solid rgba(255,138,74,.8); }
+/* Ergebnis-Kopf während der Anzeige */
+.bs-impact { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 18px; background: rgba(12,16,22,.9); border: 1px solid var(--line-2);
+  transition: border-color .3s .45s; }
+.bs-impact svg, .bs-impact b { animation: bs-imp .35s .45s cubic-bezier(.2,1.5,.4,1) both; }
+.bs-impact svg { width: 58px; height: 58px; flex: none; }
+.bs-impact b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.bs-impact span { font-size: 13px; color: var(--muted); }
+.bs-impact .nx { color: var(--text); font-weight: 600; }
+.bs-impact.miss { border-color: rgba(143,211,245,.5); } .bs-impact.miss b { color: #8FD3F5; }
+.bs-impact.hit { border-color: rgba(255,120,60,.6); box-shadow: 0 0 40px rgba(255,100,40,.25); } .bs-impact.hit b { color: #FF7A45; }
+.bs-impact.sunk { border-color: rgba(231,204,143,.6); box-shadow: 0 0 40px rgba(231,204,143,.22); } .bs-impact.sunk b { color: var(--accent-2); }
+@keyframes bs-imp { from { transform: scale(.85) translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.bs-flash { opacity: 0; animation: bs-flash2 .9s .42s ease-out both !important; }
+@keyframes bs-flash2 { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 /* Zielkreuz */
 .bs-c.aim, .bs-c.aimred { z-index: 4; }
 .bs-c.aim::before, .bs-c.aimred::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; pointer-events: none;
@@ -255,7 +296,7 @@ export function mount(ctx) {
   let vertical = 0;
   // lokal: Ziel wählen
   let pickTarget = null;     // Gegner, der in der Auswahl markiert ist
-  let flash = null, flashSeen = null, flashTimer = null;
+  let flash = null, flashSeen = null, flashTimer = null, shakeTimer = null;
 
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-schiffe-settings')); } catch { return null; } })();
   const defaults = { placement: 'manual', secs: 30, ...(saved || {}) };
@@ -273,7 +314,8 @@ export function mount(ctx) {
   const sunkOf = (id) => g?.sunk?.[id] || [];
   const leftOf = (id) => FLEET.length - sunkOf(id).length;
   const secs = () => g?.settings?.secs || 30;
-  const turnLeft = () => Math.max(0, Math.ceil(((g?.turn?.start || 0) + secs() * 1000 - Date.now()) / 1000));
+  const turnLeft = () => Math.min(secs(), Math.max(0, Math.ceil(((g?.turn?.start || 0) + secs() * 1000 - Date.now()) / 1000)));
+  const showing = () => !!flash && Date.now() < (g?.turn?.start || 0);
 
   function shapeClass(ship, x, y) {
     const [sx, sy, len, v] = ship;
@@ -290,6 +332,7 @@ export function mount(ctx) {
     const sunkAt = {};
     sunk.forEach((s) => cellsOf(s).forEach(([x, y]) => { sunkAt[key(x, y)] = s; }));
     const fresh = flash && !flash.skip && flash.target === targetId ? key(flash.x, flash.y) : null;
+    const lastK = !opts.mini && g?.last && !g.last.skip && g.last.target === targetId ? key(g.last.x, g.last.y) : null;
     const off = opts.mini ? 1 : 2;
     let h = `<div class="bs-grid ${opts.mini ? 'mini' : 'big'}">`;
     if (!opts.mini) { h += '<span></span>'; for (let x = 0; x < N; x++) h += `<span class="lab top">${COLS[x]}</span>`; }
@@ -301,11 +344,17 @@ export function mount(ctx) {
         const s = shots[k];
         if (sunkAt[k]) c += ' sunk';
         else if (s) c += s.hit ? ' hit' : ' miss';
-        if (k === fresh) c += ' new';
+        let fx = '';
+        if (k === fresh) {
+          const kind = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
+          c += ' new ' + kind;
+          fx = `<i class="fx-shell"></i><i class="fx-boom"></i><i class="fx-r r1"></i><i class="fx-r r2"></i><i class="fx-r r3"></i>`
+            + (opts.mini ? '' : `<i class="fx-tag ${kind} ${y < 2 ? 'below' : ''} ${x < 2 ? 'l' : x > 7 ? 'r' : ''}">${kind === 'miss' ? 'Daneben' : kind === 'sunk' ? 'Versenkt' : 'Treffer'}</i>`);
+        } else if (k === lastK) c += ' lastshot';
         if (opts.aim && opts.aim[0] === x && opts.aim[1] === y) c += opts.aimRed ? ' aimred' : ' aim';
         const can = opts.click === 'place' || (opts.click === 'aim' && !shots[k]);
         const pos = `style="grid-column:${x + off};grid-row:${y + off}"`;
-        h += can ? `<button class="${c}" ${pos} data-a="${opts.click}" data-x="${x}" data-y="${y}" aria-label="${fieldName(x, y)}"></button>` : `<span class="${c}" ${pos}></span>`;
+        h += can ? `<button class="${c}" ${pos} data-a="${opts.click}" data-x="${x}" data-y="${y}" aria-label="${fieldName(x, y)}">${fx}</button>` : `<span class="${c}" ${pos}>${fx}</span>`;
       }
     }
     // Schiffe (eigene bzw. versenkte) als Grafik darüberlegen
@@ -322,7 +371,7 @@ export function mount(ctx) {
 
   function ring() {
     const left = turnLeft();
-    const el = Math.max(0, Date.now() - (g.turn?.start || Date.now()));
+    const el = Date.now() - (g.turn?.start || Date.now());   // negativ = Ring startet erst nach der Schuss-Anzeige
     return `<div class="bs-ring ${left <= 5 ? 'low' : ''}" data-ring><svg viewBox="0 0 74 74"><circle class="tr" cx="37" cy="37" r="32" fill="none" stroke-width="6"/>
       <circle class="pr" cx="37" cy="37" r="32" fill="none" stroke-width="6" style="animation-duration:${secs() * 1000}ms;animation-delay:-${el}ms"/></svg>
       <div class="n"><b data-secs>${left}</b><small>SEK</small></div></div>`;
@@ -378,6 +427,22 @@ export function mount(ctx) {
       : `${esc(by.name)} → ${esc(t.name)} · ${fieldName(flash.x, flash.y)}`;
     return `${flash.hit && !flash.skip ? `<div class="bs-flash ${cls}"></div>` : ''}<div class="bs-toast ${cls}">${icon}<b>${word}</b><span>${sub}</span>${flash.hit && !flash.skip ? `<span class="again">${esc(by.name)} darf nochmal</span>` : ''}</div>`;
   }
+  // Während ein Schuss gezeigt wird: Ergebnis oben, darunter das beschossene Meer mit Einschlag
+  function impactView() {
+    const by = byId(flash.by), t = byId(flash.target);
+    const kind = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
+    const word = kind === 'sunk' ? 'Versenkt!' : kind === 'hit' ? 'Treffer!' : 'Daneben!';
+    const onMe = flash.target === ctx.me;
+    const sub = kind === 'sunk' ? `${esc(SHIP_NAMES[flash.sunk])} von ${onMe ? 'dir' : esc(t.name)} geht unter${flash.out ? ` – ${onMe ? 'du bist' : esc(t.name) + ' ist'} raus` : ''}`
+      : `${flash.by === ctx.me ? 'Du' : esc(by.name)} → ${onMe ? 'dich' : esc(t.name)} · Feld ${fieldName(flash.x, flash.y)}`;
+    const nx = g.turn?.pid;
+    const next = kind === 'miss' ? (nx === ctx.me ? 'Gleich bist du dran' : `Gleich ist ${esc(byId(nx).name)} dran`) : `${flash.by === ctx.me ? 'Du darfst' : esc(by.name) + ' darf'} nochmal`;
+    return `${kind !== 'miss' ? `<div class="bs-flash ${kind}"></div>` : ''}
+      <div class="bs-impact ${kind}">${ICONS[kind]}<div class="stack" style="gap:2px"><b>${word}</b><span>${sub}</span><span class="nx">${next}</span></div></div>
+      <div class="bs-target">${avatar(t, 26)}<span class="stack" style="gap:2px"><b>${onMe ? 'Deine Flotte' : esc(t.name)}</b>${pips(flash.target)}</span></div>
+      ${bigSea(flash.target, { own: onMe })}`;
+  }
+
   function resultCard() {
     if (!flash) return '';
     const by = byId(flash.by), t = byId(flash.target);
@@ -465,7 +530,7 @@ export function mount(ctx) {
     const n = t.n + 1;
     // Nach einem Treffer bleibt das Ziel beim selben Gegner (man kann aber wechseln)
     const keep = again && pid === t.pid && logEntry?.target && !extra[`out/${logEntry.target}`] && !isOut(logEntry.target);
-    const upd = { ...extra, turn: { pid, start: Date.now(), n }, aim: keep ? { target: logEntry.target, n } : null, fire: null };
+    const upd = { ...extra, turn: { pid, start: Date.now() + (logEntry ? showMs(logEntry) : 0), n }, aim: keep ? { target: logEntry.target, n } : null, fire: null };
     if (logEntry) { upd[`log/n${t.n}`] = { ...logEntry, n: t.n }; upd.last = { ...logEntry, n: t.n, t: Date.now() }; }
     write(upd);
   }
@@ -503,7 +568,7 @@ export function mount(ctx) {
     const el = e.target.closest('[data-a]');
     if (!el || el.disabled) return;
     const a = el.dataset.a;
-    const myTurn = g?.phase === 'play' && g.turn?.pid === ctx.me;
+    const myTurn = g?.phase === 'play' && g.turn?.pid === ctx.me && Date.now() >= (g.turn?.start || 0);
     if (a === 'placement' || a === 'secs') {
       const settings = { ...g.settings, [a]: a === 'secs' ? Number(el.dataset.v) : el.dataset.v };
       try { localStorage.setItem('ps-schiffe-settings', JSON.stringify(settings)); } catch { /* egal */ }
@@ -568,13 +633,17 @@ export function mount(ctx) {
     // Ergebnis eines neuen Schusses kurz groß zeigen
     if (g.last && g.last.n !== flashSeen) {
       flashSeen = g.last.n;
-      if (Date.now() - (g.last.t || 0) < RESULT_MS + 3000) {
-        flash = g.last; clearTimeout(flashTimer);
+      const ms = showMs(g.last);
+      const age = Date.now() - (g.last.t || 0);
+      if (age < ms) {
+        flash = g.last; clearTimeout(flashTimer); clearTimeout(shakeTimer);
         if (flash.hit && flash.target === ctx.me) {
-          ctx.root.classList.remove('bs-shake'); void ctx.root.offsetWidth; ctx.root.classList.add('bs-shake');
-          try { navigator.vibrate?.(flash.sunk ? [120, 60, 220] : 120); } catch { /* egal */ }
+          shakeTimer = setTimeout(() => {   // erst wackeln, wenn die Granate einschlägt
+            ctx.root.classList.remove('bs-shake'); void ctx.root.offsetWidth; ctx.root.classList.add('bs-shake');
+            try { navigator.vibrate?.(flash?.sunk ? [120, 60, 220] : 120); } catch { /* egal */ }
+          }, Math.max(0, 520 - age));
         }
-        flashTimer = setTimeout(() => { flash = null; draw(); }, RESULT_MS);
+        flashTimer = setTimeout(() => { flash = null; draw(); }, ms - age);
       }
     }
     ctx.root.innerHTML = { setup: viewSetup, place: viewPlace, play: viewPlay, final: viewFinal }[g.phase]();
@@ -657,7 +726,9 @@ export function mount(ctx) {
     const aim = g.aim && g.aim.n === t.n ? g.aim : null;
     const target = aim && !aim.choosing && aim.target && !isOut(aim.target) ? aim.target : null;
     const field = target && aim.x != null ? fieldName(aim.x, aim.y) : null;
-    let html = topBar() + resultToast();
+    let html = topBar();
+    if (showing() && !flash.skip) return html + impactView();
+    html += resultToast();
 
     // ---------- Ich bin dran ----------
     if (myTurn) {
@@ -760,7 +831,7 @@ export function mount(ctx) {
   return {
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
-      stop(); clearTimeout(timer); clearInterval(tick); clearTimeout(flashTimer); clearTimeout(msgTimer);
+      stop(); clearTimeout(timer); clearInterval(tick); clearTimeout(flashTimer); clearTimeout(msgTimer); clearTimeout(shakeTimer);
       ctx.root.classList.remove('bs-shake');
       ctx.root.removeEventListener('click', onClick);
     }
