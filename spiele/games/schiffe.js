@@ -72,7 +72,7 @@ const CSS = `
 .bs-switch { margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
 .bs-pips { display: inline-flex; gap: 3px; align-items: center; }
 .bs-pips i { height: 6px; border-radius: 3px; background: linear-gradient(#DCE3EA, #9AA6B2); display: block; }
-.bs-pips i.dead { background: #6B2A2E; }
+.bs-pips i.dead { background: #3A3E45; }
 .bs-me { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); justify-content: center; }
 .bs-me b { color: var(--text); }
 .bs-last { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
@@ -124,7 +124,8 @@ button.bs-c:active { background: rgba(79,195,247,.18); }
 .bs-grid.mini .bs-ship { padding: 4%; }
 .bs-ship svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
 .bs-ship.sel svg { filter: drop-shadow(0 0 6px rgba(231,204,143,.85)); }
-.bs-ship.sunk svg { filter: saturate(.6) drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.bs-ship.sunk { opacity: .55; }
+.bs-ship.sunk svg { filter: grayscale(1) drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
 .bs-ship.sunk { animation: bs-sink .9s ease-out; }
 @keyframes bs-sink { from { transform: translateY(-6%) rotate(-2deg); opacity: .3; } }
 
@@ -138,7 +139,7 @@ button.bs-c:active { background: rgba(79,195,247,.18); }
   box-shadow: 0 0 10px 2px rgba(255,110,40,.55); animation: bs-flicker .5s ease-in-out infinite alternate; }
 .bs-grid.mini .bs-c.hit::after { inset: 18%; box-shadow: 0 0 5px rgba(255,110,40,.6); animation: none; }
 @keyframes bs-flicker { from { transform: scale(.92); filter: brightness(1); } to { transform: scale(1.06); filter: brightness(1.2); } }
-.bs-c.sunk::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, #FF9A5A 0 30%, rgba(180,40,30,.8) 60%, transparent 70%); opacity: .8; }
+.bs-c.sunk::after { content: ''; position: absolute; inset: 32%; border-radius: 50%; background: rgba(20,24,30,.55); }
 /* neuer Schuss: Granate fällt, schlägt ein, Wellen/Explosion, Schild */
 .bs-c.new { z-index: 5; overflow: visible; }
 .bs-c .fx-shell, .bs-c .fx-boom, .bs-c .fx-r, .bs-c .fx-tag { position: absolute; pointer-events: none; display: block; font-style: normal; }
@@ -169,7 +170,8 @@ button.bs-c:active { background: rgba(79,195,247,.18); }
 /* letzter Schuss bleibt markiert */
 .bs-c.lastshot { z-index: 3; }
 .bs-c.lastshot::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; border: 2px dashed rgba(205,239,255,.7); }
-.bs-c.lastshot.hit::before, .bs-c.lastshot.sunk::before { border: 2px solid rgba(255,138,74,.8); }
+.bs-c.lastshot.hit::before { border: 2px solid rgba(255,138,74,.8); }
+.bs-c.lastshot.sunk::before { border: 2px solid rgba(190,196,204,.6); }
 /* Ergebnis-Kopf während der Anzeige */
 .bs-impact { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 18px; background: rgba(12,16,22,.9); border: 1px solid var(--line-2);
   transition: border-color .3s .45s; }
@@ -249,8 +251,8 @@ button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
 // Schiff als SVG: Bug links bzw. oben, Aufbauten und Geschütztürme je nach Länge
 function shipSvg(len, v, state = 'ok') {
   const W = len * 20, H = 20;
-  const hull = state === 'sunk' ? ['#5A2328', '#3A1518'] : state === 'sel' ? ['#F3DFA8', '#C9A85E'] : ['#E4EAF0', '#8C99A6'];
-  const deck = state === 'sunk' ? '#2A0F12' : state === 'sel' ? '#8C7036' : '#56626E';
+  const hull = state === 'sunk' ? ['#5E636B', '#3A3E45'] : state === 'sel' ? ['#F3DFA8', '#C9A85E'] : ['#E4EAF0', '#8C99A6'];
+  const deck = state === 'sunk' ? '#2A2D32' : state === 'sel' ? '#8C7036' : '#56626E';
   const id = `g${len}${v}${state}`;
   let parts = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hull[0]}"/><stop offset="1" stop-color="${hull[1]}"/></linearGradient></defs>
     <path d="M1 10 L9 2.5 H${W - 5} Q${W - 1} 2.5 ${W - 1} 6.5 V13.5 Q${W - 1} 17.5 ${W - 5} 17.5 H9 Z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>
@@ -258,7 +260,7 @@ function shipSvg(len, v, state = 'ok') {
     <rect x="${W * .42}" y="6.2" width="${Math.max(10, W * .2)}" height="7.6" rx="1.6" fill="${deck}"/>`;
   const towers = len >= 4 ? [0.22, 0.78] : len === 3 ? [0.25, 0.8] : [0.78];
   towers.forEach((t) => { parts += `<circle cx="${W * t}" cy="10" r="2.9" fill="${deck}"/><path d="M${W * t} 10 h${-6}" stroke="${deck}" stroke-width="1.6" stroke-linecap="round"/>`; });
-  if (state === 'sunk') parts += `<path d="M${W * .3} 4 l3 5 -2 3 4 5 M${W * .7} 3 l-2 6 3 2 -2 6" stroke="#FF8A5A" stroke-width=".9" fill="none" opacity=".7"/>`;
+  if (state === 'sunk') parts += `<path d="M${W * .3} 4 l3 5 -2 3 4 5 M${W * .7} 3 l-2 6 3 2 -2 6" stroke="#1E2024" stroke-width=".9" fill="none" opacity=".8"/>`;
   const vb = v ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`;
   const inner = v ? `<g transform="translate(${H} 0) rotate(90)">${parts}</g>` : parts;
   return `<svg viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
