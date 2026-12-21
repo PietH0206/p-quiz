@@ -15,8 +15,12 @@
 // Der Spieler am Zug schreibt nur sein Ziel (aim) und seinen Schuss (fire).
 // ------------------------------------------------------------
 const N = 10;
-const FLEET = [5, 4, 3, 3, 2, 2];
-const SHIP_NAMES = { 5: 'Schlachtschiff', 4: 'Kreuzer', 3: 'Zerstörer', 2: 'U-Boot' };
+// Flotte: Standard 1×5, 1×4, 2×3, 1×1 – das Haupthandy kann Anzahl und Größen vor dem Spiel ändern
+const DEFAULT_FLEET = [5, 4, 3, 3, 1];
+const MAX_PER_SIZE = 4, MAX_CELLS = 30;
+let FLEET = DEFAULT_FLEET;   // wird aus den Einstellungen des laufenden Spiels übernommen
+const SHIP_NAMES = { 5: 'Schlachtschiff', 4: 'Kreuzer', 3: 'Zerstörer', 2: 'U-Boot', 1: 'Schnellboot' };
+const validFleet = (f) => Array.isArray(f) && f.length >= 1 && f.every((n) => n >= 1 && n <= 5) && f.reduce((a, b) => a + b, 0) <= MAX_CELLS;
 const SECS = [10, 20, 30, 40, 50, 60];
 const COLS = 'ABCDEFGHIJ';
 // So lange wird ein Schuss allen gezeigt, bevor der nächste Zug beginnt (Daneben / Treffer / Versenkt)
@@ -243,6 +247,13 @@ button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
 .bs-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .bs-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); }
 .bs-tag.gold { border-color: rgba(214,180,106,.45); color: var(--accent-2); }
+.bs-fl { display: grid; grid-template-columns: 64px 1fr 40px 26px 40px; align-items: center; gap: 6px; }
+.bs-fl-ship { height: 22px; display: flex; align-items: center; }
+.bs-fl-ship svg { height: 100%; width: auto; max-width: 64px; overflow: visible; }
+.bs-fl-nm { font-size: 14px; font-weight: 600; display: flex; flex-direction: column; } .bs-fl-nm small { font-size: 11px; color: var(--muted); font-weight: 500; }
+.bs-fl b { text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+.bs-fl button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-hi); color: var(--text); font-size: 20px; font-weight: 700; }
+.bs-fl button:disabled { opacity: .3; }
 .bs-hero { display: block; width: 100%; height: auto; border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { .bs-sea::before, .bs-c.hit::after, .bs-c.aim::before, .bs-c.aimred::before, .bs-banner.red { animation: none !important; } }
 `;
@@ -301,7 +312,8 @@ export function mount(ctx) {
   let flash = null, flashSeen = null, flashTimer = null, shakeTimer = null;
 
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-schiffe-settings')); } catch { return null; } })();
-  const defaults = { placement: 'manual', secs: 30, ...(saved || {}) };
+  const defaults = { placement: 'manual', secs: 30, fleet: DEFAULT_FLEET, ...(saved || {}) };
+  if (!validFleet(defaults.fleet)) defaults.fleet = DEFAULT_FLEET;
   if (!SECS.includes(defaults.secs)) defaults.secs = 30;
 
   // ---------- Hilfen ----------
@@ -571,6 +583,18 @@ export function mount(ctx) {
     if (!el || el.disabled) return;
     const a = el.dataset.a;
     const myTurn = g?.phase === 'play' && g.turn?.pid === ctx.me && Date.now() >= (g.turn?.start || 0);
+    if ((a === 'fleet' || a === 'fleet-reset') && ctx.isHost && g.phase === 'setup') {
+      let f = [...FLEET];
+      if (a === 'fleet-reset') f = [...DEFAULT_FLEET];
+      else if (Number(el.dataset.d) > 0) f.push(Number(el.dataset.len));
+      else { const i = f.indexOf(Number(el.dataset.len)); if (i >= 0) f.splice(i, 1); }
+      f.sort((x, y) => y - x);
+      if (validFleet(f)) {
+        const settings = { ...g.settings, fleet: f };
+        try { localStorage.setItem('ps-schiffe-settings', JSON.stringify(settings)); } catch { /* egal */ }
+        db.update(ctx.path, { settings });
+      }
+    }
     if (a === 'placement' || a === 'secs') {
       const settings = { ...g.settings, [a]: a === 'secs' ? Number(el.dataset.v) : el.dataset.v };
       try { localStorage.setItem('ps-schiffe-settings', JSON.stringify(settings)); } catch { /* egal */ }
@@ -656,9 +680,24 @@ export function mount(ctx) {
 
   function rules() {
     return `<div class="card stack" style="gap:8px"><span class="label">So geht’s</span>
-      <span class="small" style="line-height:1.45">Jeder hat eine Flotte: 1× Schlachtschiff (5), 1× Kreuzer (4), 2× Zerstörer (3), 2× U-Boot (2).
+      <span class="small" style="line-height:1.45">Jeder hat eine Flotte: ${fleetText(FLEET)}.
       Reihum wählt der Spieler am Zug einen Gegner und ein Feld. <b>Solange du triffst, darfst du weiterschießen</b> – auf denselben oder einen anderen Gegner.
       Alle sehen live mit, auf wen gezielt wird. Wer keine Schiffe mehr hat, ist raus – die letzte Flotte gewinnt.</span></div>`;
+  }
+
+  function fleetText(f) {
+    return [5, 4, 3, 2, 1].map((len) => [len, f.filter((x) => x === len).length]).filter(([, n]) => n).map(([len, n]) => `${n}× ${SHIP_NAMES[len]} (${len})`).join(', ');
+  }
+  function fleetEditor(f) {
+    const cells = f.reduce((a, b) => a + b, 0);
+    return `<div class="stack"><div class="row between"><span class="label">Flotte</span><span class="muted small">${f.length} Schiffe · ${cells} Felder</span></div>
+      <div class="card stack" style="gap:6px;padding:10px 12px">${[5, 4, 3, 2, 1].map((len) => {
+        const n = f.filter((x) => x === len).length;
+        const canAdd = n < MAX_PER_SIZE && cells + len <= MAX_CELLS;
+        return `<div class="bs-fl"><span class="bs-fl-ship">${shipSvg(len, 0, n ? 'ok' : 'sunk')}</span><span class="bs-fl-nm">${SHIP_NAMES[len]}<small>${len} ${len === 1 ? 'Feld' : 'Felder'}</small></span>
+          <button data-a="fleet" data-len="${len}" data-d="-1" ${n === 0 || f.length <= 1 ? 'disabled' : ''} aria-label="weniger">–</button><b>${n}</b><button data-a="fleet" data-len="${len}" data-d="1" ${canAdd ? '' : 'disabled'} aria-label="mehr">+</button></div>`;
+      }).join('')}
+      <button class="link" data-a="fleet-reset" style="align-self:flex-start;font-size:13px">Standard (1×5, 1×4, 2×3, 1×1)</button></div></div>`;
   }
 
   function viewSetup() {
@@ -674,6 +713,7 @@ export function mount(ctx) {
         <div class="bs-pills" style="grid-template-columns:1fr 1fr">
           <button data-a="placement" data-v="manual" aria-pressed="${s.placement !== 'auto'}">Selbst platzieren</button>
           <button data-a="placement" data-v="auto" aria-pressed="${s.placement === 'auto'}">Automatisch</button></div></div>
+      ${fleetEditor(FLEET)}
       <div class="stack"><span class="label">Zeit pro Zug</span>
         <div class="bs-pills" style="grid-template-columns:repeat(6,1fr)">${SECS.map((v) => `<button data-a="secs" data-v="${v}" aria-pressed="${s.secs === v}">${v} s</button>`).join('')}</div></div>
       <div class="grow"></div>
@@ -822,6 +862,7 @@ export function mount(ctx) {
   // ---------- Start ----------
   ctx.root.addEventListener('click', onClick);
   const stop = db.listen(ctx.path, (v) => {
+    FLEET = validFleet(v?.settings?.fleet) ? v.settings.fleet : DEFAULT_FLEET;
     const prevTurn = g?.turn?.n;
     g = v;
     if (g?.turn?.n !== prevTurn) pickTarget = null;
