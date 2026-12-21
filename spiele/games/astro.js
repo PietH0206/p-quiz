@@ -32,7 +32,7 @@ function makeBoard(n) {
     const g11 = ([x, y]) => [(x + 0.5) * 100 / 11, (y + 0.5) * 100 / 11];
     const secs = CROSS_SEATS[n];
     return { shape: 'cross', L: 40, track: CROSS_TRACK.map(g11), start: secs.map((k) => k * 10), goal: secs.map((k) => CROSS_GOAL[k].map(g11)),
-      pad: secs.map((k) => CROSS_BASE[k].map(g11)), fs: 5.6 };
+      pad: secs.map((k) => CROSS_BASE[k].map(g11)), fs: 6.6 };
   }
   // Stern mit 6 Armen, Einheit = Feldabstand
   const ARMS = 6, SIDE = 4, rad = (deg) => deg * Math.PI / 180;
@@ -52,14 +52,14 @@ function makeBoard(n) {
     goals.push([1, 2, 3, 4].map((m) => [tm[0] - u[0] * m, tm[1] - u[1] * m]));
     const bth = th + rad(30), bc = [5.25 * Math.cos(bth), 5.25 * Math.sin(bth)];
     const bu = [Math.cos(bth), Math.sin(bth)], bv = [-bu[1], bu[0]];
-    pads.push([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b2]) => [bc[0] + (a * bu[0] + b2 * bv[0]) * 0.58, bc[1] + (a * bu[1] + b2 * bv[1]) * 0.58]));
+    pads.push([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b2]) => [bc[0] + (a * bu[0] + b2 * bv[0]) * 0.54, bc[1] + (a * bu[1] + b2 * bv[1]) * 0.54]));
   }
   const all = [...pts, ...pads.flat()];
-  const ext = Math.max(...all.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) + 0.6;
+  const ext = Math.max(...all.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) + 0.95;
   const sc = 50 / ext;
   const T = ([x, y]) => [50 + x * sc, 50 + y * sc];
   const secs = STAR_SEATS[n];
-  return { shape: 'star', L: 60, track: pts.map(T), start: secs.map((k) => starts[k]), goal: secs.map((k) => goals[k].map(T)), pad: secs.map((k) => pads[k].map(T)), fs: 0.74 * sc };
+  return { shape: 'star', L: 60, track: pts.map(T), start: secs.map((k) => starts[k]), goal: secs.map((k) => goals[k].map(T)), pad: secs.map((k) => pads[k].map(T)), fs: 0.8 * sc };
 }
 let B = makeBoard(4);
 const EVENTS = [
@@ -86,45 +86,36 @@ const CSS = `
   background-size: 340px 220px; opacity: .7; animation: ma-drift 90s linear infinite; }
 .ma-space::after { background-size: 210px 170px; opacity: .45; animation-duration: 140s; }
 @keyframes ma-drift { to { transform: translate(-340px, 220px); } }
-.ma-stage { position: relative; z-index: 1; perspective: 900px; perspective-origin: 50% 20%; }
-.ma-board { position: relative; width: min(92vw, 440px); aspect-ratio: 1; margin: -2% auto 0; transform: rotateX(28deg); transform-style: preserve-3d; transform-origin: 50% 55%; }
-.ma-board svg.ma-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ma-f { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #2B2F55, #11132A 70%); box-shadow: inset 0 0 0 1.5px rgba(150,170,255,.35), 0 0 6px rgba(120,140,255,.25); }
-.ma-f.start { box-shadow: inset 0 0 0 2.5px var(--c), 0 0 12px var(--c); background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--c) 45%, #111), #0B0C1C 75%); }
-.ma-f.goal { background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, #000), #0B0C1C 80%); box-shadow: inset 0 0 0 1.5px var(--c); }
-.ma-pad { position: absolute; width: calc(var(--fs) * 3.1); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
-.ma-f.base { background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, #000), #090A16 80%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent); }
-.ma-f.pick { cursor: pointer; animation: ma-pick 1s ease-in-out infinite; box-shadow: inset 0 0 0 2px #fff, 0 0 14px #fff; }
-@keyframes ma-pick { 50% { transform: translate(-50%, -50%) scale(1.18); } }
-.ma-planet { position: absolute; width: 23%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 35%, color-mix(in srgb, var(--c) 30%, #000) 75%); opacity: .2; filter: blur(.5px); }
-.ma-q { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; }
-.ma-q span { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%) rotateX(-28deg); transform-origin: 50% 100%;
-  font-size: clamp(13px, 4.2vw, 20px); font-weight: 900; color: #FFE45C; text-shadow: 0 0 6px #FFB800, 0 0 16px #FF8A00; animation: ma-bob 1.8s ease-in-out infinite; }
-.ma-q::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(255,220,80,.6), transparent 70%); animation: ma-glow 1.8s ease-in-out infinite; }
-@keyframes ma-bob { 50% { bottom: 55%; } }
-@keyframes ma-glow { 50% { opacity: .5; } }
-.ma-q.new span { animation: ma-appear .8s cubic-bezier(.2,1.6,.4,1), ma-bob 1.8s .8s ease-in-out infinite; }
-@keyframes ma-appear { from { opacity: 0; bottom: 140%; } }
+.ma-stage { position: relative; z-index: 1; perspective: 1100px; perspective-origin: 50% 30%; }
+.ma-board { position: relative; width: min(94vw, 450px); aspect-ratio: 1; margin: 0 auto; transform: rotateX(18deg); transform-origin: 50% 60%; }
+.ma-board svg.ma-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ma-f { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #2C3560; box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); }
+.ma-f.start { background: var(--c); box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+.ma-f.start::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: rgba(255,255,255,.75); }
+.ma-f.goal { background: color-mix(in srgb, var(--c) 45%, #1B2142); box-shadow: inset 0 0 0 1.5px var(--c); }
+.ma-f.base { background: color-mix(in srgb, var(--c) 22%, #12172E); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent); }
+.ma-f.pick { cursor: pointer; background: #3D4A85; box-shadow: 0 0 0 2px #fff; animation: ma-pick 1s ease-in-out infinite; }
+@keyframes ma-pick { 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.4); } }
+.ma-q { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #FFF2A8, #FFC83D 60%, #E59A10); box-shadow: 0 0 10px rgba(255,200,60,.55), inset 0 -2px 0 rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
+.ma-q span { font-size: calc(var(--fpx) * .62); font-weight: 900; color: #3A2400; line-height: 1; }
+.ma-q.new { animation: ma-appear .7s cubic-bezier(.2,1.6,.4,1); }
+@keyframes ma-appear { from { transform: translate(-50%, -50%) scale(0); } }
 .ma-trap { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, #000 0 35%, rgba(255,60,90,.7) 45%, transparent 70%); box-shadow: 0 0 14px rgba(255,60,90,.8); animation: ma-spin 3s linear infinite; }
-.ma-trap::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 2px dashed rgba(255,90,120,.85); }
-@keyframes ma-spin { to { rotate: 360deg; } }
-.ma-p { position: absolute; width: calc(var(--fs) * 1.05); aspect-ratio: 1; transform: translate(-50%, -50%); transform-style: preserve-3d; transition: left .5s cubic-bezier(.4,1.4,.5,1), top .5s cubic-bezier(.4,1.4,.5,1); z-index: 3; }
-.ma-p .pawn { position: absolute; left: 50%; bottom: 40%; width: 80%; height: 170%; transform: translateX(-50%) rotateX(-28deg); transform-origin: 50% 100%; pointer-events: none; }
-.ma-p .pawn svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)) drop-shadow(0 0 6px var(--c)); }
-.ma-p::before { content: ''; position: absolute; inset: 15%; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(2px); }
-.ma-p.home .pawn { width: 72%; height: 150%; }
+  background: radial-gradient(circle, #000 0 42%, #5A0E1E 60%, #FF3D6A 64%, transparent 68%); box-shadow: 0 0 8px rgba(255,61,106,.6); }
+/* Figuren: flache 3D-Spielsteine */
+.ma-p { position: absolute; width: calc(var(--fs) * .86); aspect-ratio: 1; transform: translate(-50%, -62%); z-index: 3; transition: left .45s cubic-bezier(.4,1.3,.5,1), top .45s cubic-bezier(.4,1.3,.5,1); }
+.ma-p .pawn { position: absolute; inset: 0; pointer-events: none; }
+.ma-p .pawn svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ma-p.home { width: calc(var(--fs) * .76); }
 .ma-p.can { cursor: pointer; z-index: 5; }
-.ma-p.can::before { inset: -60%; background: transparent; filter: none; }
-.ma-p.can::after { content: ''; position: absolute; inset: -25%; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 12px #fff, inset 0 0 8px #fff; animation: ma-pick 1s ease-in-out infinite; transform: none; }
+.ma-p.can::after { content: ''; position: absolute; inset: -22%; border-radius: 50%; border: 2.5px solid #fff; animation: ma-ring 1s ease-in-out infinite; }
+@keyframes ma-ring { 50% { transform: scale(1.15); opacity: .55; } }
 .ma-p.can .pawn { animation: ma-hop .9s ease-in-out infinite; }
-@keyframes ma-hop { 50% { bottom: 70%; } }
-.ma-p.trapped .pawn svg { filter: grayscale(.6) drop-shadow(0 0 6px rgba(255,60,90,.9)); }
+@keyframes ma-hop { 50% { transform: translateY(-18%); } }
+.ma-p.trapped .pawn svg { filter: grayscale(.7) brightness(.8); }
 .ma-p.hit { animation: ma-zap .6s ease-out; }
-@keyframes ma-zap { 30% { filter: brightness(3); } }
+@keyframes ma-zap { 30% { filter: brightness(2.5); } }
 .ma-bar { display: flex; align-items: center; gap: 12px; }
 .ma-who { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .ma-who b { font-size: 18px; } .ma-who span { font-size: 13px; color: var(--muted); }
@@ -167,13 +158,13 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .ma-space::before, .ma-space::after, .ma-q span, .ma-p.can .pawn, .ma-trap { animation: none !important; } }
 `;
 
-const pawnSvg = (c) => `<svg viewBox="0 0 40 68" aria-hidden="true"><defs>
-  <radialGradient id="pg${c.slice(1)}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="#05060F"/></radialGradient></defs>
-  <ellipse cx="20" cy="62" rx="16" ry="5" fill="url(#pg${c.slice(1)})"/>
-  <path d="M8 61 C 10 46, 15 40, 15 30 L25 30 C 25 40, 30 46, 32 61 Z" fill="url(#pg${c.slice(1)})"/>
-  <ellipse cx="20" cy="30" rx="9" ry="3" fill="${c}"/>
-  <circle cx="20" cy="17" r="11" fill="url(#pg${c.slice(1)})"/>
-  <ellipse cx="20" cy="17" rx="17" ry="4" fill="none" stroke="${c}" stroke-width="1.6" opacity=".9" transform="rotate(-14 20 17)"/></svg>`;
+const pawnSvg = (c) => `<svg viewBox="0 0 40 44" aria-hidden="true">
+  <ellipse cx="20" cy="31" rx="18" ry="11" fill="rgba(0,0,0,.45)"/>
+  <path d="M2 22 v7 a18 11 0 0 0 36 0 v-7 Z" fill="${c}"/><path d="M2 22 v7 a18 11 0 0 0 36 0 v-7 Z" fill="rgba(0,0,0,.35)"/>
+  <ellipse cx="20" cy="22" rx="18" ry="11" fill="${c}"/>
+  <ellipse cx="20" cy="22" rx="18" ry="11" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>
+  <ellipse cx="20" cy="21" rx="9" ry="5.4" fill="rgba(255,255,255,.28)"/>
+  <ellipse cx="15" cy="18" rx="5" ry="2.2" fill="rgba(255,255,255,.55)"/></svg>`;
 
 const diceFaces = () => [1, 2, 3, 4, 5, 6].map((n) => `<div class="ma-face f${n}">${Array.from({ length: 9 }, (_, i) => (PIPS[n].includes(i + 1) ? '<i></i>' : '<span></span>')).join('')}</div>`).join('');
 const FACE_ROT = { 1: 'rotateX(0) rotateY(0)', 6: 'rotateY(180deg)', 2: 'rotateY(-90deg)', 5: 'rotateY(90deg)', 3: 'rotateX(-90deg)', 4: 'rotateX(90deg)' };
@@ -418,14 +409,15 @@ export function mount(ctx) {
     const t = g.turn;
     const seats = g.seats || [];
     const pickTrap = myTurn() && t.step === 'trap' ? new Set(freeFields()) : null;
-    let h = `<div class="ma-board" style="--fs:${B.fs}%">`;
-    // Bahnform leicht ausgeleuchtet, Sonne in der Mitte, Ziellinien
+    let h = `<div class="ma-board" style="--fs:${B.fs}%;--fpx:calc(min(94vw, 450px) * ${B.fs / 100})">`;
+    // Bahn als ruhige „Straße“ unter den Feldern, Ziellinien als farbige Streifen
     const poly = B.track.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-    h += `<svg class="ma-lines" viewBox="0 0 100 100"><defs><radialGradient id="ma-sun"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".35" stop-color="#FFB547"/><stop offset=".7" stop-color="rgba(255,120,40,.3)"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient>
-      <filter id="ma-blur"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
-      <polygon points="${poly}" fill="rgba(70,50,170,.14)" stroke="rgba(150,170,255,.28)" stroke-width=".45" stroke-linejoin="round"/>
-      <circle cx="50" cy="50" r="${B.shape === 'star' ? 9 : 7}" fill="url(#ma-sun)"/>
-      ${seats.map((_, k) => { const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...B.goal[k]].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".45" stroke-width=".6" stroke-linecap="round"/>`; }).join('')}</svg>`;
+    h += `<svg class="ma-lines" viewBox="0 0 100 100">
+      <polygon points="${poly}" fill="rgba(20,24,52,.55)" stroke="#161B38" stroke-width="${(B.fs * 1.55).toFixed(2)}" stroke-linejoin="round"/>
+      <polygon points="${poly}" fill="none" stroke="rgba(120,140,220,.25)" stroke-width="${(B.fs * 1.55 + .6).toFixed(2)}" stroke-linejoin="round" stroke-opacity=".0"/>
+      ${seats.map((_, k) => { const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...B.goal[k]].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".22" stroke-width="${(B.fs * 1.3).toFixed(2)}" stroke-linecap="round"/>`; }).join('')}
+      ${seats.map((_, k) => { const ps = B.pad[k]; const cx = ps.reduce((a, p) => a + p[0], 0) / 4, cy = ps.reduce((a, p) => a + p[1], 0) / 4; const r = Math.max(...ps.map((p) => Math.hypot(p[0] - cx, p[1] - cy))) + B.fs * .68;
+        return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${SEAT_COLORS[k]}" fill-opacity=".1" stroke="${SEAT_COLORS[k]}" stroke-opacity=".45" stroke-width=".4"/>`; }).join('')}</svg>`;
     B.track.forEach((c, k) => {
       const si = B.start.indexOf(k);
       const isStart = si >= 0 && si < seats.length;
