@@ -1,6 +1,6 @@
 // ------------------------------------------------------------
-// ASTRO-ÄRGER (2–4 Spieler) – „Mensch ärgere dich nicht“ im Weltall
-// Klassisch: 40 Felder, je 4 Figuren, mit einer 6 raus, Schlagen schickt zurück
+// ASTRO-ÄRGER (2–6 Spieler) – „Mensch ärgere dich nicht“ im Weltall
+// Klassisch: runde Bahn (40 bzw. 42 Felder), je 4 Figuren, mit einer 6 raus, Schlagen schickt zurück
 // in die Basis, ins Ziel nur mit passender Augenzahl (Ziel-Figuren nicht überspringen).
 // Würfeln: Ist keine Figur auf der Bahn und stehen alle Ziel-Figuren schon ganz hinten,
 // darf man bis zu 3× würfeln, sonst 1×. Eine 6 = nochmal würfeln.
@@ -14,14 +14,32 @@
 import { css, shuffle, avatar, paint, hostTimer } from './kit.js';
 import { DEMO } from '../js/config.js';
 
-// ---------- Spielbrett (11×11, klassisches Kreuz) ----------
-const TRACK = [[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],
-  [10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]];
-const START = [0, 10, 20, 30];
-const BASE = [[[0,0],[1,0],[0,1],[1,1]], [[9,0],[10,0],[9,1],[10,1]], [[9,9],[10,9],[9,10],[10,10]], [[0,9],[1,9],[0,10],[1,10]]];
-const GOAL = [[[1,5],[2,5],[3,5],[4,5]], [[5,1],[5,2],[5,3],[5,4]], [[9,5],[8,5],[7,5],[6,5]], [[5,9],[5,8],[5,7],[5,6]]];
-const SEAT_COLORS = ['#3FD0FF', '#FF4FA3', '#7CF56A', '#FFB23F'];
-const SEAT_NAMES = ['Blau', 'Pink', 'Grün', 'Orange'];
+// ---------- Spielbrett: runde Umlaufbahn ----------
+// Bis 4 Spieler: 4 Sektoren à 10 Felder (40), ab 5 Spielern: 6 Sektoren à 7 Felder (42).
+// Jeder Spieler hat eine Startrampe außen (Basis), einen Startplatz auf der Bahn
+// und eine Ziellinie mit 4 Feldern Richtung Sonne in der Mitte.
+const SEAT_COLORS = ['#3FD0FF', '#FF4FA3', '#7CF56A', '#FFB23F', '#B48CFF', '#FF5E5E'];
+const SEAT_NAMES = ['Blau', 'Pink', 'Grün', 'Orange', 'Lila', 'Rot'];
+const SECTOR_SETS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
+function makeBoard(n) {
+  const sectors = n > 4 ? 6 : 4, per = n > 4 ? 7 : 10, L = sectors * per;
+  const R = 34.5, TAU = Math.PI * 2;
+  const ang = (k) => -Math.PI / 2 + TAU * k / L - TAU / L / 2;
+  const at = (r, t) => [50 + r * Math.cos(t), 50 + r * Math.sin(t)];
+  const track = Array.from({ length: L }, (_, k) => at(R, ang(k)));
+  const secs = SECTOR_SETS[Math.max(2, Math.min(6, n))];
+  const start = secs.map((sec) => sec * per);
+  const goal = start.map((st) => { const t = ang((st - 1 + L) % L); return [0, 1, 2, 3].map((m) => at(R - 5.6 * (m + 1), t)); });
+  const pad = start.map((st) => {
+    const t = ang(st) - TAU / L * 1.6;
+    const tx = -Math.sin(t), ty = Math.cos(t);   // Richtung entlang der Bahn
+    const c = at(R + 8, t);
+    return [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([u, v]) => [c[0] + u * 2.3 * tx + v * 2.3 * Math.cos(t), c[1] + u * 2.3 * ty + v * 2.3 * Math.sin(t)]);
+  });
+  const fs = Math.min(4.8, 0.8 * (TAU * R / L));
+  return { L, per, sectors, track, start, goal, pad, fs, R };
+}
+let B = makeBoard(4);
 const EVENTS = [
   { id: 'teleport', name: 'Teleport', desc: 'Deine Figur springt auf ein zufälliges Feld', icon: '🌀' },
   { id: 'swap', name: 'Tausch', desc: 'Tausche den Platz mit einer gegnerischen Figur', icon: '🔄' },
@@ -33,8 +51,8 @@ const DENSITY = { wenig: 2, normal: 4, viel: 6 };   // höchstens so viele ? gle
 const EVENT_MS = 2600;
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 
-const absOf = (seat, s) => (START[seat] + s) % 40;
-const relOf = (seat, abs) => (abs - START[seat] + 40) % 40;
+const absOf = (seat, s) => (B.start[seat] + s) % B.L;
+const relOf = (seat, abs) => (abs - B.start[seat] + B.L) % B.L;
 
 const CSS = `
 .ma { display: flex; flex-direction: column; gap: 12px; flex: 1; padding-bottom: calc(env(safe-area-inset-bottom) + 4px); }
@@ -47,35 +65,39 @@ const CSS = `
 .ma-space::after { background-size: 210px 170px; opacity: .45; animation-duration: 140s; }
 @keyframes ma-drift { to { transform: translate(-340px, 220px); } }
 .ma-stage { position: relative; z-index: 1; perspective: 900px; perspective-origin: 50% 20%; }
-.ma-board { position: relative; width: min(94vw, 440px); aspect-ratio: 1; margin: 0 auto; transform: rotateX(32deg); transform-style: preserve-3d; transform-origin: 50% 60%;
-  border-radius: 26px; background: radial-gradient(circle at 50% 50%, rgba(80,40,160,.35), rgba(10,12,30,.9) 70%); box-shadow: 0 0 0 1px rgba(140,120,255,.35), 0 0 60px rgba(90,60,220,.35), 0 40px 60px rgba(0,0,0,.6); }
+.ma-board { position: relative; width: min(100vw, 480px); aspect-ratio: 1; margin: -4% auto -2%; transform: rotateX(28deg); transform-style: preserve-3d; transform-origin: 50% 55%;
+  border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(70,40,150,.38), rgba(12,14,34,.92) 62%, rgba(12,14,34,0) 71%); }
 .ma-board svg.ma-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ma-f { position: absolute; width: 7.6%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+.ma-f { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, #2B2F55, #11132A 70%); box-shadow: inset 0 0 0 1.5px rgba(150,170,255,.35), 0 0 6px rgba(120,140,255,.25); }
 .ma-f.start { box-shadow: inset 0 0 0 2.5px var(--c), 0 0 12px var(--c); background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--c) 45%, #111), #0B0C1C 75%); }
 .ma-f.goal { background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, #000), #0B0C1C 80%); box-shadow: inset 0 0 0 1.5px var(--c); }
+.ma-pad { position: absolute; width: calc(var(--fs) * 3.1); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
 .ma-f.base { background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, #000), #090A16 80%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent); }
 .ma-f.pick { cursor: pointer; animation: ma-pick 1s ease-in-out infinite; box-shadow: inset 0 0 0 2px #fff, 0 0 14px #fff; }
 @keyframes ma-pick { 50% { transform: translate(-50%, -50%) scale(1.18); } }
 .ma-planet { position: absolute; width: 23%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 35%, color-mix(in srgb, var(--c) 30%, #000) 75%); opacity: .2; filter: blur(.5px); }
-.ma-q { position: absolute; width: 7.6%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; }
-.ma-q span { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%) rotateX(-32deg); transform-origin: 50% 100%;
-  font-size: clamp(16px, 5.4vw, 24px); font-weight: 900; color: #FFE45C; text-shadow: 0 0 6px #FFB800, 0 0 16px #FF8A00; animation: ma-bob 1.8s ease-in-out infinite; }
+.ma-q { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; }
+.ma-q span { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%) rotateX(-28deg); transform-origin: 50% 100%;
+  font-size: clamp(13px, 4.2vw, 20px); font-weight: 900; color: #FFE45C; text-shadow: 0 0 6px #FFB800, 0 0 16px #FF8A00; animation: ma-bob 1.8s ease-in-out infinite; }
 .ma-q::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(255,220,80,.6), transparent 70%); animation: ma-glow 1.8s ease-in-out infinite; }
 @keyframes ma-bob { 50% { bottom: 55%; } }
 @keyframes ma-glow { 50% { opacity: .5; } }
 .ma-q.new span { animation: ma-appear .8s cubic-bezier(.2,1.6,.4,1), ma-bob 1.8s .8s ease-in-out infinite; }
 @keyframes ma-appear { from { opacity: 0; bottom: 140%; } }
-.ma-trap { position: absolute; width: 7.6%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+.ma-trap { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, #000 0 35%, rgba(255,60,90,.7) 45%, transparent 70%); box-shadow: 0 0 14px rgba(255,60,90,.8); animation: ma-spin 3s linear infinite; }
 .ma-trap::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 2px dashed rgba(255,90,120,.85); }
 @keyframes ma-spin { to { rotate: 360deg; } }
-.ma-p { position: absolute; width: 7.4%; aspect-ratio: 1; transform: translate(-50%, -50%); transform-style: preserve-3d; transition: left .5s cubic-bezier(.4,1.4,.5,1), top .5s cubic-bezier(.4,1.4,.5,1); z-index: 3; }
-.ma-p .pawn { position: absolute; left: 50%; bottom: 40%; width: 80%; height: 170%; transform: translateX(-50%) rotateX(-32deg); transform-origin: 50% 100%; pointer-events: none; }
+.ma-p { position: absolute; width: calc(var(--fs) * 1.05); aspect-ratio: 1; transform: translate(-50%, -50%); transform-style: preserve-3d; transition: left .5s cubic-bezier(.4,1.4,.5,1), top .5s cubic-bezier(.4,1.4,.5,1); z-index: 3; }
+.ma-p .pawn { position: absolute; left: 50%; bottom: 40%; width: 80%; height: 170%; transform: translateX(-50%) rotateX(-28deg); transform-origin: 50% 100%; pointer-events: none; }
 .ma-p .pawn svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)) drop-shadow(0 0 6px var(--c)); }
 .ma-p::before { content: ''; position: absolute; inset: 15%; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(2px); }
+.ma-p.home .pawn { width: 66%; height: 140%; }
 .ma-p.can { cursor: pointer; z-index: 5; }
+.ma-p.can::before { inset: -60%; background: transparent; filter: none; }
 .ma-p.can::after { content: ''; position: absolute; inset: -25%; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 12px #fff, inset 0 0 8px #fff; animation: ma-pick 1s ease-in-out infinite; transform: none; }
 .ma-p.can .pawn { animation: ma-hop .9s ease-in-out infinite; }
 @keyframes ma-hop { 50% { bottom: 70%; } }
@@ -101,7 +123,7 @@ const CSS = `
 .ma-roll-btn small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
 .ma-msg { text-align: center; font-size: 15px; font-weight: 700; min-height: 22px; }
 .ma-msg small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
-.ma-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ma-seats { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 5px; }
 .ma-seat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); opacity: .6; }
 .ma-seat.on { opacity: 1; border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
 .ma-seat .nm { font-size: 11px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -153,29 +175,29 @@ export function mount(ctx) {
   function occupant(abs) {   // wer steht auf Bahnfeld abs?
     for (const id of g.seats || []) {
       const st = seatOf(id);
-      const i = pieces(id).findIndex((s) => s >= 0 && s < 40 && absOf(st, s) === abs);
+      const i = pieces(id).findIndex((s) => s >= 0 && s < B.L && absOf(st, s) === abs);
       if (i >= 0) return { id, i };
     }
     return null;
   }
   function settled(id) {   // nichts auf der Bahn, Ziel-Figuren ganz hinten
     const ps = pieces(id);
-    if (ps.some((s) => s >= 0 && s < 40)) return false;
-    const goals = ps.filter((s) => s >= 40).sort((a, b) => b - a);
-    return goals.every((s, k) => s === 43 - k);
+    if (ps.some((s) => s >= 0 && s < B.L)) return false;
+    const goals = ps.filter((s) => s >= B.L).sort((a, b) => b - a);
+    return goals.every((s, k) => s === B.L + 3 - k);
   }
   function target(id, i, d) {
     const st = seatOf(id), ps = pieces(id), s = ps[i];
     if (s === -1) {
       if (d !== 6) return null;
-      const occ = occupant(START[st]);
+      const occ = occupant(B.start[st]);
       if (occ && occ.id === id) return null;
       return 0;
     }
     const ns = s + d;
-    if (ns > 43) return null;
-    if (ns >= 40) {
-      for (let k = Math.max(40, s + 1); k <= ns; k++) if (ps.includes(k)) return null;
+    if (ns > B.L + 3) return null;
+    if (ns >= B.L) {
+      for (let k = Math.max(B.L, s + 1); k <= ns; k++) if (ps.includes(k)) return null;
       return ns;
     }
     const occ = occupant(absOf(st, ns));
@@ -216,18 +238,19 @@ export function mount(ctx) {
     else if (t.step === 'swap') { const c = swapChoices(); doSwap(c[Math.floor(Math.random() * c.length)]); }
   }
   function startGame() {
-    const seats = shuffle(players.map((p) => p.id)).slice(0, 4);
+    const seats = shuffle(players.map((p) => p.id)).slice(0, 6);
+    B = makeBoard(seats.length);
     const pcs = Object.fromEntries(seats.map((id) => [id, [-1, -1, -1, -1]]));
     write({ phase: 'play', seats, pieces: pcs, qs: [pickQ([])], traps: null, skip: null, act: null, rounds: 0, log: null, winner: null,
       turn: { pid: seats[0], step: 'roll', tries: 0, start: Date.now(), n: 1, rollN: 0 } });
   }
   function freeFields(extraBlocked = []) {
-    const blocked = new Set([...START, ...(g?.qs || []), ...Object.keys(g?.traps || {}).map(Number), ...extraBlocked]);
-    return Array.from({ length: 40 }, (_, k) => k).filter((k) => !blocked.has(k) && !occupant(k));
+    const blocked = new Set([...B.start, ...(g?.qs || []), ...Object.keys(g?.traps || {}).map(Number), ...extraBlocked]);
+    return Array.from({ length: B.L }, (_, k) => k).filter((k) => !blocked.has(k) && !occupant(k));
   }
   function pickQ(existing) {
-    const blocked = new Set([...START, ...existing]);
-    const free = Array.from({ length: 40 }, (_, k) => k).filter((k) => !blocked.has(k) && (!g?.pieces || !occupant(k)));
+    const blocked = new Set([...B.start, ...existing]);
+    const free = Array.from({ length: B.L }, (_, k) => k).filter((k) => !blocked.has(k) && (!g?.pieces || !occupant(k)));
     return free[Math.floor(Math.random() * free.length)];
   }
   const randomFree = () => { const f = freeFields(); return f[Math.floor(Math.random() * f.length)]; };
@@ -265,7 +288,7 @@ export function mount(ctx) {
     const up = { act: null, [`pieces/${id}/${i}`]: ns };
     let msg = `${byId(id).name} zieht`;
     let ev = null;
-    if (ns < 40) {
+    if (ns < B.L) {
       const abs = absOf(st, ns);
       const occ = occupant(abs);
       if (occ && occ.id !== id) { up[`pieces/${occ.id}/${occ.i}`] = -1; msg = `${byId(id).name} schlägt ${byId(occ.id).name}! 💥`; up.hitAt = { id: occ.id, i: occ.i, t: Date.now() }; }
@@ -278,7 +301,7 @@ export function mount(ctx) {
     }
     // gewonnen?
     const after = pieces(id).map((s, k) => (k === i ? ns : s));
-    if (after.every((s) => s >= 40)) { write({ ...up, phase: 'final', winner: id, msg: `${byId(id).name} hat alle Figuren im Ziel! 🚀` }); return; }
+    if (after.every((s) => s >= B.L)) { write({ ...up, phase: 'final', winner: id, msg: `${byId(id).name} hat alle Figuren im Ziel! 🚀` }); return; }
     if (ev) { write({ ...up, msg: `${byId(id).name} landet auf einem ?`, turn: { ...t, step: 'event', ev, piece: i, evAt: Date.now() } }); return; }
     write({ ...up, msg });
     setTimeout(() => (d === 6 ? againTurn() : nextTurn()), 650);
@@ -308,7 +331,7 @@ export function mount(ctx) {
   // ---------- ?-Ereignisse ----------
   function swapChoices(id = g.turn?.pid) {
     const out = [];
-    for (const o of g.seats || []) if (o !== id) pieces(o).forEach((s, i) => { if (s >= 0 && s < 40) out.push({ id: o, i }); });
+    for (const o of g.seats || []) if (o !== id) pieces(o).forEach((s, i) => { if (s >= 0 && s < B.L) out.push({ id: o, i }); });
     return out;
   }
   function resolveEvent() {
@@ -369,38 +392,43 @@ export function mount(ctx) {
   // =========================================================
   // Darstellung
   // =========================================================
-  const pct = ([x, y]) => `left:${(x + 0.5) * 100 / 11}%;top:${(y + 0.5) * 100 / 11}%`;
+  const pct = ([x, y]) => `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%`;
   function boardHtml() {
     const t = g.turn;
     const seats = g.seats || [];
     const pickTrap = myTurn() && t.step === 'trap' ? new Set(freeFields()) : null;
-    let h = '<div class="ma-board">';
-    // Planeten hinter den Basen
-    [[1, 1], [10, 1], [10, 10], [1, 10]].forEach(([x, y], k) => { if (seats[k]) h += `<span class="ma-planet" style="--c:${SEAT_COLORS[k]};left:${x * 100 / 11}%;top:${y * 100 / 11}%"></span>`; });
-    // Verbindungslinien der Bahn
-    h += `<svg class="ma-lines" viewBox="0 0 110 110"><polygon points="${TRACK.map(([x, y]) => `${x * 10 + 5},${y * 10 + 5}`).join(' ')}" fill="none" stroke="rgba(140,160,255,.35)" stroke-width=".8"/>
-      ${GOAL.map((lane, k) => (seats[k] ? `<polyline points="${lane.map(([x, y]) => `${x * 10 + 5},${y * 10 + 5}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".5" stroke-width="1.2"/>` : '')).join('')}</svg>`;
-    TRACK.forEach((c, k) => {
-      const si = START.indexOf(k);
+    let h = `<div class="ma-board" style="--fs:${B.fs}%">`;
+    // Umlaufbahn, Sonne, Ziellinien
+    h += `<svg class="ma-lines" viewBox="0 0 100 100"><defs><radialGradient id="ma-sun"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".35" stop-color="#FFB547"/><stop offset=".7" stop-color="rgba(255,120,40,.35)"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient></defs>
+      <circle cx="50" cy="50" r="13" fill="url(#ma-sun)"/>
+      <circle cx="50" cy="50" r="${B.R}" fill="none" stroke="rgba(150,170,255,.28)" stroke-width=".5"/>
+      <circle cx="50" cy="50" r="${B.R + 3.2}" fill="none" stroke="rgba(150,170,255,.08)" stroke-width=".3" stroke-dasharray="1 2"/>
+      ${seats.map((_, k) => { const ln = B.goal[k]; const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...ln].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/>`; }).join('')}</svg>`;
+    B.track.forEach((c, k) => {
+      const si = B.start.indexOf(k);
+      const isStart = si >= 0 && si < seats.length;
       const pick = pickTrap?.has(k);
-      h += `<span class="ma-f ${si >= 0 ? 'start' : ''} ${pick ? 'pick' : ''}" style="${pct(c)};${si >= 0 ? `--c:${SEAT_COLORS[si]}` : ''}" ${pick ? `data-a="trap" data-f="${k}"` : ''}></span>`;
+      h += `<span class="ma-f ${isStart ? 'start' : ''} ${pick ? 'pick' : ''}" style="${pct(c)};${isStart ? `--c:${SEAT_COLORS[si]}` : ''}" ${pick ? `data-a="trap" data-f="${k}"` : ''}></span>`;
     });
-    BASE.forEach((b, k) => b.forEach((c) => { h += `<span class="ma-f base" style="${pct(c)};--c:${SEAT_COLORS[k]}"></span>`; }));
-    GOAL.forEach((lane, k) => lane.forEach((c) => { h += `<span class="ma-f goal" style="${pct(c)};--c:${SEAT_COLORS[k]}"></span>`; }));
+    seats.forEach((_, k) => {
+      B.goal[k].forEach((c) => { h += `<span class="ma-f goal" style="${pct(c)};--c:${SEAT_COLORS[k]}"></span>`; });
+      const pc = B.pad[k].reduce((a, [x, y]) => [a[0] + x / 4, a[1] + y / 4], [0, 0]);
+      h += `<span class="ma-pad" style="${pct(pc)};--c:${SEAT_COLORS[k]}"></span>`;
+    });
     // Fallen und Fragezeichen
-    Object.keys(g.traps || {}).forEach((k) => { h += `<span class="ma-trap" style="${pct(TRACK[k])}"></span>`; });
-    (g.qs || []).forEach((k) => { const isNew = !seenQ.has(k); seenNow.add(k); h += `<span class="ma-q ${isNew ? 'new' : ''}" style="${pct(TRACK[k])}"><span>?</span></span>`; });
+    Object.keys(g.traps || {}).forEach((k) => { if (B.track[k]) h += `<span class="ma-trap" style="${pct(B.track[k])}"></span>`; });
+    (g.qs || []).forEach((k) => { if (!B.track[k]) return; const isNew = !seenQ.has(k); seenNow.add(k); h += `<span class="ma-q ${isNew ? 'new' : ''}" style="${pct(B.track[k])}"><span>?</span></span>`; });
     // Figuren
     const movable = myTurn() && t.step === 'move' ? new Set(t.moves) : new Set();
     const swappable = myTurn() && t.step === 'swap' ? swapChoices() : [];
     seats.forEach((id, st) => {
       pieces(id).forEach((s, i) => {
-        const c = s === -1 ? BASE[st][i] : s >= 40 ? GOAL[st][s - 40] : TRACK[absOf(st, s)];
+        const c = s === -1 ? B.pad[st][i] : s >= B.L ? B.goal[st][s - B.L] : B.track[absOf(st, s)];
         const can = id === ctx.me && movable.has(i);
         const sw = swappable.some((x) => x.id === id && x.i === i);
-        const trapped = (g.skip?.[id] || 0) > 0 && s >= 0 && s < 40;
+        const trapped = (g.skip?.[id] || 0) > 0 && s >= 0 && s < B.L;
         const hit = g.hitAt && g.hitAt.id === id && g.hitAt.i === i && Date.now() - g.hitAt.t < 1500;
-        h += `<span class="ma-p ${can || sw ? 'can' : ''} ${trapped ? 'trapped' : ''} ${hit ? 'hit' : ''}" data-pc="${id}-${i}" style="${pct(c)};--c:${SEAT_COLORS[st]}"
+        h += `<span class="ma-p ${s === -1 ? 'home' : ''} ${can || sw ? 'can' : ''} ${trapped ? 'trapped' : ''} ${hit ? 'hit' : ''}" data-pc="${id}-${i}" style="${pct(c)};--c:${SEAT_COLORS[st]}"
           ${can ? `data-a="move" data-i="${i}"` : sw ? `data-a="swap" data-id="${esc(id)}" data-i="${i}"` : ''}><span class="pawn">${pawnSvg(SEAT_COLORS[st])}</span></span>`;
       });
     });
@@ -408,8 +436,8 @@ export function mount(ctx) {
   }
   let seenNow = new Set();
   function seatsHtml() {
-    return `<div class="ma-seats">${(g.seats || []).map((id, st) => {
-      const home = pieces(id).filter((s) => s >= 40).length;
+    return `<div class="ma-seats" style="--n:${Math.max(3, (g.seats || []).length)}">${(g.seats || []).map((id, st) => {
+      const home = pieces(id).filter((s) => s >= B.L).length;
       return `<div class="ma-seat ${g.turn?.pid === id ? 'on' : ''}" style="--c:${SEAT_COLORS[st]}">${A(byId(id), 26)}<span class="nm" style="color:${SEAT_COLORS[st]}">${esc(byId(id).name)}</span>
         <span class="dots">${[0, 1, 2, 3].map((k) => `<i class="${k < home ? 'in' : ''}"></i>`).join('')}</span>${g.skip?.[id] ? '<span class="skip">setzt aus</span>' : ''}</div>`;
     }).join('')}</div>`;
@@ -460,17 +488,20 @@ export function mount(ctx) {
       <div class="stack"><span class="label">Zeit pro Zug</span><div class="ma-pills" style="grid-template-columns:repeat(4,1fr)">
         ${[15, 30, 45, 60].map((v) => `<button data-a="secs" data-v="${v}" aria-pressed="${s.secs === v}">${v} s</button>`).join('')}</div></div>
       <div class="grow"></div>
-      <button class="btn" data-a="start" ${n >= 2 && n <= 4 ? '' : 'disabled'}>${n < 2 ? 'Mindestens 2 Spieler' : n > 4 ? 'Höchstens 4 Spieler' : 'Abheben!'}</button>
+      <button class="btn" data-a="start" ${n >= 2 && n <= 6 ? '' : 'disabled'}>${n < 2 ? 'Mindestens 2 Spieler' : n > 6 ? 'Höchstens 6 Spieler' : 'Abheben!'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
   }
   // Vorschau-Brett für den Startbildschirm
   function demoBoard() {
-    const real = g;
-    const ids = players.slice(0, 4).map((p) => p.id);
-    while (ids.length < 4) ids.push('demo' + ids.length);
-    g = { ...real, seats: ids, pieces: { [ids[0]]: [3, 17, -1, 41], [ids[1]]: [-1, 8, -1, -1], [ids[2]]: [25, -1, -1, 43], [ids[3]]: [-1, -1, 12, -1] }, qs: [7, 22, 34], traps: { 14: 'x' }, turn: null };
+    const real = g, realB = B;
+    const n = Math.max(2, Math.min(6, players.length || 4));
+    const ids = players.slice(0, 6).map((p) => p.id);
+    while (ids.length < n) ids.push('demo' + ids.length);
+    B = makeBoard(n);
+    const pcs = {}; ids.forEach((id, k) => { pcs[id] = [[3, -1, -1, B.L + 3], [-1, 8, -1, -1], [12, -1, -1, -1], [-1, -1, 5, -1], [-1, 2, -1, -1], [-1, -1, -1, 9]][k % 6]; });
+    g = { ...real, seats: ids, pieces: pcs, qs: [6, 19, 31].map((q) => q % B.L), traps: { [24 % B.L]: 'x' }, turn: null, skip: null };
     const h = boardHtml();
-    g = real;
+    g = real; B = realB;
     return h;
   }
 
@@ -485,7 +516,7 @@ export function mount(ctx) {
     const order = [...(g.seats || [])].sort((a, b) => pieces(b).reduce((s, x) => s + (x < 0 ? 0 : x + 1), 0) - pieces(a).reduce((s, x) => s + (x < 0 ? 0 : x + 1), 0));
     return `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${boardHtml()}</div></div>
       <div class="k-center"><span style="font-size:44px">🚀</span><h1 style="color:${colorOf(g.winner)}">${esc(w.name)} gewinnt!</h1><p class="muted" style="margin:0">Alle vier Figuren sind im Ziel gelandet.</p></div>
-      <div class="card players">${order.map((id, k) => `<div class="player"><span style="width:18px;font-weight:700;color:${k === 0 ? 'var(--accent)' : 'var(--dim)'}">${k + 1}.</span>${A(byId(id), 26)}<span class="nm">${esc(byId(id).name)}</span><span class="muted small">${pieces(id).filter((s) => s >= 40).length}/4 im Ziel</span></div>`).join('')}</div>
+      <div class="card players">${order.map((id, k) => `<div class="player"><span style="width:18px;font-weight:700;color:${k === 0 ? 'var(--accent)' : 'var(--dim)'}">${k + 1}.</span>${A(byId(id), 26)}<span class="nm">${esc(byId(id).name)}</span><span class="muted small">${pieces(id).filter((s) => s >= B.L).length}/4 im Ziel</span></div>`).join('')}</div>
       <div class="grow"></div>
       ${ctx.isHost ? '<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>' : '<p class="muted small" style="text-align:center;margin:0">Das Haupthandy entscheidet, wie es weitergeht.</p>'}`;
   }
@@ -537,7 +568,7 @@ export function mount(ctx) {
     if (el && g?.turn) el.textContent = Math.max(0, Math.ceil((g.turn.start + g.settings.secs * 1000 - Date.now()) / 1000));
   }, 500);
   ctx.root.addEventListener('click', onClick);
-  const stop = db.listen(ctx.path, (v) => { g = v; if (ctx.isHost) hostLogic(); draw(); });
+  const stop = db.listen(ctx.path, (v) => { g = v; B = makeBoard(g?.seats?.length || Math.min(6, Math.max(2, players.length))); if (ctx.isHost) hostLogic(); draw(); });
   return {
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() { stop(); timer.clear(); clearTimeout(evTimer); clearTimeout(autoTimer); clearInterval(tick); ctx.root.removeEventListener('click', onClick); }

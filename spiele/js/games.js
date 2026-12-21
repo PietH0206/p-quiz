@@ -20,7 +20,7 @@ export const GAMES = [
   { id: 'gedanken',letter: 'G', color: '#6ED6A0', name: 'Gedankengleich',  meta: '3–16 Spieler · dasselbe denken',       min: 3, max: 16, module: '../games/gedanken.js' },
   { id: 'kategorien',letter: 'K', color: '#FFB07A', name: 'Kategorienblitz', meta: '2–16 Spieler · Begriff sagen, Bombe weitergeben', min: 2, max: 16, module: '../games/kategorien.js' },
   { id: 'blackjack', letter: 'B', color: '#2FB36A', name: 'Blackjack', meta: '1–7 Spieler + Bank · Casino-Tisch', min: 1, max: 8, module: '../games/blackjack.js' },
-  { id: 'astro', letter: 'A', color: '#7B5CFF', name: 'Astro-Ärger', meta: '2–4 Spieler · Mensch ärgere dich nicht im Weltall', min: 2, max: 4, module: '../games/astro.js' },
+  { id: 'astro', letter: 'A', color: '#7B5CFF', name: 'Astro-Ärger', meta: '2–6 Spieler · Mensch ärgere dich nicht im Weltall', min: 2, max: 6, module: '../games/astro.js' },
   { id: 'eher',    letter: 'E', color: '#C9A7FF', name: 'Wer würde eher …', meta: '3–12 Spieler',                      soon: true },
   { id: 'test',    letter: 'T', color: '#5C5C64', name: 'Verbindungstest', meta: 'Prüft, ob alle Handys verbunden sind', min: 1, max: 16, module: '../games/test.js' }
 ];
