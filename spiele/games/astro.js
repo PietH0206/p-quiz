@@ -1,6 +1,6 @@
 // ------------------------------------------------------------
 // ASTRO-ÄRGER (2–6 Spieler) – „Mensch ärgere dich nicht“ im Weltall
-// Klassisch: runde Bahn (40 bzw. 42 Felder), je 4 Figuren, mit einer 6 raus, Schlagen schickt zurück
+// Klassisch: Kreuz mit 40 Feldern (bis 4 Spieler) bzw. Stern mit 60 Feldern (5–6), je 4 Figuren, mit einer 6 raus, Schlagen schickt zurück
 // in die Basis, ins Ziel nur mit passender Augenzahl (Ziel-Figuren nicht überspringen).
 // Würfeln: Ist keine Figur auf der Bahn und stehen alle Ziel-Figuren schon ganz hinten,
 // darf man bis zu 3× würfeln, sonst 1×. Eine 6 = nochmal würfeln.
@@ -14,30 +14,52 @@
 import { css, shuffle, avatar, paint, hostTimer } from './kit.js';
 import { DEMO } from '../js/config.js';
 
-// ---------- Spielbrett: runde Umlaufbahn ----------
-// Bis 4 Spieler: 4 Sektoren à 10 Felder (40), ab 5 Spielern: 6 Sektoren à 7 Felder (42).
-// Jeder Spieler hat eine Startrampe außen (Basis), einen Startplatz auf der Bahn
-// und eine Ziellinie mit 4 Feldern Richtung Sonne in der Mitte.
+// ---------- Spielbrett ----------
+// 2–4 Spieler: klassisches Kreuz (11×11, 40 Felder, 10 pro Spieler).
+// 5–6 Spieler: Stern mit 6 Armen (60 Felder, 10 pro Spieler wie beim Kreuz) – Arme 3 Felder breit,
+// in der Mitte jedes Arms die Ziellinie, die Basis liegt in der Lücke neben dem Startfeld.
 const SEAT_COLORS = ['#3FD0FF', '#FF4FA3', '#7CF56A', '#FFB23F', '#B48CFF', '#FF5E5E'];
 const SEAT_NAMES = ['Blau', 'Pink', 'Grün', 'Orange', 'Lila', 'Rot'];
-const SECTOR_SETS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
+const CROSS_TRACK = [[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],
+  [10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]];
+const CROSS_BASE = [[[0,0],[1,0],[0,1],[1,1]], [[9,0],[10,0],[9,1],[10,1]], [[9,9],[10,9],[9,10],[10,10]], [[0,9],[1,9],[0,10],[1,10]]];
+const CROSS_GOAL = [[[1,5],[2,5],[3,5],[4,5]], [[5,1],[5,2],[5,3],[5,4]], [[9,5],[8,5],[7,5],[6,5]], [[5,9],[5,8],[5,7],[5,6]]];
+const CROSS_SEATS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+const STAR_SEATS = { 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
 function makeBoard(n) {
-  const sectors = n > 4 ? 6 : 4, per = n > 4 ? 7 : 10, L = sectors * per;
-  const R = 34.5, TAU = Math.PI * 2;
-  const ang = (k) => -Math.PI / 2 + TAU * k / L - TAU / L / 2;
-  const at = (r, t) => [50 + r * Math.cos(t), 50 + r * Math.sin(t)];
-  const track = Array.from({ length: L }, (_, k) => at(R, ang(k)));
-  const secs = SECTOR_SETS[Math.max(2, Math.min(6, n))];
-  const start = secs.map((sec) => sec * per);
-  const goal = start.map((st) => { const t = ang((st - 1 + L) % L); return [0, 1, 2, 3].map((m) => at(R - 5.6 * (m + 1), t)); });
-  const pad = start.map((st) => {
-    const t = ang(st) - TAU / L * 1.6;
-    const tx = -Math.sin(t), ty = Math.cos(t);   // Richtung entlang der Bahn
-    const c = at(R + 8, t);
-    return [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([u, v]) => [c[0] + u * 2.3 * tx + v * 2.3 * Math.cos(t), c[1] + u * 2.3 * ty + v * 2.3 * Math.sin(t)]);
-  });
-  const fs = Math.min(4.8, 0.8 * (TAU * R / L));
-  return { L, per, sectors, track, start, goal, pad, fs, R };
+  n = Math.max(2, Math.min(6, n));
+  if (n <= 4) {
+    const g11 = ([x, y]) => [(x + 0.5) * 100 / 11, (y + 0.5) * 100 / 11];
+    const secs = CROSS_SEATS[n];
+    return { shape: 'cross', L: 40, track: CROSS_TRACK.map(g11), start: secs.map((k) => k * 10), goal: secs.map((k) => CROSS_GOAL[k].map(g11)),
+      pad: secs.map((k) => CROSS_BASE[k].map(g11)), fs: 5.6 };
+  }
+  // Stern mit 6 Armen, Einheit = Feldabstand
+  const ARMS = 6, SIDE = 4, rad = (deg) => deg * Math.PI / 180;
+  const pts = [], goals = [], pads = [], starts = [];
+  for (let j = 0; j < ARMS; j++) {
+    const th = rad(-90 + j * 60);
+    const u = [Math.cos(th), Math.sin(th)];
+    const v1 = [2 * Math.cos(th - rad(30)), 2 * Math.sin(th - rad(30))];   // Innenecke links
+    const v2 = [2 * Math.cos(th + rad(30)), 2 * Math.sin(th + rad(30))];   // Innenecke rechts
+    const add = (p, k) => [p[0] + u[0] * k, p[1] + u[1] * k];
+    for (let k = 0; k <= SIDE; k++) pts.push(add(v1, k));                    // außen hoch (6 Felder)
+    const tl = add(v1, SIDE), tr = add(v2, SIDE);
+    const tm = [(tl[0] + tr[0]) / 2, (tl[1] + tr[1]) / 2];
+    pts.push(tm, tr);                                                        // Spitze Mitte, Spitze rechts (= Start)
+    for (let k = SIDE - 1; k >= 1; k--) pts.push(add(v2, k));                // wieder rein (4 Felder)
+    starts.push(j * 10 + 6);
+    goals.push([1, 2, 3, 4].map((m) => [tm[0] - u[0] * m, tm[1] - u[1] * m]));
+    const bth = th + rad(30), bc = [5.25 * Math.cos(bth), 5.25 * Math.sin(bth)];
+    const bu = [Math.cos(bth), Math.sin(bth)], bv = [-bu[1], bu[0]];
+    pads.push([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b2]) => [bc[0] + (a * bu[0] + b2 * bv[0]) * 0.58, bc[1] + (a * bu[1] + b2 * bv[1]) * 0.58]));
+  }
+  const all = [...pts, ...pads.flat()];
+  const ext = Math.max(...all.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) + 0.6;
+  const sc = 50 / ext;
+  const T = ([x, y]) => [50 + x * sc, 50 + y * sc];
+  const secs = STAR_SEATS[n];
+  return { shape: 'star', L: 60, track: pts.map(T), start: secs.map((k) => starts[k]), goal: secs.map((k) => goals[k].map(T)), pad: secs.map((k) => pads[k].map(T)), fs: 0.74 * sc };
 }
 let B = makeBoard(4);
 const EVENTS = [
@@ -65,8 +87,7 @@ const CSS = `
 .ma-space::after { background-size: 210px 170px; opacity: .45; animation-duration: 140s; }
 @keyframes ma-drift { to { transform: translate(-340px, 220px); } }
 .ma-stage { position: relative; z-index: 1; perspective: 900px; perspective-origin: 50% 20%; }
-.ma-board { position: relative; width: min(100vw, 480px); aspect-ratio: 1; margin: -4% auto -2%; transform: rotateX(28deg); transform-style: preserve-3d; transform-origin: 50% 55%;
-  border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(70,40,150,.38), rgba(12,14,34,.92) 62%, rgba(12,14,34,0) 71%); }
+.ma-board { position: relative; width: min(92vw, 440px); aspect-ratio: 1; margin: -2% auto 0; transform: rotateX(28deg); transform-style: preserve-3d; transform-origin: 50% 55%; }
 .ma-board svg.ma-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ma-f { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, #2B2F55, #11132A 70%); box-shadow: inset 0 0 0 1.5px rgba(150,170,255,.35), 0 0 6px rgba(120,140,255,.25); }
@@ -95,7 +116,7 @@ const CSS = `
 .ma-p .pawn { position: absolute; left: 50%; bottom: 40%; width: 80%; height: 170%; transform: translateX(-50%) rotateX(-28deg); transform-origin: 50% 100%; pointer-events: none; }
 .ma-p .pawn svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)) drop-shadow(0 0 6px var(--c)); }
 .ma-p::before { content: ''; position: absolute; inset: 15%; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(2px); }
-.ma-p.home .pawn { width: 66%; height: 140%; }
+.ma-p.home .pawn { width: 72%; height: 150%; }
 .ma-p.can { cursor: pointer; z-index: 5; }
 .ma-p.can::before { inset: -60%; background: transparent; filter: none; }
 .ma-p.can::after { content: ''; position: absolute; inset: -25%; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 12px #fff, inset 0 0 8px #fff; animation: ma-pick 1s ease-in-out infinite; transform: none; }
@@ -398,12 +419,13 @@ export function mount(ctx) {
     const seats = g.seats || [];
     const pickTrap = myTurn() && t.step === 'trap' ? new Set(freeFields()) : null;
     let h = `<div class="ma-board" style="--fs:${B.fs}%">`;
-    // Umlaufbahn, Sonne, Ziellinien
-    h += `<svg class="ma-lines" viewBox="0 0 100 100"><defs><radialGradient id="ma-sun"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".35" stop-color="#FFB547"/><stop offset=".7" stop-color="rgba(255,120,40,.35)"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient></defs>
-      <circle cx="50" cy="50" r="13" fill="url(#ma-sun)"/>
-      <circle cx="50" cy="50" r="${B.R}" fill="none" stroke="rgba(150,170,255,.28)" stroke-width=".5"/>
-      <circle cx="50" cy="50" r="${B.R + 3.2}" fill="none" stroke="rgba(150,170,255,.08)" stroke-width=".3" stroke-dasharray="1 2"/>
-      ${seats.map((_, k) => { const ln = B.goal[k]; const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...ln].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/>`; }).join('')}</svg>`;
+    // Bahnform leicht ausgeleuchtet, Sonne in der Mitte, Ziellinien
+    const poly = B.track.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+    h += `<svg class="ma-lines" viewBox="0 0 100 100"><defs><radialGradient id="ma-sun"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".35" stop-color="#FFB547"/><stop offset=".7" stop-color="rgba(255,120,40,.3)"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient>
+      <filter id="ma-blur"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+      <polygon points="${poly}" fill="rgba(70,50,170,.14)" stroke="rgba(150,170,255,.28)" stroke-width=".45" stroke-linejoin="round"/>
+      <circle cx="50" cy="50" r="${B.shape === 'star' ? 9 : 7}" fill="url(#ma-sun)"/>
+      ${seats.map((_, k) => { const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...B.goal[k]].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".45" stroke-width=".6" stroke-linecap="round"/>`; }).join('')}</svg>`;
     B.track.forEach((c, k) => {
       const si = B.start.indexOf(k);
       const isStart = si >= 0 && si < seats.length;
@@ -412,8 +434,7 @@ export function mount(ctx) {
     });
     seats.forEach((_, k) => {
       B.goal[k].forEach((c) => { h += `<span class="ma-f goal" style="${pct(c)};--c:${SEAT_COLORS[k]}"></span>`; });
-      const pc = B.pad[k].reduce((a, [x, y]) => [a[0] + x / 4, a[1] + y / 4], [0, 0]);
-      h += `<span class="ma-pad" style="${pct(pc)};--c:${SEAT_COLORS[k]}"></span>`;
+      B.pad[k].forEach((c) => { h += `<span class="ma-f base" style="${pct(c)};--c:${SEAT_COLORS[k]}"></span>`; });
     });
     // Fallen und Fragezeichen
     Object.keys(g.traps || {}).forEach((k) => { if (B.track[k]) h += `<span class="ma-trap" style="${pct(B.track[k])}"></span>`; });
@@ -499,7 +520,7 @@ export function mount(ctx) {
     while (ids.length < n) ids.push('demo' + ids.length);
     B = makeBoard(n);
     const pcs = {}; ids.forEach((id, k) => { pcs[id] = [[3, -1, -1, B.L + 3], [-1, 8, -1, -1], [12, -1, -1, -1], [-1, -1, 5, -1], [-1, 2, -1, -1], [-1, -1, -1, 9]][k % 6]; });
-    g = { ...real, seats: ids, pieces: pcs, qs: [6, 19, 31].map((q) => q % B.L), traps: { [24 % B.L]: 'x' }, turn: null, skip: null };
+    g = { ...real, seats: ids, pieces: pcs, qs: [5, 19, 33].map((q) => Math.round(q * B.L / 40) % B.L), traps: { [Math.round(25 * B.L / 40) % B.L]: 'x' }, turn: null, skip: null };
     const h = boardHtml();
     g = real; B = realB;
     return h;
