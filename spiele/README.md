@@ -13,7 +13,9 @@ spiele/
 ├── js/config.js         Firebase (vom P-Quiz), Admin-PIN, Einstellungen
 ├── js/backend.js        Datenbank: Firebase oder Demo
 ├── js/room.js           Räume erstellen, beitreten, Spiel starten/beenden
-├── js/games.js          Liste im Hauptmenü
+├── js/games.js          Liste im Hauptmenü (bots: true = Computer kann mitspielen)
+├── js/covers.js         gezeichnete Titelbilder
+├── js/bots.js           Computerspieler (Haupthandy zieht für sie, Spiel liefert bot())
 ├── js/app.js            Bildschirme: Start, Beitreten, Lobby
 └── games/               test.js, slots.js (Walzenduell), imposter.js, geo.js, geo-data.js
 ```
