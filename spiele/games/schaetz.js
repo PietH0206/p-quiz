@@ -6,12 +6,14 @@
 // Ablauf: setup → ask → reveal → ask … → final
 // ------------------------------------------------------------
 import { FRAGEN } from './schaetz-fragen.js';
-import { css, shuffle, avatar, secsLeft, BAR, barHtml, ranking, winnersTitle, CROWN, paint, hostTimer, slider } from './kit.js';
+import { css, pickFresh, markSeen, countFresh, avatar, secsLeft, BAR, barHtml, ranking, winnersTitle, CROWN, paint, hostTimer, slider } from './kit.js';
 import { between, gauss, humansDone } from '../js/bots.js';
 
 const BONUS = 50;
 const rankPoints = (rank) => Math.max(10, 100 - 20 * (rank - 1));
 const fmt = (v) => (v == null || Number.isNaN(v) ? '–' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 3 }));
+// Jahreszahlen und Postleitzahlen ohne Tausenderpunkt
+const show = (f, v) => (/^(In|Seit|Aus) welchem Jahr|Postleitzahl/.test(f.q) && v != null ? String(v) : fmt(v));
 // „1.234,5“ oder „1234.5“ oder „1 234“ → Zahl
 function parseNum(t) {
   let s = String(t || '').trim().replace(/\s/g, '');
@@ -44,6 +46,7 @@ export function mount(ctx) {
   const defaults = { rounds: 10, secs: 20, ...(saved || {}) };
   const A = (p) => avatar(esc, p);
   const total = () => g.qs.length;
+  const pool = () => { const n = countFresh('schaetz', FRAGEN.map((f) => f.q)); return n ? `${fmt(FRAGEN.length)} Fragen, davon ${fmt(n)} hier noch nie gestellt` : `${fmt(FRAGEN.length)} Fragen, die ältesten kommen zuerst wieder`; };
   const cur = () => FRAGEN[g.qs[g.q]];
 
   function hostLogic() {
@@ -60,7 +63,7 @@ export function mount(ctx) {
     try { await (set ? db.set(ctx.path, u) : db.update(ctx.path, u)); } finally { busy = false; if (ctx.isHost) hostLogic(); }
   }
   function start() {
-    const qs = shuffle(FRAGEN.map((_, i) => i)).slice(0, Math.min(g.settings.rounds, FRAGEN.length));
+    const qs = pickFresh('schaetz', FRAGEN.map((f) => f.q), Math.min(g.settings.rounds, FRAGEN.length));
     write({ phase: 'ask', qs, q: 0, qStart: Date.now(), answers: null, gained: null, scores: null, exact: null });
   }
   function reveal() {
@@ -77,6 +80,7 @@ export function mount(ctx) {
     });
     const scores = { ...(g.scores || {}) };
     for (const [id, v] of Object.entries(gained)) scores[id] = (scores[id] || 0) + v;
+    markSeen('schaetz', cur().q);   // erst aufgelöste Fragen gelten als gestellt
     write({ phase: 'reveal', gained, exact, scores });
   }
   function next() {
@@ -137,6 +141,7 @@ export function mount(ctx) {
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
     return `${rules}
       <div class="card stack" style="gap:16px">${slider(esc, 'rounds', 'Fragen', s.rounds, 3, Math.min(30, FRAGEN.length), 1)}${slider(esc, 'secs', 'Zeit zum Schätzen', s.secs, 10, 60, 5, (v) => v + ' s')}</div>
+      <p class="muted small" style="margin:0;text-align:center">${pool()}</p>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${players.length >= 2 ? '' : 'disabled'}>${players.length >= 2 ? 'Spiel starten' : 'Mindestens 2 Spieler'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
@@ -150,7 +155,7 @@ export function mount(ctx) {
     if (ctx.isPlayer) {
       const mine = answers[ctx.me];
       h += mine != null
-        ? `<div class="card k-done"><span class="label">Deine Schätzung</span><span class="k-big">${fmt(mine.v)}</span><span class="muted small">Geheim bis zur Auflösung · ${done}/${players.length} fertig</span></div>`
+        ? `<div class="card k-done"><span class="label">Deine Schätzung</span><span class="k-big">${show(f, mine.v)}</span><span class="muted small">Geheim bis zur Auflösung · ${done}/${players.length} fertig</span></div>`
         : `<form class="sd-form" data-form="guess" autocomplete="off"><input class="input" id="sd-in" inputmode="decimal" enterkeyhint="send" placeholder="Zahl" maxlength="20"><button class="btn" type="submit">OK</button></form>`;
     }
     h += `<div class="k-who">${players.map((p) => avatar(esc, p, 26).replace('class="avatar"', `class="avatar ${answers[p.id] != null ? 'on' : ''}"`)).join('')}</div><div class="grow"></div>`;
@@ -165,10 +170,10 @@ export function mount(ctx) {
       .sort((x, y) => x.d - y.d);
     const last = g.q + 1 >= total();
     let h = head('Auflösung') + `<p class="k-q" style="font-size:18px">${esc(f.q)}</p>
-      <div class="card k-done"><span class="label">Lösung</span><span class="k-big" style="color:var(--accent-2)">${fmt(f.a)}${f.u ? ` <span style="font-size:20px">${esc(f.u)}</span>` : ''}</span>${f.info ? `<span class="muted small">${esc(f.info)}</span>` : ''}</div>
+      <div class="card k-done"><span class="label">Lösung</span><span class="k-big" style="color:var(--accent-2)">${show(f, f.a)}${f.u ? ` <span style="font-size:20px">${esc(f.u)}</span>` : ''}</span>${f.info ? `<span class="muted small">${esc(f.info)}</span>` : ''}</div>
       <div class="card" style="padding:2px 14px">${rows.map(({ p, a, d }) => `<div class="sd-res">${A(p)}<span style="font-weight:600">${esc(p.name)}${p.id === ctx.me ? ' <span class="muted small">(du)</span>' : ''}</span>
         ${g.exact?.[p.id] ? '<span class="k-tag gold">Genau!</span>' : ''}
-        <span class="v"><b>${a ? fmt(a.v) : '–'}</b><span>${a ? (d === 0 ? 'exakt' : '± ' + fmt(d)) : 'keine Antwort'}</span></span>
+        <span class="v"><b>${a ? show(f, a.v) : '–'}</b><span>${a ? (d === 0 ? 'exakt' : '± ' + fmt(d)) : 'keine Antwort'}</span></span>
         <span class="p">${g.gained?.[p.id] ? '+' + g.gained[p.id] : ''}</span></div>`).join('')}</div>`;
     h += `<span class="label">Gesamtstand</span>${ranking(esc, players, g.scores || {}, { me: ctx.me })}<div class="grow"></div>`;
     h += ctx.isHost ? `<button class="btn" data-a="next">${last ? 'Zum Endstand' : 'Nächste Frage'}</button>` : '<p class="muted small" style="text-align:center;margin:0">Das Haupthandy macht weiter.</p>';

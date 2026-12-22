@@ -10,6 +10,25 @@ export function css(id, text) {
   const s = document.createElement('style'); s.id = id; s.textContent = KIT_CSS + text; document.head.appendChild(s);
 }
 
+// Fragen-Gedächtnis: Dieses Handy merkt sich gestellte Fragen über Spiele hinweg.
+// Erst wenn alle dran waren, kommen die ältesten wieder.
+const memKey = (name) => 'ps-gestellt-' + name;
+const idOf = (text) => { let h = 5381; for (const c of text) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+const readMem = (name) => { try { const v = JSON.parse(localStorage.getItem(memKey(name))); return Array.isArray(v) ? v : []; } catch { return []; } };
+// n Positionen aus texts, bevorzugt noch nie gestellte
+export function pickFresh(name, texts, n) {
+  const seen = new Map(readMem(name).map((id, i) => [id, i]));
+  const all = shuffle(texts.map((t, i) => ({ i, at: seen.get(idOf(t)) })));
+  const fresh = all.filter((x) => x.at === undefined);
+  const old = all.filter((x) => x.at !== undefined).sort((a, b) => a.at - b.at);
+  return shuffle([...fresh, ...old].slice(0, n)).map((x) => x.i);
+}
+export const countFresh = (name, texts) => { const seen = new Set(readMem(name)); return texts.filter((x) => !seen.has(idOf(x))).length; };
+export function markSeen(name, text) {
+  const id = idOf(text);
+  try { localStorage.setItem(memKey(name), JSON.stringify([...readMem(name).filter((x) => x !== id), id])); } catch { /* egal */ }
+}
+
 // Schreibweise vereinheitlichen: Groß/klein, Umlaute, Akzente, Satzzeichen, Artikel
 export function norm(t, { articles = true } = {}) {
   let s = String(t || '').toLowerCase().trim().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
