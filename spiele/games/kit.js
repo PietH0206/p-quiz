@@ -91,6 +91,30 @@ export function paint(root, html, extra = () => {}) {
   extra();
 }
 
+// Neu zeichnen, ohne neu aufzubauen: nur Unterschiede werden übernommen, laufende Animationen bleiben.
+//   data-key:  andere Kennung → Element wird komplett ersetzt (Animation startet neu)
+//   data-keep: gleiche Kennung → Element bleibt unangetastet (z. B. laufender Zeitring)
+export function morph(root, html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  sync(root, t.content);
+}
+function sync(a, b) {
+  const want = [...b.childNodes];
+  want.forEach((n, i) => {
+    const o = a.childNodes[i];
+    if (!o) a.appendChild(n);
+    else if (o.nodeName !== n.nodeName || o.dataset?.key !== n.dataset?.key) a.replaceChild(n, o);
+    else if (n.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; }
+    else if (!('keep' in n.dataset) && !o.isEqualNode(n)) {
+      for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+      for (const at of n.attributes) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+      sync(o, n);
+    }
+  });
+  while (a.childNodes.length > want.length) a.lastChild.remove();
+}
+
 // Zeitgeber fürs Haupthandy: pro Schlüssel nur einmal stellen
 export function hostTimer() {
   let t = null, key = null;

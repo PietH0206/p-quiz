@@ -15,6 +15,7 @@
 // Der Spieler am Zug schreibt nur sein Ziel (aim) und seinen Schuss (fire).
 // ------------------------------------------------------------
 import { between, humansDone } from '../js/bots.js';
+import { morph } from './kit.js';
 const N = 10;
 // Flotte: Standard 1×5, 1×4, 2×3, 1×1 – das Haupthandy kann Anzahl und Größen vor dem Spiel ändern
 const DEFAULT_FLEET = [5, 4, 3, 3, 1];
@@ -66,148 +67,152 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 
 // ---------- Aussehen ----------
 const CSS = `
-/* ---------- Kopf & Texte ---------- */
+/* ---------- Kopf ---------- */
 .bs-top { display: flex; align-items: center; gap: 10px; }
-.bs-top .bs-turn { flex: 1; }
-.bs-title { display: flex; flex-direction: column; gap: 2px; }
-.bs-title b { font-size: 24px; letter-spacing: -.02em; }
-.bs-title span { color: var(--muted); font-size: 14px; }
-.bs-target { display: flex; align-items: center; gap: 10px; }
-.bs-target b { font-size: 16px; }
-.bs-switch { margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
-.bs-pips { display: inline-flex; gap: 3px; align-items: center; }
-.bs-pips i { height: 6px; border-radius: 3px; background: linear-gradient(#DCE3EA, #9AA6B2); display: block; }
-.bs-pips i.dead { background: #3A3E45; }
-.bs-me { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); justify-content: center; }
-.bs-me b { color: var(--text); }
-.bs-last { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.bs-last .avatar { width: 20px; height: 20px; font-size: 9px; border-radius: 6px; }
-.bs-last .res { margin-left: auto; font-weight: 700; }
-.bs-turn { display: flex; gap: 4px; align-items: flex-start; overflow-x: auto; scrollbar-width: none; }
-.bs-turn .t { display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: .45; flex: none; width: 46px; }
+.bs-turn { display: flex; gap: 6px; flex: 1; min-width: 0; align-items: flex-start; overflow-x: auto; scrollbar-width: none; padding: 12px 4px 2px; margin: -8px 0 0 -4px; }
+.bs-turn::-webkit-scrollbar { display: none; }
+.bs-turn .t { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; width: 54px; opacity: .6; transition: opacity .2s; }
 .bs-turn .t.on { opacity: 1; }
-.bs-turn .t.on .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #4FC3F7; }
-.bs-turn .t.out { opacity: .18; filter: grayscale(1); }
-.bs-turn small { font-size: 10px; font-weight: 600; color: var(--muted); max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-turn .t.on .avatar { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bs-turn .t.out { opacity: .3; filter: grayscale(1); }
+.bs-turn small { font-size: 12px; font-weight: 600; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-turn .t.on small { color: var(--accent-2); }
 .bs-ring { position: relative; width: 56px; height: 56px; flex: none; }
-.bs-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.bs-ring .tr { stroke: #173149; }
-.bs-ring .pr { stroke: #4FC3F7; stroke-linecap: round; stroke-dasharray: 201; animation: bs-ring linear forwards; }
+.bs-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.bs-ring .tr { stroke: var(--bg-2); }
+.bs-ring .pr { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 201; animation: bs-ring linear forwards; }
 @keyframes bs-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 201; } }
-.bs-ring .n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.bs-ring b { font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
-.bs-ring small { font-size: 8px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
+.bs-ring .n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.bs-ring b { font-family: var(--display); font-size: 21px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .bs-ring.low .pr { stroke: var(--danger); } .bs-ring.low b { color: var(--danger); }
-.bs-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #0F2234, #0B1824); border: 1px solid rgba(79,195,247,.28); }
-.bs-banner.red { background: linear-gradient(135deg, #34141A, #1E0D10); border-color: rgba(242,102,110,.55); animation: bs-alarm 1.4s ease-in-out infinite; }
-@keyframes bs-alarm { 50% { box-shadow: 0 0 0 4px rgba(242,102,110,.18); } }
-.bs-banner.red .t1 { color: #FF8A8F; }
-.bs-banner .t1 { font-weight: 700; font-size: 16px; }
-.bs-banner .t2 { font-size: 12px; color: var(--muted); }
 
-/* ---------- Meer ---------- */
-.bs-sea { position: relative; padding: 8px 8px 8px 4px; border-radius: 18px; overflow: hidden; isolation: isolate;
-  background: radial-gradient(120% 90% at 30% 0%, #15507A 0%, #0D3657 45%, #082338 100%);
-  box-shadow: inset 0 0 0 1px rgba(120,200,255,.18), inset 0 -30px 60px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35); }
-.bs-sea::before { content: ''; position: absolute; inset: -40%; pointer-events: none; opacity: .5;
-  background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 14px, rgba(255,255,255,.035) 15px 16px, transparent 17px 30px);
-  animation: bs-waves 14s linear infinite; }
-@keyframes bs-waves { from { transform: translate(0, 0) rotate(0); } to { transform: translate(-6%, 4%) rotate(8deg); } }
-.bs-grid { position: relative; display: grid; gap: 0; width: 100%; }
-.bs-grid.big { grid-template-columns: 18px repeat(10, minmax(0, 1fr)); grid-template-rows: 16px; }
-.bs-grid.mini { grid-template-columns: repeat(10, minmax(0, 1fr)); border-radius: 8px; overflow: hidden;
-  background: linear-gradient(160deg, #11466C, #0A2A42); box-shadow: inset 0 0 0 1px rgba(120,200,255,.16); }
-.bs-grid .lab { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: rgba(160,210,240,.55); }
-.bs-c { aspect-ratio: 1; background: transparent; position: relative; border: 0; padding: 0; display: block; z-index: 2;
-  box-shadow: inset -1px -1px 0 rgba(170,220,255,.09); }
-.bs-grid.mini .bs-c { box-shadow: inset -1px -1px 0 rgba(170,220,255,.06); }
-button.bs-c { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button.bs-c:active { background: rgba(79,195,247,.18); }
+/* ---------- Ansage: sitzt in jeder Phase an derselben Stelle ---------- */
+.bs-say { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 16px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.08), 0 4px 0 var(--edge); }
+.bs-say .pic { width: 54px; height: 54px; flex: none; display: flex; align-items: center; justify-content: center; }
+.bs-say .pic svg { width: 100%; height: 100%; display: block; }
+.bs-say .tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bs-say b { font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.08; }
+.bs-say .tx span { font-size: 14px; line-height: 1.3; color: var(--muted); }
+.bs-say .tx .nx { color: var(--text); font-weight: 600; }
+.bs-say.me { background: linear-gradient(#FFD06A, #FDBB38); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5), 0 4px 0 #9A6A0C; }
+.bs-say.me b, .bs-say.me .pic, .bs-say.me .tx span { color: #2B1B02; }
+.bs-say.alarm { background: linear-gradient(#A3303B, #86222E); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.18), 0 4px 0 #4A0F17; }
+.bs-say.alarm .tx span { color: #FFD9DB; }
+.bs-say.miss { background: linear-gradient(#2A78B2, #1C5F94); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.2), 0 4px 0 #0B3558; }
+.bs-say.miss .tx span { color: #D6EDFC; }
+.bs-say.hit { background: linear-gradient(#F0662F, #D24A1B); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.28), 0 4px 0 #7A2508; }
+.bs-say.hit .tx span { color: #FFE9DD; }
+.bs-say.sunk { background: linear-gradient(#59636E, #434C56); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.16), 0 4px 0 #20262C; }
+.bs-say.sunk .tx span { color: #DCE3EA; }
+.bs-say.miss .tx .nx, .bs-say.hit .tx .nx, .bs-say.sunk .tx .nx { color: #fff; }
+/* die Ansage kommt erst mit dem Einschlag, vorher fliegt die Granate */
+.bs-say.fresh > * { animation: bs-imp .35s .45s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes bs-imp { from { transform: scale(.85) translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* Schiffe als Grafik über dem Raster */
-.bs-ship { position: relative; z-index: 1; pointer-events: none; display: block; padding: 7%; }
-.bs-grid.mini .bs-ship { padding: 4%; }
-.bs-ship svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
-.bs-ship.sel svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 85%, transparent)); }
-.bs-ship.sunk { opacity: .55; }
-.bs-ship.sunk svg { filter: grayscale(1) drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-.bs-ship.sunk { animation: bs-sink .9s ease-out; }
-@keyframes bs-sink { from { transform: translateY(-6%) rotate(-2deg); opacity: .3; } }
+.bs-target { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.bs-target .tx { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bs-target b { font-family: var(--display); font-size: 18px; font-weight: 700; line-height: 1; }
+.bs-switch { margin-left: auto; }
+.bs-pips { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.bs-pips i { height: 8px; border-radius: 5px 3px 3px 5px; background: #E3EAF1; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); display: block; }
+.bs-pips i.dead { background: rgba(255,255,255,.13); box-shadow: none; }
+.bs-me { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); justify-content: center; flex-wrap: wrap; }
+.bs-last { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 2px 4px; color: var(--muted); }
+.bs-last .res { margin-left: auto; font-weight: 700; }
 
-/* Wasser (daneben) */
-.bs-c.miss::after { content: ''; position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%, -50%); border-radius: 50%;
-  border: 1.5px solid rgba(220,240,255,.55); background: radial-gradient(circle, rgba(220,240,255,.75) 0 22%, transparent 26%); }
-.bs-grid.mini .bs-c.miss::after { width: 30%; height: 30%; border: 0; background: rgba(220,240,255,.45); }
-/* Treffer: Feuer */
-.bs-c.hit::after { content: ''; position: absolute; inset: 14%; border-radius: 50%;
-  background: radial-gradient(circle at 50% 60%, #FFF3C4 0 14%, #FFC14D 26%, #FF6A2B 52%, rgba(214,40,40,.85) 66%, transparent 72%);
-  box-shadow: 0 0 10px 2px rgba(255,110,40,.55); animation: bs-flicker .5s ease-in-out infinite alternate; }
-.bs-grid.mini .bs-c.hit::after { inset: 18%; box-shadow: 0 0 5px rgba(255,110,40,.6); animation: none; }
-@keyframes bs-flicker { from { transform: scale(.92); filter: brightness(1); } to { transform: scale(1.06); filter: brightness(1.2); } }
-.bs-c.sunk::after { content: ''; position: absolute; inset: 32%; border-radius: 50%; background: rgba(20,24,30,.55); }
+/* ---------- Spielbrett ----------
+   Das Wasser ist immer ein festes Quadrat; Schiffe liegen frei darüber (absolute, in %).
+   So kann nichts das Raster verschieben. */
+.bs-board { display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: 20px auto; padding: 5px 11px 11px 5px; border-radius: 20px;
+  background: linear-gradient(#34699A, #224F7C); box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.2), 0 6px 0 #0D2A47, 0 14px 24px rgba(0,0,0,.35); }
+.bs-lab { display: grid; font-family: var(--display); font-size: 13px; font-weight: 700; color: #BBD9F1; }
+.bs-lab.x { grid-column: 2; grid-row: 1; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.bs-lab.y { grid-column: 1; grid-row: 2; grid-template-rows: repeat(10, minmax(0, 1fr)); }
+.bs-lab span { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; line-height: 1; border-radius: 6px; transition: color .15s, background .15s; }
+.bs-lab span.on { color: #2B1B02; background: var(--accent-2); }
+.bs-field { position: relative; width: 100%; aspect-ratio: 1; }
+.bs-board .bs-field { grid-column: 2; grid-row: 2; }
+.bs-field > div { position: absolute; inset: 0; }
+.bs-water { border-radius: 9px; overflow: hidden; background: linear-gradient(155deg, #46A7DF 0%, #2A89C7 48%, #1B6CA6 100%); box-shadow: inset 0 0 0 1.5px rgba(8,40,70,.55); }
+.bs-water::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(rgba(255,255,255,.075) 0 25%, transparent 0 50%) 0 0 / 20% 20%; }
+.bs-water::after { content: ''; position: absolute; inset: -12% -30%; opacity: .5; animation: bs-swell 9s ease-in-out infinite alternate;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='64' fill='none' stroke='white' stroke-opacity='.34' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 14q6-6 12 0t12 0M70 30q6-6 12 0t12 0M26 50q6-6 12 0t12 0'/%3E%3C/svg%3E"); }
+@keyframes bs-swell { from { transform: translateX(-3%); } to { transform: translateX(4%); } }
+.bs-field.mini .bs-water::after { display: none; }
+.bs-cells { display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); }
+.bs-c { position: relative; min-width: 0; min-height: 0; width: 100%; height: 100%; display: block; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: inset 1px 1px 0 rgba(255,255,255,.13); }
+.bs-board .bs-c::before { content: ''; position: absolute; inset: 39%; border-radius: 50%; background: rgba(6,38,68,.5); box-shadow: 0 1px 0 rgba(255,255,255,.25); }
+button.bs-c { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button.bs-c:active { background: rgba(255,255,255,.28); }
+.bs-c.no { background: rgba(6,34,62,.3); }
+
+/* Schiffe */
+.bs-ship { position: absolute; pointer-events: none; display: block; }
+.bs-ship svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.bs-ship.sunk { opacity: .9; animation: bs-sink .9s ease-out; }
+@keyframes bs-sink { from { transform: translateY(-6%) rotate(-3deg) scale(1.06); } }
+.bs-ship.put { animation: bs-put .22s cubic-bezier(.3,1.5,.5,1); }
+@keyframes bs-put { from { transform: scale(1.14); opacity: .5; } }
+
+/* Stecker: weiß = Wasser, brennend = Treffer, grau = versenkt */
+.bs-c::after { position: absolute; border-radius: 50%; }
+.bs-c.miss::after { content: ''; inset: 27%; background: radial-gradient(circle at 38% 30%, #fff 0 24%, #E4EEF6 46%, #B5CBDC 100%); box-shadow: 0 2px 2px rgba(4,30,56,.5); }
+.bs-c.hit::after { content: ''; inset: 4% 8% 10%; border-radius: 0; transform-origin: 50% 90%; animation: bs-flicker .55s ease-in-out infinite alternate; filter: drop-shadow(0 0 4px rgba(255,120,40,.9));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2c2 7 13 11 13 22a13 13 0 0 1-26 0c0-6 4-8 5-13 3 2 4 4 4 7 3-3 5-9 4-16z' fill='%23E8371C'/%3E%3Cpath d='M20 12c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-5 3-8 2 1 3 2 3 4 2-2 3-5 2-10z' fill='%23FF9A2E'/%3E%3Cpath d='M20 21c1 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7z' fill='%23FFF0A8'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes bs-flicker { from { transform: scale(.94, .9) rotate(-2deg); } to { transform: scale(1.04, 1.08) rotate(2deg); } }
+.bs-board .bs-c.hit::before { inset: 14%; background: rgba(70,14,4,.45); box-shadow: none; }
+.bs-c.sunk::after { content: ''; inset: 31%; background: radial-gradient(circle at 38% 30%, #7D8791, #353C44 75%); box-shadow: 0 1px 1px rgba(0,0,0,.5); }
+.bs-field.mini .bs-c.miss::after { inset: 27%; background: #F2F8FC; box-shadow: none; }
+.bs-field.mini .bs-c.hit::after { inset: 14%; border-radius: 50%; background: #FF6B2C; box-shadow: inset 0 0 0 1.5px #FFD08A; animation: none; filter: none; }
+.bs-field.mini .bs-c.sunk::after { background: #30373E; box-shadow: none; }
+
 /* neuer Schuss: Granate fällt, schlägt ein, Wellen/Explosion, Schild */
-.bs-c.new { z-index: 5; overflow: visible; }
+.bs-c.new { z-index: 5; }
 .bs-c .fx-shell, .bs-c .fx-boom, .bs-c .fx-r, .bs-c .fx-tag { position: absolute; pointer-events: none; display: block; font-style: normal; }
-.fx-shell { left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9AA3AD, #2B3138 70%);
+.fx-shell { left: 28%; top: 28%; width: 44%; height: 44%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8D96A0, #1F252B 70%);
   box-shadow: 0 0 6px rgba(0,0,0,.6); animation: fx-fall .45s cubic-bezier(.5,0,1,1) forwards; }
 @keyframes fx-fall { from { transform: translateY(-420%) scale(1.8); opacity: 0; } 15% { opacity: 1; } 99% { transform: none; opacity: 1; } to { opacity: 0; transform: none; } }
 .fx-boom { inset: -90%; border-radius: 50%; opacity: 0; animation: fx-boom 1.1s .42s ease-out forwards; }
-.bs-c.new.miss .fx-boom { background: radial-gradient(circle, rgba(230,246,255,.95) 0 12%, rgba(143,211,245,.55) 30%, transparent 62%); }
-.bs-c.new.hit .fx-boom, .bs-c.new.sunk .fx-boom { background: radial-gradient(circle, #FFF6D0 0 10%, #FFC14D 22%, rgba(255,106,43,.85) 40%, rgba(200,40,30,.4) 55%, transparent 68%); }
+.bs-c.new.miss .fx-boom { background: radial-gradient(circle, #fff 0 14%, rgba(226,244,255,.8) 32%, transparent 64%); }
+.bs-c.new.hit .fx-boom, .bs-c.new.sunk .fx-boom { background: radial-gradient(circle, #FFF6D0 0 10%, #FFC14D 22%, rgba(255,106,43,.9) 40%, rgba(200,40,30,.45) 55%, transparent 68%); }
 @keyframes fx-boom { 0% { transform: scale(.2); opacity: 1; } 40% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
-.fx-r { inset: -10%; border-radius: 50%; opacity: 0; border: 2px solid #CDEFFF; animation: fx-ring 1.1s ease-out 2 forwards; }
+.fx-r { inset: -10%; border-radius: 50%; opacity: 0; border: 2.5px solid #fff; animation: fx-ring 1.1s ease-out 2 forwards; }
 .fx-r.r1 { animation-delay: .45s; } .fx-r.r2 { animation-delay: .75s; } .fx-r.r3 { animation-delay: 1.05s; }
-.bs-c.new.hit .fx-r, .bs-c.new.sunk .fx-r { border-color: #FF8A4A; }
-@keyframes fx-ring { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
-.bs-c.new::after { animation: fx-mark .35s .45s cubic-bezier(.2,1.8,.4,1) both !important; }
+.bs-c.new.hit .fx-r, .bs-c.new.sunk .fx-r { border-color: #FFB070; }
+@keyframes fx-ring { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
+.bs-field:not(.mini) .bs-c.new::after { animation: fx-mark .4s .45s cubic-bezier(.2,1.8,.4,1) both; }
+.bs-board .bs-c.new.miss::after { inset: 14%; }
 @keyframes fx-mark { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-/* Daneben: großes blaues X statt kleinem Punkt */
-.bs-c.new.miss::after { inset: 14%; width: auto; height: auto; left: auto; top: auto; border: 0; border-radius: 0;
-  background: linear-gradient(45deg, transparent 42%, #CDEFFF 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #CDEFFF 42% 58%, transparent 58%);
-  filter: drop-shadow(0 0 4px rgba(143,211,245,.9)); }
-.bs-c.new.hit::after { inset: 4%; }
-.fx-tag { left: 50%; bottom: 125%; transform: translateX(-50%); white-space: nowrap; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 800;
-  letter-spacing: .02em; color: #08131C; background: #CDEFFF; box-shadow: 0 4px 12px rgba(0,0,0,.45); opacity: 0; animation: fx-tag .3s .55s ease-out forwards; z-index: 6; }
-.fx-tag.hit { background: #FF8A4A; color: #1E0A04; } .fx-tag.sunk { background: var(--accent-2); color: #1A1406; }
+.fx-tag { left: 50%; bottom: 125%; transform: translateX(-50%); white-space: nowrap; padding: 5px 11px; border-radius: 9px; font-family: var(--display); font-size: 14px; font-weight: 800;
+  color: #0E3D63; background: #fff; box-shadow: 0 3px 0 rgba(4,30,56,.45); opacity: 0; animation: fx-tag .3s .55s ease-out forwards; z-index: 6; }
+.fx-tag.hit { background: #FFD08A; color: #5A1B02; } .fx-tag.sunk { background: #DCE3EA; color: #20262C; }
 .fx-tag.below { bottom: auto; top: 125%; }
 .fx-tag.l { left: 0; transform: none; } .fx-tag.r { left: auto; right: 0; transform: none; }
 @keyframes fx-tag { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 /* letzter Schuss bleibt markiert */
-.bs-c.lastshot { z-index: 3; }
-.bs-c.lastshot::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; border: 2px dashed rgba(205,239,255,.7); }
-.bs-c.lastshot.hit::before { border: 2px solid rgba(255,138,74,.8); }
-.bs-c.lastshot.sunk::before { border: 2px solid rgba(190,196,204,.6); }
-/* Ergebnis-Kopf während der Anzeige */
-.bs-impact { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 18px; background: rgba(12,16,22,.9); border: 1px solid var(--line-2);
-  transition: border-color .3s .45s; }
-.bs-impact svg, .bs-impact b { animation: bs-imp .35s .45s cubic-bezier(.2,1.5,.4,1) both; }
-.bs-impact svg { width: 58px; height: 58px; flex: none; }
-.bs-impact b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-.bs-impact span { font-size: 13px; color: var(--muted); }
-.bs-impact .nx { color: var(--text); font-weight: 600; }
-.bs-impact.miss { border-color: rgba(143,211,245,.5); } .bs-impact.miss b { color: #8FD3F5; }
-.bs-impact.hit { border-color: rgba(255,120,60,.6); box-shadow: 0 0 40px rgba(255,100,40,.25); } .bs-impact.hit b { color: #FF7A45; }
-.bs-impact.sunk { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 22%, transparent); } .bs-impact.sunk b { color: var(--accent-2); }
-@keyframes bs-imp { from { transform: scale(.85) translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
-.bs-flash { opacity: 0; animation: bs-flash2 .9s .42s ease-out both !important; }
+.bs-board .bs-c.lastshot { box-shadow: inset 0 0 0 2px rgba(255,255,255,.8); border-radius: 5px; }
+.bs-flash { opacity: 0; animation: bs-flash2 .9s .42s ease-out both; }
 @keyframes bs-flash2 { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-/* Zielkreuz */
-.bs-c.aim, .bs-c.aimred { z-index: 4; }
-.bs-c.aim::before, .bs-c.aimred::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; pointer-events: none;
-  border: 2px solid var(--accent-2); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent); animation: bs-lock 1.1s ease-in-out infinite; }
-.bs-c.aim::after, .bs-c.aimred::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(var(--accent-2), var(--accent-2)) center / 2px 100% no-repeat, linear-gradient(var(--accent-2), var(--accent-2)) center / 100% 2px no-repeat; opacity: .9; }
-.bs-c.aimred::before { border-color: #FF6A6F; box-shadow: 0 0 12px rgba(255,80,90,.8); }
-.bs-c.aimred::after { background: linear-gradient(#FF6A6F, #FF6A6F) center / 2px 100% no-repeat, linear-gradient(#FF6A6F, #FF6A6F) center / 100% 2px no-repeat; }
-@keyframes bs-lock { 0%,100% { transform: scale(1); } 50% { transform: scale(.82); } }
+
+/* Ziel: Zeile und Spalte leuchten, Fadenkreuz gleitet mit */
+.bs-aim { pointer-events: none; }
+.bs-aim i { position: absolute; display: block; transition: left .16s ease-out, top .16s ease-out; }
+.bs-aim .h { left: 0; right: 0; height: 10%; background: rgba(255,255,255,.27); }
+.bs-aim .v { top: 0; bottom: 0; width: 10%; background: rgba(255,255,255,.27); }
+.bs-aim .x { width: 10%; height: 10%; }
+.bs-aim .x svg { position: absolute; inset: -28%; width: 156%; height: 156%; display: block; overflow: visible; color: #FFE08A; animation: bs-lock 1.1s ease-in-out infinite; }
+.bs-aim.red .h, .bs-aim.red .v { background: rgba(255,70,80,.27); }
+.bs-aim.red .x svg { color: #FF5A62; }
+@keyframes bs-lock { 50% { transform: scale(.88); } }
 
 /* ---------- Gegnerwahl ---------- */
-.bs-opps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.bs-opp { padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: left; color: var(--text); font: inherit; }
-button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
-.bs-opp .nm { font-weight: 600; font-size: 15px; }
-.bs-opp.out { opacity: .3; }
-.bs-opp .left { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: auto; color: var(--muted); }
+.bs-opps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+.bs-opps.one { grid-template-columns: minmax(0, 260px); justify-content: center; }
+.bs-opp { padding: 12px 10px 11px; display: flex; flex-direction: column; gap: 10px; border: 0; border-radius: 18px; background: var(--surface-hi); text-align: left; color: var(--text); font: inherit;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.13), 0 5px 0 var(--edge); transition: transform .08s, box-shadow .08s; -webkit-tap-highlight-color: transparent; }
+.bs-opp:active { transform: translateY(4px); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.13), 0 1px 0 var(--edge); }
+.bs-opp .nm { font-family: var(--display); font-weight: 700; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-opp .left { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 
 /* ---------- Ergebnis-Einblendung ---------- */
 .bs-toast { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 70; min-width: 250px; max-width: 86%;
@@ -222,27 +227,27 @@ button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
 .bs-toast.miss { border-color: rgba(79,195,247,.45); }
 .bs-toast.hit b { color: #FF7A45; } .bs-toast.sunk b { color: var(--accent-2); } .bs-toast.miss b { color: #8FD3F5; }
 @keyframes bs-pop { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-.bs-flash { position: fixed; inset: 0; z-index: 69; pointer-events: none; animation: bs-flash .6s ease-out forwards; }
+.bs-flash { position: fixed; inset: 0; z-index: 69; pointer-events: none; }
 .bs-flash.hit { background: radial-gradient(circle at 50% 45%, rgba(255,140,60,.35), transparent 65%); }
 .bs-flash.sunk { background: radial-gradient(circle at 50% 45%, rgba(255,200,100,.35), transparent 65%); }
-@keyframes bs-flash { from { opacity: 1; } to { opacity: 0; } }
 .bs-shake { animation: bs-shake .5s; }
 @keyframes bs-shake { 15% { transform: translate(-7px, 2px); } 30% { transform: translate(6px, -3px); } 45% { transform: translate(-5px, 1px); } 60% { transform: translate(4px, 2px); } 80% { transform: translate(-2px, -1px); } }
 
 /* ---------- Feuer-Knopf ---------- */
-.bs-fire { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 16px; border: 0; width: 100%;
-  font: inherit; font-size: 18px; font-weight: 800; letter-spacing: .02em; color: #fff;
-  background: linear-gradient(180deg, #FF7A45, #E5452B); box-shadow: 0 8px 24px rgba(229,69,43,.35), inset 0 1px 0 rgba(255,255,255,.3); }
-.bs-fire svg { width: 22px; height: 22px; }
-.bs-fire:disabled { background: var(--surface-hi); color: var(--dim); box-shadow: none; }
-.bs-fire:not(:disabled):active { transform: scale(.97); }
+.bs-fire { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border-radius: 18px; border: 0; width: 100%;
+  font-family: var(--display); font-size: 21px; font-weight: 800; color: #fff; background: linear-gradient(#FF7440, #E2431F); -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 6px 0 #8A2408; transition: transform .08s, box-shadow .08s; }
+.bs-fire svg { width: 24px; height: 24px; }
+.bs-fire:disabled { background: var(--surface); color: var(--muted); box-shadow: 0 4px 0 var(--edge); font-weight: 600; font-size: 18px; }
+.bs-fire:not(:disabled):active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 1px 0 #8A2408; }
 
 /* ---------- Aufstellen ---------- */
-.bs-tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; justify-content: center; }
-.bs-tship { display: block; background: transparent; border: 1px solid transparent; padding: 6px 8px; border-radius: 12px; height: 38px; }
-.bs-tship svg { height: 100%; width: auto; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
-.bs-tship.done { opacity: .25; }
-.bs-tship[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); }
+.bs-tray { display: flex; flex-wrap: wrap; gap: 2px 3px; padding: 6px 4px; justify-content: center; }
+.bs-tship { display: flex; align-items: center; background: none; border: 0; padding: 0 4px; border-radius: 12px; height: 46px; -webkit-tap-highlight-color: transparent; }
+.bs-tship svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bs-tship.done { opacity: .22; }
+.bs-tship[aria-pressed="true"] { background: var(--sel); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.bs-err { color: #FFB3B6 !important; font-weight: 600; }
 .bs-pills { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 .bs-pills button { min-height: 42px; border-radius: 9px; background: transparent; border: 0; font-weight: 600; font-size: 14px; color: var(--muted); }
 .bs-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
@@ -253,30 +258,46 @@ button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
 .bs-fl-ship svg { height: 100%; width: auto; max-width: 64px; overflow: visible; }
 .bs-fl-nm { font-size: 14px; font-weight: 600; display: flex; flex-direction: column; } .bs-fl-nm small { font-size: 11px; color: var(--muted); font-weight: 500; }
 .bs-fl b { text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
-.bs-fl button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-hi); color: var(--text); font-size: 20px; font-weight: 700; }
+.bs-fl button { width: 40px; height: 38px; border-radius: 12px; border: 0; background: var(--surface-hi); color: var(--text); font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), 0 3px 0 var(--edge); }
 .bs-fl button:disabled { opacity: .3; }
-.bs-hero { display: block; width: 100%; height: auto; border-radius: 18px; }
-@media (prefers-reduced-motion: reduce) { .bs-sea::before, .bs-c.hit::after, .bs-c.aim::before, .bs-c.aimred::before, .bs-banner.red { animation: none !important; } }
+.bs-steps { margin: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px; line-height: 1.35; }
+.bs-steps li { display: flex; gap: 11px; align-items: center; } .bs-steps svg { width: 30px; height: 30px; flex: none; }
+.bs-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.bs-ends > div { display: flex; flex-direction: column; gap: 7px; } .bs-ends .row { gap: 7px; font-weight: 600; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .bs-water::after, .bs-c.hit::after, .bs-aim .x svg { animation: none !important; } }
 `;
 
 // ---------- Grafiken ----------
-// Schiff als SVG: Bug links bzw. oben, Aufbauten und Geschütztürme je nach Länge
+// Schiffe von oben als kleine Modelle, Bug links bzw. oben. Ein Feld = 40 Einheiten, jede Größe hat ihre eigene Form.
+const PAINT = {
+  ok:   { hull: '#8797A7', rim: '#DDE6EE', deck: '#C3CFDA', wood: '#D8B384', dark: '#4A5A6A', top: '#F4F8FB', red: '#D9483B' },
+  sel:  { hull: '#C08A1E', rim: '#FFE7A6', deck: '#FFD470', wood: '#F2B94A', dark: '#7A5510', top: '#FFF6DC', red: '#A8690A' },
+  sunk: { hull: '#56606A', rim: '#8A949E', deck: '#717C87', wood: '#68727C', dark: '#3A424A', top: '#8E98A2', red: '#68727C' }
+};
+const hullPath = (a, b, t, bow) => `M${a} 20C${a + bow * .25} ${20 - t * .75} ${a + bow * .6} ${20 - t} ${a + bow} ${20 - t}H${b - 6}Q${b} ${20 - t} ${b} ${26 - t}V${14 + t}Q${b} ${20 + t} ${b - 6} ${20 + t}H${a + bow}C${a + bow * .6} ${20 + t} ${a + bow * .25} ${20 + t * .75} ${a} 20Z`;
 function shipSvg(len, v, state = 'ok') {
-  const W = len * 20, H = 20;
-  const hull = state === 'sunk' ? ['#5E636B', '#3A3E45'] : state === 'sel' ? ['#F3DFA8', '#C9A85E'] : ['#E4EAF0', '#8C99A6'];
-  const deck = state === 'sunk' ? '#2A2D32' : state === 'sel' ? '#8C7036' : '#56626E';
-  const id = `g${len}${v}${state}`;
-  let parts = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hull[0]}"/><stop offset="1" stop-color="${hull[1]}"/></linearGradient></defs>
-    <path d="M1 10 L9 2.5 H${W - 5} Q${W - 1} 2.5 ${W - 1} 6.5 V13.5 Q${W - 1} 17.5 ${W - 5} 17.5 H9 Z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>
-    <path d="M9 6 H${W - 6} M9 14 H${W - 6}" stroke="rgba(0,0,0,.12)" stroke-width=".8"/>
-    <rect x="${W * .42}" y="6.2" width="${Math.max(10, W * .2)}" height="7.6" rx="1.6" fill="${deck}"/>`;
-  const towers = len >= 4 ? [0.22, 0.78] : len === 3 ? [0.25, 0.8] : [0.78];
-  towers.forEach((t) => { parts += `<circle cx="${W * t}" cy="10" r="2.9" fill="${deck}"/><path d="M${W * t} 10 h${-6}" stroke="${deck}" stroke-width="1.6" stroke-linecap="round"/>`; });
-  if (state === 'sunk') parts += `<path d="M${W * .3} 4 l3 5 -2 3 4 5 M${W * .7} 3 l-2 6 3 2 -2 6" stroke="#1E2024" stroke-width=".9" fill="none" opacity=".8"/>`;
-  const vb = v ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`;
-  const inner = v ? `<g transform="translate(${H} 0) rotate(90)">${parts}</g>` : parts;
-  return `<svg viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
+  const c = PAINT[state] || PAINT.ok, W = len * 40;
+  const turret = (x, d) => `<path d="M${x} 17.4h${13 * d}M${x} 22.600h${13 * d}" stroke="${c.dark}" stroke-width="2.600" stroke-linecap="round"/><rect x="${x - 6}" y="13.500" width="12" height="13" rx="5" fill="${c.dark}"/><rect x="${x - 3}" y="16" width="6" height="5" rx="2.500" fill="${c.hull}"/>`;
+  const bridge = (x, w) => `<rect x="${x}" y="11.500" width="${w}" height="17" rx="4" fill="${c.hull}"/><rect x="${x + 2.5}" y="13.500" width="${w - 7}" height="13" rx="3" fill="${c.top}"/><path d="M${x + 5} 16v8" stroke="${c.dark}" stroke-width="2.400" stroke-linecap="round"/>`;
+  const funnel = (x) => `<ellipse cx="${x}" cy="20" rx="6" ry="5" fill="${c.dark}"/><ellipse cx="${x}" cy="20" rx="3.400" ry="2.600" fill="${c.red}"/>`;
+  const bow = len === 1 ? 20 : 34;
+  const outer = len === 2 ? 'M4 20C5 12 14 10 24 10H58C68 10 75 15 76 20C75 25 68 30 58 30H24C14 30 5 28 4 20Z' : hullPath(3, W - 3, len === 1 ? 11 : 13.5, bow);
+  let p = '';
+  if (len === 1) p = `<path d="${hullPath(8, 33, 7.5, 14)}" fill="${c.deck}"/><path d="M17 14.500Q13.500 20 17 25.500" stroke="${c.dark}" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="20" y="15.500" width="8" height="9" rx="2.500" fill="${c.top}"/><path d="M35 16.500v7" stroke="${c.red}" stroke-width="3.500" stroke-linecap="round"/>`;
+  else if (len === 2) p = `<path d="M10 20C12 15 18 13.500 26 13.500H56C64 13.500 70 17 71 20C70 21 64 20 56 20H26C18 20 14 21 10 20Z" fill="${c.deck}"/><rect x="33" y="14" width="19" height="12" rx="6" fill="${c.dark}"/><rect x="37" y="16.500" width="9" height="7" rx="3.500" fill="${c.top}"/><path d="M71 12v16" stroke="${c.red}" stroke-width="4" stroke-linecap="round"/>`;
+  else {
+    p = `<path d="${hullPath(9, W - 8, 9.5, bow - 5)}" fill="${c.deck}"/><path d="${hullPath(9, 9 + bow + 8, 9.5, bow - 5)}" fill="${c.wood}"/>`;
+    if (len === 3) p += turret(42, -1) + bridge(56, 24) + funnel(90) + `<path d="M102 15.500h6M102 20h6M102 24.500h6" stroke="${c.dark}" stroke-width="2" stroke-linecap="round"/>`;
+    if (len === 4) p += turret(42, -1) + bridge(60, 28) + funnel(98) + `<circle cx="130" cy="20" r="8" fill="${c.hull}"/><circle cx="130" cy="20" r="5.500" fill="none" stroke="${c.top}" stroke-width="1.600"/><path d="M128 17.500v5M132 17.500v5M128 20h4" stroke="${c.top}" stroke-width="1.400"/>`;
+    if (len === 5) p += turret(40, -1) + turret(62, -1) + bridge(78, 30) + funnel(118) + funnel(134) + `<path d="M150 11h38v18h-38z" fill="${c.wood}"/>` + turret(162, 1);
+  }
+  if (state === 'sunk') p += `<path d="M${W * .34} 7l5 7-4 5 6 6-3 8M${W * .7} 7l-4 8 5 4-4 8 3 6" stroke="#15191D" stroke-width="2" fill="none" stroke-linejoin="round"/>`;
+  const shadow = v ? 'translate(3 1)' : 'translate(1 3)';
+  const parts = `<path d="${outer}" fill="none" stroke="#fff" stroke-opacity="${state === 'sunk' ? .12 : .3}" stroke-width="5"/><path d="${outer}" transform="${shadow}" fill="#052038" fill-opacity=".4"/>
+    <path d="${outer}" fill="${c.hull}" stroke="${c.rim}" stroke-width="1.800"/>${p}`;
+  return v ? `<svg viewBox="0 0 40 ${W}" aria-hidden="true"><g transform="translate(40 0) rotate(90)">${parts}</g></svg>` : `<svg viewBox="0 0 ${W} 40" aria-hidden="true">${parts}</svg>`;
 }
+const CROSS = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><g stroke="#06263F" stroke-opacity=".55" stroke-width="5.500"><circle cx="20" cy="20" r="13"/><path d="M20 1.500v10M20 28.500v10M1.500 20h10M28.500 20h10"/></g><g stroke-width="3"><circle cx="20" cy="20" r="13"/><path d="M20 1.500v10M20 28.500v10M1.500 20h10M28.500 20h10"/></g><circle cx="20" cy="20" r="1.500" stroke-width="3"/></svg>';
 const ICONS = {
   miss: `<svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="56" rx="30" ry="8" fill="none" stroke="#8FD3F5" stroke-width="2.5" opacity=".6"/><ellipse cx="40" cy="56" rx="18" ry="5" fill="none" stroke="#8FD3F5" stroke-width="2.5"/>
     <path d="M40 54 C 34 40, 30 34, 32 22 M40 54 C 40 38, 40 30, 40 14 M40 54 C 46 40, 50 34, 48 22" stroke="#CDEFFF" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="31" cy="18" r="3" fill="#CDEFFF"/><circle cx="40" cy="10" r="3.5" fill="#CDEFFF"/><circle cx="49" cy="18" r="3" fill="#CDEFFF"/></svg>`,
@@ -332,71 +353,69 @@ export function mount(ctx) {
   const turnLeft = () => Math.min(secs(), Math.max(0, Math.ceil(((g?.turn?.start || 0) + secs() * 1000 - Date.now()) / 1000)));
   const showing = () => !!flash && Date.now() < (g?.turn?.start || 0);
 
-  function shapeClass(ship, x, y) {
-    const [sx, sy, len, v] = ship;
-    const k = v ? y - sy : x - sx;
-    if (v) return k === 0 ? 'vs' : k === len - 1 ? 've' : '';
-    return k === 0 ? 'hs' : k === len - 1 ? 'he' : '';
-  }
-
-  // Meer zeichnen. opts: { own, ships, aim:[x,y], aimRed, click:'aim'|'place', mini, sel }
+  // Spielfeld zeichnen. opts: { own, ships, aim: [x, y], aimRed, click: 'aim' | 'place', mini, sel }
   function grid(targetId, opts = {}) {
     const ships = opts.ships || (opts.own ? shipsOf(targetId) : []);
     const shots = targetId ? shotsOn(targetId) : {};
     const sunk = targetId ? sunkOf(targetId) : [];
-    const sunkAt = {};
-    sunk.forEach((s) => cellsOf(s).forEach(([x, y]) => { sunkAt[key(x, y)] = s; }));
+    const sunkAt = new Set(sunk.flatMap((s) => cellsOf(s).map(([x, y]) => key(x, y))));
     const fresh = flash && !flash.skip && flash.target === targetId ? key(flash.x, flash.y) : null;
     const lastK = !opts.mini && g?.last && !g.last.skip && g.last.target === targetId ? key(g.last.x, g.last.y) : null;
-    const off = opts.mini ? 1 : 2;
-    let h = `<div class="bs-grid ${opts.mini ? 'mini' : 'big'}">`;
-    if (!opts.mini) { h += '<span></span>'; for (let x = 0; x < N; x++) h += `<span class="lab top">${COLS[x]}</span>`; }
-    for (let y = 0; y < N; y++) {
-      if (!opts.mini) h += `<span class="lab" style="grid-column:1;grid-row:${y + 2}">${y + 1}</span>`;
-      for (let x = 0; x < N; x++) {
-        const k = key(x, y);
-        let c = 'bs-c';
-        const s = shots[k];
-        if (sunkAt[k]) c += ' sunk';
-        else if (s) c += s.hit ? ' hit' : ' miss';
-        let fx = '';
-        if (k === fresh) {
-          const kind = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
-          c += ' new ' + kind;
-          fx = `<i class="fx-shell"></i><i class="fx-boom"></i><i class="fx-r r1"></i><i class="fx-r r2"></i><i class="fx-r r3"></i>`
-            + (opts.mini ? '' : `<i class="fx-tag ${kind} ${y < 2 ? 'below' : ''} ${x < 2 ? 'l' : x > 7 ? 'r' : ''}">${kind === 'miss' ? 'Daneben' : kind === 'sunk' ? 'Versenkt' : 'Treffer'}</i>`);
-        } else if (k === lastK) c += ' lastshot';
-        if (opts.aim && opts.aim[0] === x && opts.aim[1] === y) c += opts.aimRed ? ' aimred' : ' aim';
-        const can = opts.click === 'place' || (opts.click === 'aim' && !shots[k]);
-        const pos = `style="grid-column:${x + off};grid-row:${y + off}"`;
-        h += can ? `<button class="${c}" ${pos} data-a="${opts.click}" data-x="${x}" data-y="${y}" aria-label="${fieldName(x, y)}">${fx}</button>` : `<span class="${c}" ${pos}>${fx}</span>`;
-      }
+    // beim Aufstellen: Felder neben gesetzten Schiffen abdunkeln, dort passt nichts mehr hin
+    const no = new Set();
+    if (opts.click === 'place' && ships.some((x) => !x)) {
+      for (const sh of ships) if (sh) for (const [x, y] of cellsOf(sh)) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) no.add(key(x + a, y + b));
+      for (const sh of ships) if (sh) for (const [x, y] of cellsOf(sh)) no.delete(key(x, y));
     }
-    // Schiffe (eigene bzw. versenkte) als Grafik darüberlegen
+    let cells = '';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const k = key(x, y), s = shots[k];
+      let c = 'bs-c', fx = '';
+      if (sunkAt.has(k)) c += ' sunk';
+      else if (s) c += s.hit ? ' hit' : ' miss';
+      if (no.has(k)) c += ' no';
+      if (k === fresh) {
+        const kind = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
+        c += ' new';
+        if (!opts.mini) fx = `<i class="fx-shell"></i><i class="fx-boom"></i><i class="fx-r r1"></i><i class="fx-r r2"></i><i class="fx-r r3"></i>
+          <i class="fx-tag ${kind} ${y < 2 ? 'below' : ''} ${x < 2 ? 'l' : x > 7 ? 'r' : ''}">${kind === 'miss' ? 'Daneben' : kind === 'sunk' ? 'Versenkt' : 'Treffer'}</i>`;
+      } else if (k === lastK) c += ' lastshot';
+      const can = opts.click === 'place' || (opts.click === 'aim' && !s);
+      cells += can ? `<button class="${c}" data-a="${opts.click}" data-x="${x}" data-y="${y}" aria-label="${fieldName(x, y)}">${fx}</button>` : `<span class="${c}">${fx}</span>`;
+    }
+    // Schiffe liegen frei über dem Wasser, Positionen in Prozent: sie können das Raster nicht verschieben
     const drawShip = (sh, state) => {
       const [x, y, len, v] = sh;
-      const area = v ? `grid-column:${x + off};grid-row:${y + off} / span ${len}` : `grid-column:${x + off} / span ${len};grid-row:${y + off}`;
-      return `<span class="bs-ship ${state}" style="${area}">${shipSvg(len, v, state)}</span>`;
+      return `<span class="bs-ship ${state} ${opts.click === 'place' ? 'put' : ''}" data-key="${sh.join('-')}-${state}" style="left:${x * 10}%;top:${y * 10}%;width:${(v ? 1 : len) * 10}%;height:${(v ? len : 1) * 10}%">${shipSvg(len, v, state)}</span>`;
     };
     const sunkKeys = new Set(sunk.map((s) => s.join(',')));
-    ships.forEach((sh, i) => { if (sh && !sunkKeys.has(sh.join(','))) h += drawShip(sh, opts.sel === i ? 'sel' : 'ok'); });
-    sunk.forEach((sh) => { h += drawShip(sh, 'sunk'); });
-    return h + '</div>';
+    const own = new Set(ships.filter(Boolean).map((s) => s.join(',')));
+    const fleet = ships.map((sh) => (sh ? drawShip(sh, sunkKeys.has(sh.join(',')) ? 'sunk' : 'ok') : '')).join('') + sunk.filter((s) => !own.has(s.join(','))).map((sh) => drawShip(sh, 'sunk')).join('');
+    const A = opts.aim, red = opts.aimRed ? 'red' : '';
+    return `<div class="bs-field ${opts.mini ? 'mini' : ''}"><div class="bs-water"></div>
+      <div class="bs-aim ${red}">${A ? `<i class="h" style="top:${A[1] * 10}%"></i><i class="v" style="left:${A[0] * 10}%"></i>` : ''}</div>
+      <div class="bs-fleet">${fleet}</div><div class="bs-cells">${cells}</div>
+      <div class="bs-aim ${red}">${A ? `<i class="x" style="left:${A[0] * 10}%;top:${A[1] * 10}%">${CROSS}</i>` : ''}</div></div>`;
+  }
+  // großes Brett mit Rahmen und Beschriftung
+  function bigSea(id, opts = {}) {
+    const lab = (list, i) => list.map((t, k) => `<span class="${opts.aim && opts.aim[i] === k ? 'on' : ''}">${t}</span>`).join('');
+    return `<div class="bs-board" data-key="b-${id || 'leer'}"><div class="bs-lab x">${lab([...COLS], 0)}</div><div class="bs-lab y">${lab(Array.from({ length: N }, (_, k) => k + 1), 1)}</div>${grid(id, opts)}</div>`;
   }
 
   function ring() {
     const left = turnLeft();
     const el = Date.now() - (g.turn?.start || Date.now());   // negativ = Ring startet erst nach der Schuss-Anzeige
-    return `<div class="bs-ring ${left <= 5 ? 'low' : ''}" data-ring><svg viewBox="0 0 74 74"><circle class="tr" cx="37" cy="37" r="32" fill="none" stroke-width="6"/>
+    return `<div class="bs-ring ${left <= 5 ? 'low' : ''}" data-ring data-key="r${g.turn?.n}" data-keep><svg viewBox="0 0 74 74"><circle class="tr" cx="37" cy="37" r="32" fill="none" stroke-width="6"/>
       <circle class="pr" cx="37" cy="37" r="32" fill="none" stroke-width="6" style="animation-duration:${secs() * 1000}ms;animation-delay:-${el}ms"/></svg>
-      <div class="n"><b data-secs>${left}</b><small>SEK</small></div></div>`;
+      <div class="n"><b data-secs>${left}</b></div></div>`;
   }
 
   function topBar() {
     const act = g.turn?.pid;
     return `<div class="bs-top"><div class="bs-turn">${(g.order || []).map((id) => {
       const p = byId(id);
-      return `<div class="t ${id === act ? 'on' : ''} ${isOut(id) ? 'out' : ''}">${avatar(p, 26)}<small>${esc(p.name)}</small></div>`;
+      return `<div class="t ${id === act ? 'on' : ''} ${isOut(id) ? 'out' : ''}">${avatar(p, 34)}<small>${esc(p.name)}</small></div>`;
     }).join('')}</div>${ring()}</div>`;
   }
   // Schiffe übrig als kleine Balken
@@ -405,31 +424,13 @@ export function mount(ctx) {
     return `<span class="bs-pips" title="${leftOf(id)} von ${FLEET.length} Schiffen">${FLEET.map((len) => {
       const k = sunkLens.indexOf(len);
       if (k >= 0) sunkLens.splice(k, 1);
-      return `<i class="${k >= 0 ? 'dead' : ''}" style="width:${len * 4}px"></i>`;
+      return `<i class="${k >= 0 ? 'dead' : ''}" style="width:${len * 6 + 3}px"></i>`;
     }).join('')}</span>`;
   };
 
-  function oppCards(shooter, selected, clickable) {
-    const opps = order().filter((id) => id !== shooter);
-    const live = opps.filter((id) => !isOut(id));
-    const dead = opps.filter((id) => isOut(id));
-    return `<div class="bs-opps">${live.map((id) => {
-      const p = byId(id);
-      const tag = clickable ? 'button' : 'div';
-      return `<${tag} class="bs-opp ${id === selected ? 'on' : ''}" ${clickable ? `data-a="pick" data-id="${esc(id)}"` : ''}>
-        <span class="row" style="gap:7px">${avatar(p, 22)}<span style="font-weight:600;font-size:14px">${esc(p.name)}${id === ctx.me ? ' (du)' : ''}</span><span class="left">${leftOf(id)}/${FLEET.length}</span></span>
-        ${grid(id, { mini: true, own: id === ctx.me && !clickable })}</${tag}>`;
-    }).join('')}</div>
-    ${dead.map((id) => `<div class="bs-opp out" style="flex-direction:row;align-items:center;padding:8px 12px">${avatar(byId(id), 22)}<span style="font-weight:600;font-size:14px">${esc(byId(id).name)}</span><span class="muted small" style="margin-left:auto">versenkt · raus</span></div>`).join('')}`;
-  }
-
-  function myFleetCard() {
-    if (!inGame(ctx.me)) return '';
-    const hitsTaken = Object.values(shotsOn(ctx.me)).filter((s) => s.hit).length;
-    return `<div class="card stack" style="gap:8px;padding:10px">
-      <div class="row between"><span class="label">Deine Flotte</span><span class="muted small">${isOut(ctx.me) ? 'versenkt' : `${leftOf(ctx.me)}/${FLEET.length} Schiffe · ${hitsTaken} Treffer kassiert`}</span></div>
-      <div style="width:62%;align-self:center">${grid(ctx.me, { own: true, mini: true })}</div></div>`;
-  }
+  // Ansage über dem Brett, immer gleich hoch und an derselben Stelle
+  const say = (kind, pic, title, sub, next = '', k = '') => `<div class="bs-say ${kind}" ${k ? `data-key="${k}"` : ''}><span class="pic">${pic}</span><div class="tx"><b>${title}</b><span>${sub}</span>${next ? `<span class="nx">${next}</span>` : ''}</div></div>`;
+  const targetLine = (id, extra = '') => `<div class="bs-target">${avatar(byId(id), 34)}<div class="tx"><b>${id === ctx.me ? 'Deine Flotte' : `Flotte von ${esc(byId(id).name)}`}</b>${pips(id)}</div>${extra}</div>`;
 
   function resultToast() {
     if (!flash) return '';
@@ -449,23 +450,11 @@ export function mount(ctx) {
     const word = kind === 'sunk' ? 'Versenkt!' : kind === 'hit' ? 'Treffer!' : 'Daneben!';
     const onMe = flash.target === ctx.me;
     const sub = kind === 'sunk' ? `${esc(SHIP_NAMES[flash.sunk])} von ${onMe ? 'dir' : esc(t.name)} geht unter${flash.out ? ` – ${onMe ? 'du bist' : esc(t.name) + ' ist'} raus` : ''}`
-      : `${flash.by === ctx.me ? 'Du' : esc(by.name)} → ${onMe ? 'dich' : esc(t.name)} · Feld ${fieldName(flash.x, flash.y)}`;
+      : `${flash.by === ctx.me ? 'Du' : esc(by.name)} auf ${onMe ? 'dich' : esc(t.name)}, Feld ${fieldName(flash.x, flash.y)}`;
     const nx = g.turn?.pid;
     const next = kind === 'miss' ? (nx === ctx.me ? 'Gleich bist du dran' : `Gleich ist ${esc(byId(nx).name)} dran`) : `${flash.by === ctx.me ? 'Du darfst' : esc(by.name) + ' darf'} nochmal`;
-    return `${kind !== 'miss' ? `<div class="bs-flash ${kind}"></div>` : ''}
-      <div class="bs-impact ${kind}">${ICONS[kind]}<div class="stack" style="gap:2px"><b>${word}</b><span>${sub}</span><span class="nx">${next}</span></div></div>
-      <div class="bs-target">${avatar(t, 26)}<span class="stack" style="gap:2px"><b>${onMe ? 'Deine Flotte' : esc(t.name)}</b>${pips(flash.target)}</span></div>
-      ${bigSea(flash.target, { own: onMe })}`;
-  }
-
-  function resultCard() {
-    if (!flash) return '';
-    const by = byId(flash.by), t = byId(flash.target);
-    const cls = flash.sunk ? 'sunk' : flash.hit ? 'hit' : 'miss';
-    const word = flash.sunk ? `Versenkt!` : flash.hit ? 'Treffer!' : flash.skip ? 'Zeit um' : 'Wasser';
-    return `<div class="bs-result"><span class="label">${flash.skip ? esc(by.name) + ' hat nicht geschossen' : `${esc(by.name)} → ${esc(t.name)} · ${fieldName(flash.x, flash.y)}`}</span>
-      <div class="big ${cls}">${word}</div>
-      <span class="muted small">${flash.sunk ? esc(SHIP_NAMES[flash.sunk]) + ' versenkt' + (flash.out ? ` – ${esc(t.name)} ist raus` : '') : flash.hit ? `${esc(by.name)} darf nochmal` : 'Der Nächste ist dran'}</span></div>`;
+    return `${say(kind + ' fresh', ICONS[kind], word, sub, next, 'i' + flash.n)}${targetLine(flash.target)}${bigSea(flash.target, { own: onMe })}
+      ${kind !== 'miss' ? `<div class="bs-flash ${kind}" data-key="f${flash.n}"></div>` : ''}`;
   }
 
   function logCard(limit = 4) {
@@ -692,7 +681,7 @@ export function mount(ctx) {
         const s = vertical ? [x, y - back, len, 1] : [x - back, y, len, 0];
         if (fits(draft, s)) ship = s;
       }
-      if (!ship) { flashMsg('Passt hier nicht – Schiffe dürfen sich nicht berühren.'); return; }
+      if (!ship) { flashMsg('Passt hier nicht: Schiffe dürfen sich nicht berühren.'); return; }
       draft[selShip] = ship;
       selShip = draft.findIndex((s) => !s);
       draw();
@@ -735,25 +724,20 @@ export function mount(ctx) {
         flashTimer = setTimeout(() => { flash = null; draw(); }, ms - age);
       }
     }
-    ctx.root.innerHTML = { setup: viewSetup, place: viewPlace, play: viewPlay, final: viewFinal }[g.phase]();
+    // nur Geändertes anfassen: Animationen laufen weiter, nichts zuckt, Tipps gehen nicht verloren
+    morph(ctx.root, { setup: viewSetup, place: viewPlace, play: viewPlay, final: viewFinal }[g.phase]());
   }
-
-  const heroFleet = randomFleet();
-  function hero() { return `<div class="bs-sea" style="padding:6px;width:56%;align-self:center;border-radius:14px">${grid(null, { ships: heroFleet, mini: true })}</div>`; }
 
   function rules() {
-    return `<div class="card stack" style="gap:8px"><span class="label">So geht’s</span>
-      <span class="small" style="line-height:1.45">Jeder hat eine Flotte: ${fleetText(FLEET)}.
-      Reihum wählt der Spieler am Zug einen Gegner und ein Feld. <b>Solange du triffst, darfst du weiterschießen</b> – auf denselben oder einen anderen Gegner.
-      Alle sehen live mit, auf wen gezielt wird. Wer keine Schiffe mehr hat, ist raus – die letzte Flotte gewinnt.</span></div>`;
+    return `<ul class="card bs-steps">
+      <li>${FIRE_ICON}<span>Wer dran ist, wählt einen Gegner und ein Feld. Alle sehen live zu.</span></li>
+      <li>${ICONS.hit}<span><b>Solange du triffst, darfst du weiterschießen</b>, auch auf andere.</span></li>
+      <li>${ICONS.sunk}<span>Ohne Schiffe bist du raus. Die letzte Flotte gewinnt.</span></li></ul>`;
   }
 
-  function fleetText(f) {
-    return [5, 4, 3, 2, 1].map((len) => [len, f.filter((x) => x === len).length]).filter(([, n]) => n).map(([len, n]) => `${n}× ${SHIP_NAMES[len]} (${len})`).join(', ');
-  }
   function fleetEditor(f) {
     const cells = f.reduce((a, b) => a + b, 0);
-    return `<div class="stack"><div class="row between"><span class="label">Flotte</span><span class="muted small">${f.length} Schiffe · ${cells} Felder</span></div>
+    return `<div class="stack"><div class="row between"><span class="label">Flotte</span><span class="muted small">${f.length} Schiffe, ${cells} Felder</span></div>
       <div class="card stack" style="gap:6px;padding:10px 12px">${[5, 4, 3, 2, 1].map((len) => {
         const n = f.filter((x) => x === len).length;
         const canAdd = n < MAX_PER_SIZE && cells + len <= MAX_CELLS;
@@ -768,10 +752,10 @@ export function mount(ctx) {
     if (!ctx.isHost) {
       return `<div class="grow"></div><div class="stack" style="align-items:center;text-align:center;gap:10px">
         <h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p>
-        <div class="dots"><span></span><span></span><span></span></div></div>${hero()}<div class="grow"></div>${rules()}`;
+        <div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules()}`;
     }
     const n = players.length;
-    return `${hero()}${rules()}
+    return `${rules()}
       <div class="stack"><span class="label">Schiffe aufstellen</span>
         <div class="bs-pills" style="grid-template-columns:1fr 1fr">
           <button data-a="placement" data-v="manual" aria-pressed="${s.placement !== 'auto'}">Selbst platzieren</button>
@@ -792,36 +776,30 @@ export function mount(ctx) {
     if (ctx.isPlayer && !mine?.ready) {
       if (!draft) { draft = mine?.ships ? [...mine.ships] : FLEET.map(() => null); selShip = draft.findIndex((s) => !s); }
       const placed = draft.filter(Boolean).length;
-      html += `<div class="row between"><span class="label">Flotte aufstellen</span><span class="bs-tag">${placed} / ${FLEET.length} gesetzt</span></div>
-        <p class="muted small" style="margin:0">Schiff unten wählen, dann aufs Feld tippen. Tippen auf ein Schiff dreht es. Schiffe dürfen sich nicht berühren.</p>
+      html += `<div class="row between"><h2>Flotte aufstellen</h2><span class="muted small">${placed} von ${FLEET.length} gesetzt</span></div>
+        <p class="muted small ${msg ? 'bs-err' : ''}" style="margin:0;min-height:38px">${msg ? esc(msg) : placed === FLEET.length ? 'Alles steht. Ein Schiff antippen, um es zu drehen.' : 'Schiff wählen und aufs Wasser tippen. Nochmal antippen dreht es. Schiffe dürfen sich nicht berühren.'}</p>
         ${bigSea(null, { ships: draft, click: 'place' })}
-        <div class="card bs-tray">${FLEET.map((len, i) => `<button class="bs-tship ${draft[i] ? 'done' : ''} ${i === selShip ? 'sel' : ''}" data-a="tray" data-i="${i}" aria-pressed="${i === selShip}" aria-label="${SHIP_NAMES[len]} (${len})">${shipSvg(len, 0, i === selShip ? 'sel' : 'ok')}</button>`).join('')}</div>
-        <p class="small" style="margin:0;min-height:18px;color:var(--danger);text-align:center">${esc(msg)}</p>
-        <div class="row" style="gap:8px"><button class="btn secondary" data-a="rotate">↻ ${vertical ? 'Senkrecht' : 'Waagerecht'}</button><button class="btn secondary" data-a="random">Zufällig</button></div>
+        <div class="card bs-tray">${FLEET.map((len, i) => `<button class="bs-tship ${draft[i] ? 'done' : ''} ${i === selShip ? 'sel' : ''}" data-a="tray" data-i="${i}" aria-pressed="${i === selShip}" style="width:${len * 17 + 9}px" aria-label="${SHIP_NAMES[len]} (${len})">${shipSvg(len, 0, i === selShip ? 'sel' : 'ok')}</button>`).join('')}</div>
+        <div class="row" style="gap:8px"><button class="btn secondary" data-a="rotate">${vertical ? '↕ Senkrecht' : '↔ Waagerecht'}</button><button class="btn secondary" data-a="random">Zufällig</button></div>
         <button class="btn" data-a="ready" ${placed === FLEET.length ? '' : 'disabled'}>Bereit</button>`;
     } else if (ctx.isPlayer) {
       draft = null;
-      html += `<div class="row between"><span class="label">Flotte aufstellen</span><span class="bs-tag gold">Bereit ✓</span></div>
-        <p class="muted" style="margin:0">Deine Flotte steht. Warte auf die anderen …</p>
+      html += `<div><h2>Deine Flotte steht</h2><p class="muted small" style="margin:4px 0 0">Gleich geht es los, die anderen stellen noch auf.</p></div>
         ${bigSea(ctx.me, { own: true })}${readyList}
         <button class="btn secondary" data-a="unready">Neu aufstellen</button>`;
     } else {
       html += `<h1>Flotten werden aufgestellt</h1>${readyList}<div class="grow"></div>`;
     }
-    if (ctx.isHost) html += `<button class="btn secondary" data-a="force">Rest automatisch aufstellen und los</button>`;
+    if (ctx.isHost && players.some((p) => !p.bot && p.id !== ctx.me)) html += `<button class="btn secondary" data-a="force">Rest automatisch aufstellen und los</button>`;
     return html;
-  }
-
-  function bigSea(id, opts = {}) {
-    return `<div class="bs-sea">${grid(id, opts)}</div>`;
   }
 
   function lastLine() {
     const e = Object.values(g.log || {}).sort((a, b) => b.n - a.n)[0];
     if (!e) return '';
-    const txt = e.skip ? 'Zeit abgelaufen' : e.sunk ? `Versenkt · ${esc(SHIP_NAMES[e.sunk])}` : e.hit ? 'Treffer' : 'Wasser';
-    return `<div class="bs-last"><span class="label">Letzter Schuss</span>${avatar(byId(e.by), 20)}${e.skip ? '' : `<span style="color:var(--dim)">→</span>${avatar(byId(e.target), 20)}<span class="muted small">${fieldName(e.x, e.y)}</span>`}
-      <span class="res" style="color:${e.sunk ? 'var(--accent-2)' : e.hit ? 'var(--danger)' : 'var(--muted)'}">${txt}</span></div>`;
+    const txt = e.skip ? 'Zeit abgelaufen' : e.sunk ? `${esc(SHIP_NAMES[e.sunk])} versenkt` : e.hit ? 'Treffer' : 'Wasser';
+    return `<div class="bs-last"><span>Letzter Schuss: ${e.by === ctx.me ? 'du' : esc(byId(e.by).name)}${e.skip ? '' : ` auf ${e.target === ctx.me ? 'dich' : esc(byId(e.target).name)}, ${fieldName(e.x, e.y)}`}</span>
+      <span class="res" style="color:${e.sunk ? 'var(--accent-2)' : e.hit ? '#FF8A4A' : 'var(--text)'}">${txt}</span></div>`;
   }
 
   function viewPlay() {
@@ -838,23 +816,19 @@ export function mount(ctx) {
     // ---------- Ich bin dran ----------
     if (myTurn) {
       const again = g.last && g.last.by === ctx.me && g.last.hit && g.last.n === t.n - 1;
+      const title = again ? 'Du darfst nochmal' : 'Du bist dran';
+      const foes = order().filter((id) => id !== ctx.me && !isOut(id));
       if (!target) {
-        html += `<div class="bs-title"><b>Du bist dran</b><span>${again ? 'Treffer! Du darfst nochmal – auf wen?' : 'Tippe auf den Gegner, auf den du schießen willst'}</span></div>`;
-        html += `<div class="bs-opps">${order().filter((id) => id !== ctx.me && !isOut(id)).map((id) => {
+        return html + say('me', CROSS, title, 'Auf wen willst du schießen?') + `<div class="bs-opps ${foes.length === 1 ? 'one' : ''}">${foes.map((id) => {
           const p = byId(id);
-          return `<button class="bs-opp" data-a="pick" data-id="${esc(id)}">
-            <span class="row" style="gap:7px">${avatar(p, 24)}<span class="nm">${esc(p.name)}</span></span>
-            ${grid(id, { mini: true })}<span class="row between" style="width:100%">${pips(id)}<span class="left">${leftOf(id)}/${FLEET.length}</span></span></button>`;
+          return `<button class="bs-opp" data-a="pick" data-id="${esc(id)}"><span class="row" style="gap:8px">${avatar(p, 30)}<span class="nm">${esc(p.name)}</span></span>
+            ${grid(id, { mini: true })}<span class="row between" style="width:100%">${pips(id)}<span class="left">${leftOf(id)} von ${FLEET.length}</span></span></button>`;
         }).join('')}</div>`;
-        return html;
       }
-      const tp = byId(target);
-      html += `<div class="bs-title"><b>${again ? 'Treffer! Nochmal' : 'Du bist dran'}</b><span>${field ? `Ziel: ${field} – jetzt Feuer` : 'Tippe auf ein Feld im Meer'}</span></div>
-        <div class="bs-target">${avatar(tp, 26)}<span class="stack" style="gap:2px"><b>${esc(tp.name)}</b>${pips(target)}</span>
-          <button class="bs-switch" data-a="switch">Gegner wechseln</button></div>
-        ${bigSea(target, { click: 'aim', aim: aim.x != null ? [aim.x, aim.y] : null })}
-        <button class="bs-fire" data-a="fire" ${field && !g.fire ? '' : 'disabled'}>${field ? FIRE_ICON + 'Feuer auf ' + field : 'Feld im Meer antippen'}</button>`;
-      return html;
+      return html + say('me', CROSS, title, field ? `Ziel ist ${field}. Feuer frei!` : 'Tippe auf ein Feld im Wasser')
+        + targetLine(target, foes.length > 1 ? '<button class="tool bs-switch" data-a="switch">Wechseln</button>' : '')
+        + bigSea(target, { click: 'aim', aim: aim.x != null ? [aim.x, aim.y] : null })
+        + `<button class="bs-fire" data-a="fire" ${field && !g.fire ? '' : 'disabled'}>${field ? FIRE_ICON + 'Feuer auf ' + field : 'Erst ein Feld antippen'}</button>`;
     }
 
     // ---------- Jemand anderes ist dran ----------
@@ -862,17 +836,15 @@ export function mount(ctx) {
     const amAlive = inGame(ctx.me) && !isOut(ctx.me);
     const t1 = target ? (onMe ? `${esc(shooter.name)} zielt auf dich!` : `${esc(shooter.name)} zielt auf ${esc(byId(target).name)}`) : `${esc(shooter.name)} ist dran`;
     const t2 = target ? (field ? `Feld ${field}` : 'sucht ein Feld aus …') : 'wählt gerade einen Gegner …';
-    html += `<div class="bs-banner ${onMe ? 'red' : ''}">${avatar(shooter, 36)}<div class="stack" style="gap:2px"><span class="t1">${t1}</span><span class="t2">${t2}</span></div></div>`;
+    html += say(onMe ? 'alarm' : 'watch', avatar(shooter, 50), t1, t2);
     if (target) {
-      const tp = byId(target);
-      html += `<div class="bs-target">${avatar(tp, 26)}<span class="stack" style="gap:2px"><b>${onMe ? 'Deine Flotte' : esc(tp.name)}</b>${pips(target)}</span></div>
-        ${bigSea(target, { own: onMe, aim: aim.x != null ? [aim.x, aim.y] : null, aimRed: onMe })}`;
-      if (amAlive && !onMe) html += `<div class="bs-me">Deine Flotte: <b>${leftOf(ctx.me)}/${FLEET.length}</b> Schiffe ${pips(ctx.me)}</div>`;
+      html += targetLine(target) + bigSea(target, { own: onMe, aim: aim.x != null ? [aim.x, aim.y] : null, aimRed: onMe });
+      if (amAlive && !onMe) html += `<div class="bs-me">Deine Flotte ${pips(ctx.me)}</div>`;
     } else if (amAlive) {
-      html += `<div class="bs-target">${avatar(byId(ctx.me), 26)}<span class="stack" style="gap:2px"><b>Deine Flotte</b>${pips(ctx.me)}</span></div>${bigSea(ctx.me, { own: true })}`;
+      html += targetLine(ctx.me) + bigSea(ctx.me, { own: true });
     } else {
-      if (inGame(ctx.me)) html += `<p class="muted small" style="margin:0;text-align:center">Deine Flotte ist versenkt – du schaust weiter zu.</p>`;
-      html += `<div class="card players">${order().map((id) => `<div class="player ${isOut(id) ? 'off' : ''}">${avatar(byId(id), 26)}<span class="nm">${esc(byId(id).name)}</span>${isOut(id) ? '<span class="muted small">raus</span>' : pips(id)}</div>`).join('')}</div>`;
+      if (inGame(ctx.me)) html += `<p class="muted small" style="margin:0;text-align:center">Deine Flotte ist versenkt, du schaust weiter zu.</p>`;
+      html += `<div class="card players">${order().map((id) => `<div class="player ${isOut(id) ? 'off' : ''}">${avatar(byId(id), 30)}<span class="nm">${esc(byId(id).name)}</span>${isOut(id) ? '<span class="muted small">raus</span>' : pips(id)}</div>`).join('')}</div>`;
     }
     html += lastLine();
     return html;
@@ -897,18 +869,19 @@ export function mount(ctx) {
       return ob - oa;
     });
     const w = g.winner ? byId(g.winner) : null;
-    let html = `<span class="label">Endstand</span>
-      <div class="stack" style="align-items:center;text-align:center;gap:8px">
+    let html = `<div class="stack" style="align-items:center;text-align:center;gap:8px">
         <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5l4.4 3.8L12 5.5l4.1 6.8 4.4-3.8-1.8 9H5.3z" fill="#D6B46A"/><rect x="5.3" y="18.8" width="13.4" height="2.2" rx="1.1" fill="#B08A43"/></svg>
         <h1>${w ? esc(w.name) + ' gewinnt!' : 'Spiel vorbei'}</h1>
-        <p class="muted" style="margin:0">Letzte Flotte auf dem Wasser · ${Math.max(0, (g.turn?.n || 1) - 1)} Schüsse</p></div>
+        <p class="muted" style="margin:0">Letzte Flotte auf dem Wasser nach ${Math.max(0, (g.turn?.n || 1) - 1)} Schüssen</p></div>
       <div class="card players">${ranked.map((id, i) => {
         const p = byId(id), s = st[id] || { shots: 0, hits: 0, sunk: 0 };
         const q = s.shots ? Math.round((s.hits / s.shots) * 100) : 0;
         return `<div class="player"><span style="width:18px;text-align:right;font-weight:600;color:${i === 0 ? 'var(--accent)' : 'var(--dim)'}">${i + 1}.</span>${avatar(p, 28)}
-          <span class="nm">${esc(p.name)}${id === ctx.me ? ' <span class="muted small">(du)</span>' : ''}<br><span class="muted small">${g.out?.[id] ? 'raus' : `${leftOf(id)} Schiffe übrig`} · ${s.sunk} versenkt</span></span>
+          <span class="nm">${esc(p.name)}${id === ctx.me ? ' <span class="muted small">(du)</span>' : ''}<br><span class="muted small">${g.out?.[id] ? 'raus' : `${leftOf(id)} ${leftOf(id) === 1 ? 'Schiff' : 'Schiffe'} übrig`}, ${s.sunk} versenkt</span></span>
           <span class="muted small" style="text-align:right">${s.hits} Treffer<br>${q} %</span></div>`;
-      }).join('')}</div><div class="grow"></div>`;
+      }).join('')}</div>
+      <h2 style="margin-top:6px">So standen die Flotten</h2>
+      <div class="bs-ends">${ranked.map((id) => `<div><span class="row">${avatar(byId(id), 26)}${esc(byId(id).name)}</span>${grid(id, { own: true, mini: true })}</div>`).join('')}</div><div class="grow"></div>`;
     if (ctx.isHost) html += `<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
     else html += `<p class="muted small" style="text-align:center;margin:0">Das Haupthandy entscheidet, wie es weitergeht.</p>`;
     return html;
