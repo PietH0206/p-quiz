@@ -1,5 +1,5 @@
 // ------------------------------------------------------------
-// ASTRO-ÄRGER (2–6 Spieler) – „Mensch ärgere dich nicht“ im Weltall
+// COSMIC CLASH (2–6 Spieler) – „Mensch ärgere dich nicht“ im Weltall
 // Klassisch: Kreuz mit 40 Feldern (bis 4 Spieler) bzw. Stern mit 60 Feldern (5–6), je 4 Figuren, mit einer 6 raus, Schlagen schickt zurück
 // in die Basis, ins Ziel nur mit passender Augenzahl (Ziel-Figuren nicht überspringen).
 // Würfeln: Ist keine Figur auf der Bahn und stehen alle Ziel-Figuren schon ganz hinten,
@@ -87,24 +87,32 @@ const CSS = `
 .ma-space::after { background-size: 210px 170px; opacity: .45; animation-duration: 140s; }
 @keyframes ma-drift { to { transform: translate(-340px, 220px); } }
 .ma-stage { position: relative; z-index: 1; perspective: 1100px; perspective-origin: 50% 30%; }
-.ma-board { position: relative; width: min(94vw, 450px); aspect-ratio: 1; margin: 0 auto; transform: rotateX(18deg); transform-origin: 50% 60%; }
+.ma-board { position: relative; width: min(94vw, 450px); aspect-ratio: 1; margin: -3% auto -2%; transform: rotateX(30deg); transform-origin: 50% 58%; transform-style: preserve-3d; }
 .ma-board svg.ma-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.ma-f { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #2C3560; box-shadow: inset 0 -2px 0 rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); }
-.ma-f.start { background: var(--c); box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+.ma-f { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #56619C, #2A3262 55%, #1C2247); box-shadow: 0 3px 0 #0A0D22, 0 5px 7px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2); }
+.ma-f.start { background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 35%, #000), 0 5px 9px rgba(0,0,0,.5), 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); }
 .ma-f.start::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: rgba(255,255,255,.75); }
-.ma-f.goal { background: color-mix(in srgb, var(--c) 45%, #1B2142); box-shadow: inset 0 0 0 1.5px var(--c); }
-.ma-f.base { background: color-mix(in srgb, var(--c) 22%, #12172E); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent); }
+.ma-f.goal { background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--c) 65%, #fff 10%), color-mix(in srgb, var(--c) 45%, #1B2142) 60%); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 25%, #000), 0 5px 7px rgba(0,0,0,.5), inset 0 0 0 1.5px var(--c); }
+.ma-f.base { background: radial-gradient(circle, #05060F 30%, color-mix(in srgb, var(--c) 30%, #10142A) 70%); box-shadow: inset 0 2px 4px rgba(0,0,0,.8), 0 0 0 1.5px color-mix(in srgb, var(--c) 65%, transparent), 0 0 10px color-mix(in srgb, var(--c) 35%, transparent); }
 .ma-f.pick { cursor: pointer; background: #3D4A85; box-shadow: 0 0 0 2px #fff; animation: ma-pick 1s ease-in-out infinite; }
 @keyframes ma-pick { 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.4); } }
-.ma-q { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #FFF2A8, #FFC83D 60%, #E59A10); box-shadow: 0 0 10px rgba(255,200,60,.55), inset 0 -2px 0 rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
-.ma-q span { font-size: calc(var(--fpx) * .62); font-weight: 900; color: #3A2400; line-height: 1; }
-.ma-q.new { animation: ma-appear .7s cubic-bezier(.2,1.6,.4,1); }
-@keyframes ma-appear { from { transform: translate(-50%, -50%) scale(0); } }
+.ma-q { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; z-index: 2; }
+.ma-q::before { content: ''; position: absolute; inset: 10%; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,60,.55), transparent 70%); }
+.ma-q .coin { position: absolute; left: 50%; bottom: 35%; width: 92%; aspect-ratio: 1; transform-origin: 50% 100%; transform: translateX(-50%) rotateX(-30deg); transform-style: preserve-3d; }
+.ma-q .coin i { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal;
+  background: radial-gradient(circle at 38% 32%, #FFF6BF, #FFCB3D 55%, #D98A06); box-shadow: inset 0 0 0 2px #B87308, 0 0 10px rgba(255,190,40,.7);
+  font-size: calc(var(--fpx) * .6); font-weight: 900; color: #5A3600; animation: ma-coin 2.6s linear infinite; }
+@keyframes ma-coin { to { transform: rotateY(360deg); } }
+.ma-q.new .coin { animation: ma-appear .8s cubic-bezier(.2,1.6,.4,1); }
+@keyframes ma-appear { from { bottom: 160%; opacity: 0; } }
+.ma-planet3d { position: absolute; left: 50%; top: 50%; width: calc(var(--fs) * 1.8); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; z-index: 1; }
+.ma-planet3d svg { position: absolute; left: 0; bottom: 20%; width: 100%; height: 100%; transform-origin: 50% 100%; transform: rotateX(-30deg); overflow: visible; filter: drop-shadow(0 0 10px rgba(255,170,80,.5)); }
+.ma-planet3d::before { content: ''; position: absolute; inset: 15%; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(4px); }
 .ma-trap { position: absolute; width: var(--fs); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, #000 0 42%, #5A0E1E 60%, #FF3D6A 64%, transparent 68%); box-shadow: 0 0 8px rgba(255,61,106,.6); }
 /* Figuren: flache 3D-Spielsteine */
-.ma-p { position: absolute; width: calc(var(--fs) * .86); aspect-ratio: 1; transform: translate(-50%, -62%); z-index: 3; transition: left .45s cubic-bezier(.4,1.3,.5,1), top .45s cubic-bezier(.4,1.3,.5,1); }
+.ma-p { position: absolute; width: calc(var(--fs) * .9); aspect-ratio: 1; transform: translate(-50%, -70%); z-index: 3; transition: left .45s cubic-bezier(.4,1.3,.5,1), top .45s cubic-bezier(.4,1.3,.5,1); }
 .ma-p .pawn { position: absolute; inset: 0; pointer-events: none; }
 .ma-p .pawn svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .ma-p.home { width: calc(var(--fs) * .76); }
@@ -155,16 +163,29 @@ const CSS = `
 .ma-pills button { min-height: 42px; border-radius: 9px; background: transparent; border: 0; font: inherit; font-weight: 600; font-size: 14px; color: var(--muted); }
 .ma-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .ma-hero { display: block; width: 100%; border-radius: 20px; }
-@media (prefers-reduced-motion: reduce) { .ma-space::before, .ma-space::after, .ma-q span, .ma-p.can .pawn, .ma-trap { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ma-space::before, .ma-space::after, .ma-q span, .ma-p.can .pawn, .ma-planet3d { position: absolute; left: 50%; top: 50%; width: calc(var(--fs) * 1.8); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; z-index: 1; }
+.ma-planet3d svg { position: absolute; left: 0; bottom: 20%; width: 100%; height: 100%; transform-origin: 50% 100%; transform: rotateX(-30deg); overflow: visible; filter: drop-shadow(0 0 10px rgba(255,170,80,.5)); }
+.ma-planet3d::before { content: ''; position: absolute; inset: 15%; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(4px); }
+.ma-trap { animation: none !important; } }
 `;
 
-const pawnSvg = (c) => `<svg viewBox="0 0 40 44" aria-hidden="true">
-  <ellipse cx="20" cy="31" rx="18" ry="11" fill="rgba(0,0,0,.45)"/>
-  <path d="M2 22 v7 a18 11 0 0 0 36 0 v-7 Z" fill="${c}"/><path d="M2 22 v7 a18 11 0 0 0 36 0 v-7 Z" fill="rgba(0,0,0,.35)"/>
-  <ellipse cx="20" cy="22" rx="18" ry="11" fill="${c}"/>
-  <ellipse cx="20" cy="22" rx="18" ry="11" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>
-  <ellipse cx="20" cy="21" rx="9" ry="5.4" fill="rgba(255,255,255,.28)"/>
-  <ellipse cx="15" cy="18" rx="5" ry="2.2" fill="rgba(255,255,255,.55)"/></svg>`;
+const pawnSvg = (c) => `<svg viewBox="0 0 40 48" aria-hidden="true">
+  <ellipse cx="20" cy="37" rx="19" ry="10" fill="rgba(0,0,0,.5)"/>
+  <path d="M2 20 v13 a18 11 0 0 0 36 0 v-13 Z" fill="${c}"/><path d="M2 20 v13 a18 11 0 0 0 36 0 v-13 Z" fill="url(#ma-side)"/>
+  <ellipse cx="20" cy="20" rx="18" ry="11" fill="${c}"/>
+  <ellipse cx="20" cy="20" rx="18" ry="11" fill="url(#ma-top)"/>
+  <ellipse cx="20" cy="20" rx="18" ry="11" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.2"/>
+  <ellipse cx="20" cy="20" rx="10" ry="6" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>
+  <ellipse cx="14" cy="16" rx="5.5" ry="2.4" fill="rgba(255,255,255,.6)"/></svg>`;
+// gemeinsame Verläufe für alle Spielsteine (einmal im Brett)
+const PAWN_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="ma-side" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".15"/><stop offset=".35" stop-color="#fff" stop-opacity=".18"/><stop offset=".7" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+  <radialGradient id="ma-top" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient></defs></svg>`;
+const PLANET = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="ma-pl" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFE3A8"/><stop offset=".45" stop-color="#F08A3C"/><stop offset="1" stop-color="#5A1E3A"/></radialGradient></defs>
+  <path d="M8 60 A42 13 -12 0 1 92 42" fill="none" stroke="#C9B8FF" stroke-opacity=".55" stroke-width="5"/>
+  <circle cx="50" cy="52" r="27" fill="url(#ma-pl)"/>
+  <path d="M28 46 q22 -6 44 -2 M25 56 q25 -4 50 1" stroke="#fff" stroke-opacity=".18" stroke-width="3" fill="none"/>
+  <path d="M8 60 A42 13 -12 0 0 92 42" fill="none" stroke="#E4DAFF" stroke-opacity=".85" stroke-width="5"/></svg>`;
 
 const diceFaces = () => [1, 2, 3, 4, 5, 6].map((n) => `<div class="ma-face f${n}">${Array.from({ length: 9 }, (_, i) => (PIPS[n].includes(i + 1) ? '<i></i>' : '<span></span>')).join('')}</div>`).join('');
 const FACE_ROT = { 1: 'rotateX(0) rotateY(0)', 6: 'rotateY(180deg)', 2: 'rotateY(-90deg)', 5: 'rotateY(90deg)', 3: 'rotateX(-90deg)', 4: 'rotateX(90deg)' };
@@ -410,14 +431,19 @@ export function mount(ctx) {
     const seats = g.seats || [];
     const pickTrap = myTurn() && t.step === 'trap' ? new Set(freeFields()) : null;
     let h = `<div class="ma-board" style="--fs:${B.fs}%;--fpx:calc(min(94vw, 450px) * ${B.fs / 100})">`;
-    // Bahn als ruhige „Straße“ unter den Feldern, Ziellinien als farbige Streifen
+    // Bahn als schwebende Plattform mit sichtbarer Kante (3D), Ziellinien als Streifen
     const poly = B.track.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-    h += `<svg class="ma-lines" viewBox="0 0 100 100">
-      <polygon points="${poly}" fill="rgba(20,24,52,.55)" stroke="#161B38" stroke-width="${(B.fs * 1.55).toFixed(2)}" stroke-linejoin="round"/>
-      <polygon points="${poly}" fill="none" stroke="rgba(120,140,220,.25)" stroke-width="${(B.fs * 1.55 + .6).toFixed(2)}" stroke-linejoin="round" stroke-opacity=".0"/>
-      ${seats.map((_, k) => { const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...B.goal[k]].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".22" stroke-width="${(B.fs * 1.3).toFixed(2)}" stroke-linecap="round"/>`; }).join('')}
+    const band = (B.fs * 1.6).toFixed(2);
+    h += PAWN_DEFS + `<svg class="ma-lines" viewBox="0 0 100 100"><defs>
+        <linearGradient id="ma-road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2F63"/><stop offset="1" stop-color="#151938"/></linearGradient></defs>
+      <polygon points="${poly}" transform="translate(0 3.2)" fill="rgba(0,0,0,.45)" stroke="rgba(0,0,0,.45)" stroke-width="${band}" stroke-linejoin="round" style="filter:blur(1.2px)"/>
+      <polygon points="${poly}" transform="translate(0 1.6)" fill="#0B0D22" stroke="#0B0D22" stroke-width="${band}" stroke-linejoin="round"/>
+      <polygon points="${poly}" fill="rgba(25,30,70,.7)" stroke="url(#ma-road)" stroke-width="${band}" stroke-linejoin="round"/>
+      <polygon points="${poly}" fill="none" stroke="rgba(160,170,255,.22)" stroke-width=".35" stroke-linejoin="round" transform="translate(0 -.05)"/>
+      ${seats.map((_, k) => { const e = B.track[(B.start[k] - 1 + B.L) % B.L]; return `<polyline points="${[e, ...B.goal[k]].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}" fill="none" stroke="${SEAT_COLORS[k]}" stroke-opacity=".28" stroke-width="${(B.fs * 1.3).toFixed(2)}" stroke-linecap="round"/>`; }).join('')}
       ${seats.map((_, k) => { const ps = B.pad[k]; const cx = ps.reduce((a, p) => a + p[0], 0) / 4, cy = ps.reduce((a, p) => a + p[1], 0) / 4; const r = Math.max(...ps.map((p) => Math.hypot(p[0] - cx, p[1] - cy))) + B.fs * .68;
-        return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${SEAT_COLORS[k]}" fill-opacity=".1" stroke="${SEAT_COLORS[k]}" stroke-opacity=".45" stroke-width=".4"/>`; }).join('')}</svg>`;
+        return `<circle cx="${cx.toFixed(2)}" cy="${(cy + 1.4).toFixed(2)}" r="${r.toFixed(2)}" fill="#07081A"/><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${SEAT_COLORS[k]}" fill-opacity=".14" stroke="${SEAT_COLORS[k]}" stroke-opacity=".55" stroke-width=".45"/>`; }).join('')}</svg>
+      <span class="ma-planet3d">${PLANET}</span>`;
     B.track.forEach((c, k) => {
       const si = B.start.indexOf(k);
       const isStart = si >= 0 && si < seats.length;
@@ -430,7 +456,7 @@ export function mount(ctx) {
     });
     // Fallen und Fragezeichen
     Object.keys(g.traps || {}).forEach((k) => { if (B.track[k]) h += `<span class="ma-trap" style="${pct(B.track[k])}"></span>`; });
-    (g.qs || []).forEach((k) => { if (!B.track[k]) return; const isNew = !seenQ.has(k); seenNow.add(k); h += `<span class="ma-q ${isNew ? 'new' : ''}" style="${pct(B.track[k])}"><span>?</span></span>`; });
+    (g.qs || []).forEach((k) => { if (!B.track[k]) return; const isNew = !seenQ.has(k); seenNow.add(k); h += `<span class="ma-q ${isNew ? 'new' : ''}" style="${pct(B.track[k])}"><span class="coin"><i>?</i></span></span>`; });
     // Figuren
     const movable = myTurn() && t.step === 'move' ? new Set(t.moves) : new Set();
     const swappable = myTurn() && t.step === 'swap' ? swapChoices() : [];
@@ -495,7 +521,7 @@ export function mount(ctx) {
     const preview = `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${demoBoard()}</div></div>`;
     if (!ctx.isHost) return `${preview}<div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div>${rules}`;
     const n = players.length;
-    return `<h1>Astro-Ärger</h1>${preview}${rules}
+    return `<h1>Cosmic Clash</h1>${preview}${rules}
       <div class="stack"><span class="label">Fragezeichen</span><div class="ma-pills" style="grid-template-columns:repeat(3,1fr)">
         ${[['wenig', 'Wenige'], ['normal', 'Normal'], ['viel', 'Viele']].map(([v, l]) => `<button data-a="density" data-v="${v}" aria-pressed="${s.density === v}">${l}</button>`).join('')}</div></div>
       <div class="stack"><span class="label">Zeit pro Zug</span><div class="ma-pills" style="grid-template-columns:repeat(4,1fr)">

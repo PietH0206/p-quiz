@@ -4,6 +4,7 @@
 // Reihum sagt jeder ein passendes Wort, dann wird abgestimmt.
 //
 // Ablauf (Phasen in gameData.phase):
+//   setup  → Haupthandy wählt, ob 18+ Begriffe mitspielen
 //   reveal → jeder sieht seine Rolle auf dem eigenen Handy
 //   vote   → alle stimmen ab, wer der Imposter ist
 //   result → Auflösung + Punkte
@@ -99,7 +100,24 @@ const WORDS = [
     'Schluckauf', 'Muskelkater', 'Sonnenbrand', 'Zahnspange', 'Gips', 'Pflaster', 'Niesen', 'Sommersprossen', 'Gänsehaut', 'Kater', 'Tattoo', 'Massage'
   ]]
 ];
+// 18+ Begriffe – nur wenn das Haupthandy sie in den Voreinstellungen einschaltet
+const WORDS_18 = [
+  ['Party 18+', [
+    'Tequila', 'Wodka-Shot', 'Bierpong', 'Flunkyball', 'Trinkspiel', 'Kater', 'Filmriss', 'Afterparty', 'Türsteher', 'Stripclub', 'Junggesellenabschied',
+    'Flaschendrehen', 'Wahrheit oder Pflicht', 'Strip-Poker', 'Walk of Shame', 'Kotzen', 'Schnapsleiche', 'Absacker', 'Pfeffi', 'Jägermeister', 'Ballermann', 'Saufen']],
+  ['Liebe & Dating 18+', [
+    'One-Night-Stand', 'Tinder', 'Knutschfleck', 'Dessous', 'Handschellen', 'Kondom', 'Swingerclub', 'Sexshop', 'Quickie', 'Affäre', 'Seitensprung',
+    'Ex-Freundin', 'Friends with Benefits', 'Dirty Talk', 'Sexting', 'Augenbinde', 'Massageöl', 'Rotlichtviertel', 'Liebesschaukel', 'Nacktbaden',
+    'Flirt', 'Booty Call', 'Kuschelsex', 'Erotikfilm', 'Striptease', 'Bettgeflüster']],
+  ['Peinlich 18+', [
+    'Furz', 'Hämorrhoiden', 'Achselschweiß', 'Bierbauch', 'Bauarbeiterdekolleté', 'Mundgeruch', 'Fußpilz', 'Hangover-Selfie', 'Ausrutscher', 'Peinliche Nachricht',
+    'Unterhose', 'Nacktfoto', 'Klo-Gespräch', 'Rasur', 'Beichte']]
+];
 const LIST = WORDS.flatMap(([cat, words]) => words.map((word) => ({ cat, word })));
+const LIST_18 = WORDS_18.flatMap(([cat, words]) => words.map((word) => ({ cat, word, adult: true })));
+const ALL = [...LIST, ...LIST_18];
+// welche Begriffe dürfen gezogen werden? 'ohne' | 'mit' | 'nur'
+const poolFor = (mode) => ALL.map((w, i) => [w, i]).filter(([w]) => (mode === 'nur' ? w.adult : mode === 'mit' ? true : !w.adult)).map(([, i]) => i);
 
 const CSS = `
 .imp-pill { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px; }
@@ -112,6 +130,10 @@ const CSS = `
 .imp-vote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .imp-vote button { min-height: 60px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 16px; font-weight: 600; text-align: left; overflow: hidden; }
 .imp-vote button[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-hi); }
+.imp-pills { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.imp-pills button { min-height: 44px; border-radius: 9px; background: transparent; border: 0; font: inherit; font-weight: 600; font-size: 14px; color: var(--muted); }
+.imp-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.imp-pills button.adult[aria-pressed="true"] { background: #3A141A; color: #FF8A93; box-shadow: inset 0 0 0 1px #D6404A; }
 .imp-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 `;
 
@@ -138,7 +160,12 @@ export function mount(ctx) {
   // ---------- Haupthandy: Spiel steuern ----------
   function hostLogic() {
     if (busy) return;
-    if (!g?.phase) return newRound();
+    if (!g?.phase) {
+      let saved = null; try { saved = JSON.parse(localStorage.getItem('ps-imposter')); } catch { /* egal */ }
+      busy = true;
+      ctx.db.update(ctx.path, { phase: 'setup', settings: { adult: 'ohne', ...(saved || {}) } }).finally(() => { busy = false; });
+      return;
+    }
     if (g.phase === 'vote') {
       const votes = g.votes || {};
       const active = players.filter((p) => p.online !== false);
@@ -149,15 +176,16 @@ export function mount(ctx) {
   async function newRound() {
     if (players.length < 3) return;
     busy = true;
+    const pool = poolFor(g?.settings?.adult || 'ohne');
     let used = g?.used || [];
-    if (used.length >= LIST.length) used = [];
-    const free = LIST.map((_, i) => i).filter((i) => !used.includes(i));
+    let free = pool.filter((i) => !used.includes(i));
+    if (!free.length) { used = []; free = pool; }
     const idx = pick(free);
     await ctx.db.update(ctx.path, {
       phase: 'reveal',
       round: (g?.round || 0) + 1,
-      word: LIST[idx].word,
-      category: LIST[idx].cat,
+      word: ALL[idx].word,
+      category: ALL[idx].cat,
       imposter: pick(players).id,
       starter: pick(players).id,
       votes: null,
@@ -197,6 +225,13 @@ export function mount(ctx) {
     if (a === 'start-vote') ctx.db.update(ctx.path, { phase: 'vote' });
     if (a === 'resolve') resolve();
     if (a === 'next') newRound();
+    if (a === 'adult' && ctx.isHost) {
+      const settings = { ...(g.settings || {}), adult: el.dataset.v };
+      try { localStorage.setItem('ps-imposter', JSON.stringify(settings)); } catch { /* egal */ }
+      ctx.db.update(ctx.path, { settings });
+    }
+    if (a === 'start') newRound();
+    if (a === 'settings' && ctx.isHost) ctx.db.update(ctx.path, { phase: 'setup' });
     if (a === 'end') ctx.endGame();
   }
 
@@ -213,8 +248,24 @@ export function mount(ctx) {
         ${ctx.isHost ? '<button class="btn secondary" data-a="end">Zurück zum Menü</button>' : ''}`;
       return;
     }
-    const view = { reveal: viewReveal, vote: viewVote, result: viewResult }[g.phase];
+    const view = { setup: viewSetup, reveal: viewReveal, vote: viewVote, result: viewResult }[g.phase];
     ctx.root.innerHTML = view();
+  }
+
+  // Phase 0: Voreinstellungen
+  function viewSetup() {
+    const mode = g.settings?.adult || 'ohne';
+    const n = poolFor(mode).length;
+    const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Alle bekommen geheim dasselbe Wort – nur der Imposter nicht.
+      Reihum sagt jeder ein passendes Wort, dann wird abgestimmt, wer der Imposter ist.</span></div>`;
+    if (!ctx.isHost) return `<div class="grow"></div><div class="imp-center"><h1 class="imp-q">Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
+    return `<h1>Imposter</h1>${rules}
+      <div class="stack"><span class="label">Begriffe</span>
+        <div class="imp-pills">${[['ohne', 'Ohne 18+'], ['mit', 'Mit 18+'], ['nur', 'Nur 18+']].map(([v, l]) => `<button data-a="adult" data-v="${v}" aria-pressed="${mode === v}" class="${v !== 'ohne' ? 'adult' : ''}">${l}</button>`).join('')}</div>
+        <span class="muted small">${n} Begriffe im Topf${mode !== 'ohne' ? ' · inklusive Partys, Dating und Peinliches für Erwachsene' : ''}</span></div>
+      <div class="grow"></div>
+      <button class="btn" data-a="start" ${players.length < 3 ? 'disabled' : ''}>${players.length < 3 ? 'Mindestens 3 Spieler' : 'Spiel starten'}</button>
+      <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
   }
 
   // Phase 1: Rollen
@@ -338,6 +389,7 @@ export function mount(ctx) {
 
     if (ctx.isHost) {
       html += `<button class="btn" data-a="next" ${players.length < 3 ? 'disabled' : ''}>Nächste Runde</button>
+        <button class="btn secondary" data-a="settings">Einstellungen</button>
         <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
     } else {
       html += `<p class="muted small" style="text-align:center;margin:0">Das Haupthandy startet die nächste Runde.</p>`;
