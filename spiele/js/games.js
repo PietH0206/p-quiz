@@ -22,6 +22,7 @@ export const GAMES = [
   { id: 'astro', group: 'tisch', name: 'Cosmic Clash', meta: 'Mensch ärgere dich nicht im Weltall', min: 2, max: 6, bots: true, hue: 285, sat: 1.35, accent: [290, .14, .76], module: '../games/astro.js' },
   { id: 'blackjack', group: 'tisch', name: 'Blackjack', meta: 'Casino-Tisch mit Chips und Bank', min: 1, max: 8, bots: true, hue: 160, sat: .95, accent: [88, .13, .83], module: '../games/blackjack.js' },
   { id: 'klau', group: 'tisch', name: 'Kartenklau', meta: 'Hoch legen oder opfern? Einer klaut alles', min: 2, max: 8, bots: true, hue: 212, sat: .95, accent: [42, .165, .77], module: '../games/klau.js' },
+  { id: 'letzte', group: 'tisch', name: 'Letzte Karte', meta: 'Rot, Grün, Blau, Gelb und fiese +4', min: 2, max: 10, bots: true, hue: 275, sat: .95, accent: [88, .165, .85], module: '../games/letzte.js' },
   { id: 'walzen', group: 'tisch', name: 'Walzenduell', meta: 'Walzen ziehen, Bilder sichern', min: 1, max: 12, bots: true, hue: 62, sat: .85, accent: [82, .155, .84], module: '../games/slots.js' },
   { id: 'luegen', group: 'bluff', name: 'Lügenlabor', meta: 'Antworten erfinden, Lügen entlarven', min: 3, max: 12, hue: 315, sat: 1.15, accent: [138, .19, .85], module: '../games/luegen.js' },
   { id: 'zeichnen', group: 'kreativ', name: 'Zeichenchaos', meta: 'Einer zeichnet, alle raten', min: 3, max: 12, hue: 138, sat: .95, accent: [85, .155, .86], module: '../games/zeichnen.js' },

@@ -8,6 +8,7 @@
 // Ablauf: setup → pick → reveal → (Stechen: pick → reveal …) → pick … → final
 // ------------------------------------------------------------
 import { css, avatar, slider, hostTimer, morph, barHtml, CROWN } from './kit.js';
+import { SEATS, mir, proj, high, pileHtml, TABLE, fit as fitTable } from './tisch.js';
 import { between, humansDone } from '../js/bots.js';
 import { rank, deal, openRound, openDuel, resolve, collect, stakeOf, botPick, RAISE_EVERY } from './klau-regeln.js';
 
@@ -50,27 +51,6 @@ const CSS = `
 .kk { display: flex; flex-direction: column; gap: 11px; flex: 1; padding-bottom: calc(env(safe-area-inset-bottom) + 4px); }
 .kk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-family: var(--display); font-weight: 600; font-size: 16px; color: var(--muted); }
 .kk-head b { color: var(--accent-2); font-weight: 700; }
-/* Tisch in 3D: gekippte Platte, darauf Karten und Stapel; Namen liegen flach darüber (Punkte aus proj()) */
-.kk-table { position: relative; flex: 1; min-height: 268px; max-height: 470px; }
-.kk-scene { position: absolute; left: 50%; top: 50%; width: 358px; height: 350px; margin: -175px 0 0 -179px; transform: scale(var(--kk-s, 1)); }
-.kk-view { position: absolute; inset: 0; perspective: 900px; perspective-origin: 50% 172px; }
-.kk-plane { position: absolute; left: 50%; top: 172px; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(46deg); }
-.kk-plane * { transform-style: preserve-3d; }
-.kk-disc { position: absolute; left: -174px; top: -212px; width: 348px; height: 424px; border-radius: 48%; }
-.kk-disc.sh { background: radial-gradient(closest-side, rgba(0,0,0,.75) 70%, transparent); transform: translateZ(-62px) scale(1.12); }
-.kk-disc.w { background: #4A2912; } .kk-disc.w.t { background: linear-gradient(100deg, #A3683C, #C98A55 30%, #8F5830 62%, #B97A48); box-shadow: inset 0 0 0 1.5px rgba(255,225,180,.45); }
-.kk-disc.f { left: -161px; top: -198px; width: 322px; height: 396px; background: radial-gradient(90% 75% at 50% 32%, #2592AC, #15667F 52%, #0B4256); box-shadow: inset 0 10px 22px rgba(0,0,0,.55), inset 0 0 0 2px rgba(0,0,0,.35); }
-.kk-disc.f::after { content: ''; position: absolute; inset: 15px; border-radius: 48%; border: 2px solid rgba(255,220,150,.28); }
-.kk-at { position: absolute; left: 0; top: 0; width: var(--w); height: calc(var(--w) * 1.4); margin: calc(var(--w) * -.7) 0 0 calc(var(--w) * -.5); }
-.kk-spot { border-radius: 11% / 8%; border: 2px dashed rgba(255,255,255,.42); transform: translate3d(var(--x), var(--y), 1px); }
-.kk-pile { transform: translate3d(var(--x), var(--y), 1px) rotateZ(var(--r, 0deg)); }
-.kk-pile > i { position: absolute; display: block; transition: height .4s, transform .4s; }
-.kk-pile .g { inset: -2px -5px -5px -2px; border-radius: 8px; background: rgba(0,0,0,.4); }
-.kk-pile .s { background: repeating-linear-gradient(0deg, #FFF8EC 0 1.200px, #C9B89E 1.200px 2.200px); }
-.kk-pile .s.v { left: 2%; right: 2%; bottom: 0; height: var(--h); transform-origin: 50% 100%; transform: rotateX(-90deg); }
-.kk-pile .s.l { top: 2%; bottom: 2%; left: 0; width: var(--h); transform-origin: 0 50%; transform: rotateY(-90deg); background: repeating-linear-gradient(90deg, #E9DCC6 0 1.200px, #A8977E 1.200px 2.200px); }
-.kk-pile .s.r { top: 2%; bottom: 2%; right: 0; width: var(--h); transform-origin: 100% 50%; transform: rotateY(90deg); background: repeating-linear-gradient(270deg, #E9DCC6 0 1.200px, #A8977E 1.200px 2.200px); }
-.kk-pile .t { inset: 0; transform: translateZ(var(--h)); } .kk-pile svg, .kk-in svg { width: 100%; height: 100%; display: block; }
 /* gelegte Karten */
 .kk-card { transform: translate3d(var(--x), var(--y), 2px); animation: kk-lay .5s cubic-bezier(.3,.8,.4,1); transition: transform ${FLY}ms cubic-bezier(.45,.05,.55,1) var(--fd, 0ms); }
 @keyframes kk-lay { from { transform: translate3d(var(--sx), var(--sy), 90px) rotateZ(-24deg) rotateX(-30deg); } 60% { transform: translate3d(var(--x), var(--y), 34px) rotateZ(4deg); } }
@@ -83,18 +63,6 @@ const CSS = `
 .kk-card.low .f svg { filter: brightness(.55) saturate(.7); }
 .kk-card.fly { transform: translate3d(var(--tx), var(--ty), var(--tz)) scale(var(--ts)); } .kk-card.fly .kk-in { animation: kk-back ${FLY}ms var(--fd, 0ms) ease-in-out both; } .kk-card.fly .f { box-shadow: none; } .kk-card.fly .kk-sh { visibility: hidden; }
 @keyframes kk-back { from { transform: translateZ(9px) rotateX(-34deg) rotateY(180deg); } 50% { transform: translateZ(46px) rotateX(-20deg) rotateY(270deg); } to { transform: rotateY(360deg); } }
-/* Mitspieler */
-.kk-seat { position: absolute; left: var(--px); top: var(--py); width: 70px; height: 58px; margin: -31px 0 0 -35px; pointer-events: none; }
-.kk-seat .avatar { position: absolute; left: 4px; top: 5px; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
-.kk-seat .nm { position: absolute; left: -2px; right: -2px; bottom: 0; text-align: center; font-size: 12px; font-weight: 600; line-height: 16px; border-radius: 8px; padding: 0 4px 1px; background: rgba(3,20,29,.78); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-seat .cnt { position: absolute; right: 5px; top: 17px; min-width: 25px; padding: 0 4px; border-radius: 9px; background: #fff; color: #22182E; font-family: var(--display); font-weight: 800; font-size: 16px; line-height: 21px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.4); font-variant-numeric: tabular-nums; animation: kk-pop .35s cubic-bezier(.3,1.6,.5,1); }
-.kk-seat .held { position: absolute; left: 9px; top: -9px; width: 22px; height: 20px; } .kk-seat .held i { position: absolute; left: 4px; width: 13px; height: 19px; border-radius: 2.500px; background: #E8623A; border: 1.500px solid #FFF3DC; transform: rotate(-15deg); transform-origin: 50% 120%; } .kk-seat .held i + i { transform: rotate(15deg); }
-.kk-seat.out { opacity: .5; filter: grayscale(1); } .kk-seat.out .cnt { font-size: 12px; } .kk-seat.sit { opacity: .55; }
-.kk-seat.win .nm { background: #FFC247; color: #3A2000; }
-.kk-seat .ok { position: absolute; left: 25px; top: 0; width: 18px; height: 18px; border-radius: 50%; background: #46C98B; color: #06321F; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 rgba(0,0,0,.35); animation: kk-pop .25s cubic-bezier(.3,1.6,.5,1); } .kk-seat .ok svg { width: 11px; height: 11px; }
-@keyframes kk-pop { from { transform: scale(0); } }
-.kk-pot { position: absolute; left: var(--px); top: var(--py); transform: translate(-50%, -50%); padding: 2px 11px 3px; border-radius: 12px; background: rgba(3,20,29,.82); font-family: var(--display); font-weight: 700; font-size: 14px; color: #fff; white-space: nowrap; }
-.kk-pot.hot { background: #FFC247; color: #3A2000; box-shadow: 0 3px 0 #B9801C; }
 /* Ansage */
 .kk-say { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; }
 .kk-say b { font-family: var(--display); font-size: 23px; font-weight: 800; line-height: 1.1; } .kk-say span { font-size: 14px; color: var(--muted); text-wrap: balance; }
@@ -124,17 +92,9 @@ const CSS = `
 @media (max-height: 600px) { .kk-table { min-height: 232px; } }
 @media (prefers-reduced-motion: reduce) { .kk-card, .kk-mine .kk-in { animation: none; } .kk-card.flip .kk-in { animation-duration: .01s; } }
 `;
-// Platz am Tisch in Tischkoordinaten (Mitte 0/0, vorne = +y). Erster Platz ist immer vorne, dann im Uhrzeigersinn ab links
-const mir = (l, mid = []) => [...l, ...mid, ...[...l].reverse().map(([x, y]) => [-x, y])];
-const SEATS = { 2: [[0, -214]], 3: mir([[-112, -186]]), 4: mir([[-138, -108]], [[0, -217]]), 5: mir([[-139, 4], [-84, -206]]), 6: mir([[-139, 34], [-130, -150]], [[0, -216]]),
-  7: mir([[-139, 74], [-142, -50], [-84, -212]]), 8: mir([[-138, 96], [-143, -22], [-120, -176]], [[0, -218]]) };
 const SPOTS = { 2: [[0, -66]], 3: mir([[-86, -34]]), 4: mir([[-84, 36]], [[0, -70]]), 5: mir([[-76, 52], [-45, -72]]), 6: mir([[-76, 66], [-76, -36]], [[0, -86]]),
   7: mir([[-72, 88], [-76, -4], [-40, -90]]), 8: mir([[-66, 98], [-80, 14], [-60, -66]], [[0, -98]]) };
 const WIDTH = { 2: 70, 3: 68, 4: 62, 5: 56, 6: 52, 7: 48, 8: 46 }, FRONT = { 2: 106, 3: 106, 4: 112, 5: 108, 6: 112, 7: 112, 8: 116 };
-const TILT = 46 * Math.PI / 180;
-const proj = (x, y, z = 0) => { const k = 900 / (900 - (y * Math.sin(TILT) + z * Math.cos(TILT))); return [179 + x * k, 172 + (y * Math.cos(TILT) - z * Math.sin(TILT)) * k]; };
-const high = (n) => (n > 0 ? Math.min(46, 2 + n * 1.5) : 0);
-const pileHtml = (n, w, x, y, r = 0) => `<div class="kk-at kk-pile" style="--w:${w}px;--x:${x}px;--y:${y}px;--r:${r}deg;--h:${high(n)}px"><i class="g"></i><i class="s l"></i><i class="s r"></i><i class="s v"></i><i class="t">${BACK}</i></div>`;
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.500 10 18.500 20 6.500"/></svg>';
 
 export function mount(ctx) {
@@ -288,22 +248,21 @@ export function mount(ctx) {
     const laidN = list.filter((p) => inGame(p) && g.pick?.[p.id] != null).length, total = rev ? pot : pot + laidN;
     const goal = !fly ? null : !g.win ? [0, 0, high(blind) + 4, 44 / w] : (() => { const p = list.find((q) => q.id === g.win); return !p ? [0, 0, 60, .5] : p.front ? [-138, 216, 70, .9] : [p.seat[0] + 17, p.seat[1] - 4, high(count(p.id)) + 4, 27 / w]; })();
     const out = (p) => !here(p.id) || g.out?.[p.id];
-    const piles = list.filter((p) => !p.front && !out(p) && pile(p.id).length).map((p) => pileHtml(pile(p.id).length, 27, p.seat[0] + 17, p.seat[1] - 4, 4)).join('');
+    const piles = list.filter((p) => !p.front && !out(p) && pile(p.id).length).map((p) => pileHtml(BACK, pile(p.id).length, 27, p.seat[0] + 17, p.seat[1] - 4, 4)).join('');
     const cards = list.filter(inGame).map((p) => {
       const laid = rev || g.pick?.[p.id] != null, k = Math.max(0, asc.indexOf(p.id)), from = p.front ? [30, 300] : p.seat;
       const pos = `--w:${w}px;--x:${p.spot[0]}px;--y:${p.spot[1]}px`;
       return `<div class="kk-hold" data-key="s${keyNow()}${p.id}"><div class="kk-at kk-spot" style="${pos}"></div>${laid ? `<div class="kk-at kk-card ${rev ? 'flip' : ''} ${done ? (best.includes(p.id) ? 'win' : 'low') : ''} ${goal ? 'fly' : ''}" style="${pos};--sx:${from[0]}px;--sy:${from[1]}px;--d:${FLIP0 + k * FLIP}ms${goal ? `;--tx:${goal[0]}px;--ty:${goal[1]}px;--tz:${goal[2] + k * 1.5}px;--ts:${goal[3]};--fd:${k * 25}ms` : ''}">
         <span class="kk-sh"></span><div class="kk-in"><span class="b">${BACK}</span><span class="f">${rev ? faceSvg(g.table[p.id]) : ''}</span></div></div>` : ''}</div>`;
     }).join('');
-    const wood = [-30, -24, -18, -12, -7].map((z) => `<div class="kk-disc w" style="transform:translateZ(${z}px)"></div>`).join('');
     const seats = list.filter((p) => !p.front).map((p) => {
       const [x, y] = proj(...p.seat), o = out(p), sit = !o && !duel().includes(p.id), held = g.phase === 'pick' && !o && !sit ? hand(p.id).length - (g.pick?.[p.id] != null ? 1 : 0) : 0;
       return `<div class="kk-seat ${o ? 'out' : sit ? 'sit' : ''} ${done && g.win === p.id ? 'win' : ''}" style="--px:${x.toFixed(1)}px;--py:${y.toFixed(1)}px"><span class="held">${'<i></i>'.repeat(Math.max(0, held))}</span>${A(byId(p.id), 30)}
         <span class="cnt" data-key="c${o ? 'x' : count(p.id)}">${o ? 'raus' : count(p.id)}</span><span class="nm">${p.id === ctx.me ? 'Du' : esc(byId(p.id).name)}</span>${g.phase === 'pick' && g.pick?.[p.id] != null ? `<span class="ok">${CHECK}</span>` : ''}</div>`;
     }).join('');
     const [px, py] = proj(0, 0, high(blind));
-    return `<div class="kk-table"><div class="kk-scene"><div class="kk-view"><div class="kk-plane"><div class="kk-disc sh"></div>${wood}<div class="kk-disc w t"></div><div class="kk-disc f" style="transform:translateZ(.6px)"></div>
-      <div class="kk-hold">${piles}</div><div class="kk-hold">${blind ? pileHtml(blind, 44, 0, 0, -8) : ''}</div>${cards}</div></div>
+    return `<div class="kk-table"><div class="kk-scene"><div class="kk-view"><div class="kk-plane">${TABLE}
+      <div class="kk-hold">${piles}</div><div class="kk-hold">${blind ? pileHtml(BACK, blind, 44, 0, 0, -8) : ''}</div>${cards}</div></div>
       ${seats}<span class="kk-pot ${g.stage || blind ? 'hot' : ''}" style="--px:${px.toFixed(1)}px;--py:${py.toFixed(1)}px">${g.stage && !rev ? `Stechen um ${total}` : total ? `${total} im Pott` : 'Pott'}</span></div></div>`;
   }
   function say() {
@@ -321,7 +280,7 @@ export function mount(ctx) {
   // unten: links immer der eigene Stapel mit Anzahl, rechts Hand oder Ansage
   function own() {
     const n = count(ctx.me), h = g.phase === 'pick' ? hand(ctx.me).length : 0, won = g.phase === 'reveal' && stage >= 1 && g.win === ctx.me;
-    return `<div class="kk-own"><div class="stand"><div>${n - h > 0 ? pileHtml(n - h, 58, 0, 0) : ''}</div></div>${won ? `<span class="plus">+${g.pot.length}</span>` : ''}<b data-key="n${n}">${n}</b><small>${n === 1 ? 'Karte' : 'Karten'} übrig</small></div>`;
+    return `<div class="kk-own"><div class="stand"><div>${n - h > 0 ? pileHtml(BACK, n - h, 58, 0, 0) : ''}</div></div>${won ? `<span class="plus">+${g.pot.length}</span>` : ''}<b data-key="n${n}">${n}</b><small>${n === 1 ? 'Karte' : 'Karten'} übrig</small></div>`;
   }
   function bottom() {
     const mineIn = ctx.isPlayer && order().includes(ctx.me), h = hand(ctx.me), mine = g.pick?.[ctx.me];
@@ -359,11 +318,7 @@ export function mount(ctx) {
     const n = Object.keys(g.table).length;
     stageT = [setTimeout(() => { stage = 1; draw(); }, flipped(n)), setTimeout(() => { stage = 2; draw(); }, flipped(n) + READ - 60)];
   }
-  // Szene hat feste Maße und wird auf den freien Platz skaliert
-  function fit() {
-    const t = ctx.root.querySelector('.kk-table'); if (!t) return;
-    ctx.root.style.setProperty('--kk-s', Math.min(1.5, t.clientWidth / 358, t.clientHeight / 340).toFixed(3));
-  }
+  const fit = () => fitTable(ctx.root);
 
   function draw() {
     if (gone) return;
