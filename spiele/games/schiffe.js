@@ -244,7 +244,12 @@ button.bs-c:active { background: rgba(255,255,255,.28); }
 /* ---------- Aufstellen ---------- */
 .bs-tray { display: flex; flex-wrap: wrap; gap: 2px 3px; padding: 6px 4px; justify-content: center; }
 .bs-tship { display: flex; align-items: center; background: none; border: 0; padding: 0 4px; border-radius: 12px; height: 46px; -webkit-tap-highlight-color: transparent; }
-.bs-tship svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bs-board:has([data-a="place"]), .bs-tship { touch-action: none; } .bs-board [data-a="place"] { touch-action: none; }
+.bs-ghost { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; filter: drop-shadow(0 10px 8px rgba(2,16,32,.5)); }
+.bs-ghost svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bs-drop { position: absolute; display: block; border-radius: 9px; box-shadow: inset 0 0 0 2.5px #fff; background: rgba(255,255,255,.38); }
+.bs-drop.bad { box-shadow: inset 0 0 0 2.5px #FF5A62; background: rgba(255,60,70,.42); }
+.bs-tship svg { pointer-events: none; width: 100%; height: auto; display: block; overflow: visible; }
 .bs-tship.done { opacity: .22; }
 .bs-tship[aria-pressed="true"] { background: var(--sel); box-shadow: inset 0 0 0 2.5px var(--accent); }
 .bs-err { color: #FFB3B6 !important; font-weight: 600; }
@@ -391,10 +396,11 @@ export function mount(ctx) {
     const sunkKeys = new Set(sunk.map((s) => s.join(',')));
     const own = new Set(ships.filter(Boolean).map((s) => s.join(',')));
     const fleet = ships.map((sh) => (sh ? drawShip(sh, sunkKeys.has(sh.join(',')) ? 'sunk' : 'ok') : '')).join('') + sunk.filter((s) => !own.has(s.join(','))).map((sh) => drawShip(sh, 'sunk')).join('');
+    const D = opts.drop, drop = D ? `<i class="bs-drop ${D.ok ? 'ok' : 'bad'}" style="left:${D.ship[0] * 10}%;top:${D.ship[1] * 10}%;width:${(D.ship[3] ? 1 : D.ship[2]) * 10}%;height:${(D.ship[3] ? D.ship[2] : 1) * 10}%"></i>` : '';
     const A = opts.aim, red = opts.aimRed ? 'red' : '';
     return `<div class="bs-field ${opts.mini ? 'mini' : ''}"><div class="bs-water"></div>
       <div class="bs-aim ${red}">${A ? `<i class="h" style="top:${A[1] * 10}%"></i><i class="v" style="left:${A[0] * 10}%"></i>` : ''}</div>
-      <div class="bs-fleet">${fleet}</div><div class="bs-cells">${cells}</div>
+      <div class="bs-fleet">${drop}${fleet}</div><div class="bs-cells">${cells}</div>
       <div class="bs-aim ${red}">${A ? `<i class="x" style="left:${A[0] * 10}%;top:${A[1] * 10}%">${CROSS}</i>` : ''}</div></div>`;
   }
   // großes Brett mit Rahmen und Beschriftung
@@ -633,6 +639,7 @@ export function mount(ctx) {
   async function onClick(e) {
     const el = e.target.closest('[data-a]');
     if (!el || el.disabled) return;
+    if (Date.now() - dragEnd < 350 && ['tray', 'place'].includes(el.dataset.a)) return;   // Loslassen nach dem Ziehen ist kein Tippen
     const a = el.dataset.a;
     const myTurn = g?.phase === 'play' && g.turn?.pid === ctx.me && Date.now() >= (g.turn?.start || 0);
     if ((a === 'fleet' || a === 'fleet-reset') && ctx.isHost && g.phase === 'setup') {
@@ -668,8 +675,12 @@ export function mount(ctx) {
       if (hitIdx >= 0) {                              // auf ein Schiff getippt → drehen
         const s = draft[hitIdx];
         const turned = [s[0], s[1], s[2], s[3] ? 0 : 1];
-        if (fits(draft, turned, hitIdx)) { draft[hitIdx] = turned; }
-        else { draft[hitIdx] = null; selShip = hitIdx; vertical = s[3]; }   // passt nicht → aufnehmen
+        // passt es an der Stelle nicht, den nächsten freien Platz in der Nähe nehmen
+        const spots = [];
+        for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { const t = [xx, yy, turned[2], turned[3]]; if (fits(draft, t, hitIdx)) spots.push([Math.hypot(xx - turned[0], yy - turned[1]), t]); }
+        spots.sort((p, q) => p[0] - q[0]);
+        if (spots.length && spots[0][0] <= 5) draft[hitIdx] = spots[0][1];
+        else { flashMsg('Zum Drehen ist hier kein Platz.'); return; }
         draw(); return;
       }
       if (selShip < 0 || draft[selShip]) selShip = draft.findIndex((s) => !s);
@@ -700,6 +711,59 @@ export function mount(ctx) {
     }
     if (a === 'again') write({ phase: 'setup', fleets: null, shots: null, sunk: null, out: null, log: null, last: null, aim: null, fire: null, order: null, turn: null, winner: null });
     if (a === 'end') ctx.endGame();
+  }
+
+  // ---------- Aufstellen per Ziehen ----------
+  // Aus der Ablage aufs Wasser, auf dem Wasser verschieben, zurück in die Ablage. Kurzes Antippen dreht bzw. wählt wie bisher.
+  let drag = null, dragEnd = 0;   // { i, len, v, from, grab, x0, y0, on, ghost, drop, px, py, touch }
+  const placing = () => g?.phase === 'place' && draft && !g.fleets?.[ctx.me]?.ready;
+  function dragStart(e) {
+    if (!placing() || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const tray = e.target.closest('.bs-tship'), cell = e.target.closest('[data-a="place"]');
+    let i = -1, grab = 0;
+    if (tray) i = Number(tray.dataset.i);
+    else if (cell) {
+      const x = Number(cell.dataset.x), y = Number(cell.dataset.y);
+      i = draft.findIndex((s) => s && cellsOf(s).some(([a, b]) => a === x && b === y));
+      if (i >= 0) grab = draft[i][3] ? y - draft[i][1] : x - draft[i][0];
+    }
+    if (i < 0) return;
+    const s = draft[i], len = FLEET[i], v = s ? s[3] : vertical;
+    drag = { i, len, v, from: s, grab: cell ? grab : (len - 1) / 2, x0: e.clientX, y0: e.clientY, id: e.pointerId, on: false, drop: null, touch: e.pointerType !== 'mouse' };
+  }
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!placing()) { dragStop(); return; }
+    if (!drag.on) {
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return;
+      drag.on = true; draft[drag.i] = null; selShip = drag.i; msg = '';
+      drag.ghost = document.createElement('div'); drag.ghost.className = 'bs-ghost'; drag.ghost.innerHTML = shipSvg(drag.len, drag.v, 'sel');
+      document.body.appendChild(drag.ghost);
+      try { navigator.vibrate?.(12); } catch { /* egal */ }
+      draw();
+    }
+    const field = ctx.root.querySelector('.bs-board .bs-field'); if (!field) return;
+    const F = field.getBoundingClientRect(), u = F.width / N, { len, v, grab } = drag;
+    // linke obere Ecke des Schiffs; am Finger etwas höher, damit man es sieht
+    const left = e.clientX - (v ? .5 : grab + .5) * u, top = e.clientY - (v ? grab + .5 : .5) * u - (drag.touch ? u * 1.5 : 0);
+    drag.ghost.style.cssText = `width:${(v ? 1 : len) * u}px;height:${(v ? len : 1) * u}px;transform:translate(${left}px,${top}px)`;
+    let x = Math.round((left - F.left) / u), y = Math.round((top - F.top) / u);
+    const inside = x > -1.5 && y > -1.5 && x + (v ? 1 : len) < N + 1.5 && y + (v ? len : 1) < N + 1.5;   // knapp daneben zählt noch
+    x = Math.max(0, Math.min(N - (v ? 1 : len), x)); y = Math.max(0, Math.min(N - (v ? len : 1), y));
+    const drop = inside ? { ship: [x, y, len, v], ok: fits(draft, [x, y, len, v]) } : null;
+    if (JSON.stringify(drop) !== JSON.stringify(drag.drop)) { drag.drop = drop; draw(); }
+  }
+  function dragStop(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const d = drag; drag = null;
+    if (!d.on) return;
+    d.ghost.remove(); dragEnd = Date.now();
+    if (!draft) return;
+    const cancel = e?.type === 'pointercancel';
+    if (d.drop?.ok && !cancel) draft[d.i] = d.drop.ship;
+    else if (d.drop || cancel) { draft[d.i] = d.from; if (!cancel) { flashMsg('Passt hier nicht: Schiffe dürfen sich nicht berühren.'); return; } }   // zurück an den alten Platz
+    selShip = draft.findIndex((s) => !s);
+    draw();
   }
 
   let msgTimer = null, msg = '';
@@ -777,8 +841,8 @@ export function mount(ctx) {
       if (!draft) { draft = mine?.ships ? [...mine.ships] : FLEET.map(() => null); selShip = draft.findIndex((s) => !s); }
       const placed = draft.filter(Boolean).length;
       html += `<div class="row between"><h2>Flotte aufstellen</h2><span class="muted small">${placed} von ${FLEET.length} gesetzt</span></div>
-        <p class="muted small ${msg ? 'bs-err' : ''}" style="margin:0;min-height:38px">${msg ? esc(msg) : placed === FLEET.length ? 'Alles steht. Ein Schiff antippen, um es zu drehen.' : 'Schiff wählen und aufs Wasser tippen. Nochmal antippen dreht es. Schiffe dürfen sich nicht berühren.'}</p>
-        ${bigSea(null, { ships: draft, click: 'place' })}
+        <p class="muted small ${msg ? 'bs-err' : ''}" style="margin:0;min-height:38px">${msg ? esc(msg) : placed === FLEET.length ? 'Alles steht. Antippen dreht ein Schiff, Ziehen verschiebt es.' : 'Zieh die Schiffe aufs Wasser. Antippen dreht sie. Sie dürfen sich nicht berühren.'}</p>
+        ${bigSea(null, { ships: draft, click: 'place', drop: drag?.on ? drag.drop : null })}
         <div class="card bs-tray">${FLEET.map((len, i) => `<button class="bs-tship ${draft[i] ? 'done' : ''} ${i === selShip ? 'sel' : ''}" data-a="tray" data-i="${i}" aria-pressed="${i === selShip}" style="width:${len * 17 + 9}px" aria-label="${SHIP_NAMES[len]} (${len})">${shipSvg(len, 0, i === selShip ? 'sel' : 'ok')}</button>`).join('')}</div>
         <div class="row" style="gap:8px"><button class="btn secondary" data-a="rotate">${vertical ? '↕ Senkrecht' : '↔ Waagerecht'}</button><button class="btn secondary" data-a="random">Zufällig</button></div>
         <button class="btn" data-a="ready" ${placed === FLEET.length ? '' : 'disabled'}>Bereit</button>`;
@@ -897,12 +961,14 @@ export function mount(ctx) {
 
   // ---------- Start ----------
   ctx.root.addEventListener('click', onClick);
+  ctx.root.addEventListener('pointerdown', dragStart);
+  addEventListener('pointermove', dragMove); addEventListener('pointerup', dragStop); addEventListener('pointercancel', dragStop);
   const stop = db.listen(ctx.path, (v) => {
     FLEET = validFleet(v?.settings?.fleet) ? v.settings.fleet : DEFAULT_FLEET;
     const prevTurn = g?.turn?.n;
     g = v;
     if (g?.turn?.n !== prevTurn) pickTarget = null;
-    if (g?.phase !== 'place') draft = null;
+    if (g?.phase !== 'place') { draft = null; if (drag) dragStop(); }
     if (ctx.isHost) hostLogic();
     draw();
   });
@@ -913,7 +979,9 @@ export function mount(ctx) {
     unmount() {
       stop(); clearTimeout(timer); clearInterval(tick); clearTimeout(flashTimer); clearTimeout(msgTimer); clearTimeout(shakeTimer);
       ctx.root.classList.remove('bs-shake');
-      ctx.root.removeEventListener('click', onClick);
+      ctx.root.removeEventListener('click', onClick); ctx.root.removeEventListener('pointerdown', dragStart);
+      removeEventListener('pointermove', dragMove); removeEventListener('pointerup', dragStop); removeEventListener('pointercancel', dragStop);
+      drag?.ghost?.remove(); drag = null;
     }
   };
 }

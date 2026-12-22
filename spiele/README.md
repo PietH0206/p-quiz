@@ -18,7 +18,7 @@ spiele/
 ├── js/bots.js           Computerspieler (Haupthandy zieht für sie, Spiel liefert bot())
 ├── js/app.js            Bildschirme: Start, Beitreten, Lobby
 ├── games/astro3d.js     3D-Weltraum für Cosmic Clash (three.js 0.188, nur benötigte Teile gebündelt in games/lib/three.min.js)
-└── games/               test.js, slots.js (Walzenduell), imposter.js, geo.js, geo-data.js
+└── games/               test.js, slots.js (Walzenduell), klau.js (Kartenklau, Regeln in klau-regeln.js), imposter.js, geo.js, geo-data.js
 ```
 
 ## Firebase-Regeln (einmalig)

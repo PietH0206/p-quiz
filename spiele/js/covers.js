@@ -40,6 +40,13 @@ const ART = {
     <ellipse cx="35.5" cy="80" rx="8" ry="6" fill="${CREAM}" transform="rotate(-16 35.5 80)"/><ellipse cx="60.5" cy="74" rx="8" ry="6" fill="${CREAM}" transform="rotate(-16 60.5 74)"/></g>`],
 
   // Spielautomat
+  klau: ['#0E4C63', () => `<path d="M0 0H160V120H0Z" fill="#14647F"/><path d="M-10 120 L80 20 L170 120 Z" fill="#1B7893" opacity=".7"/>
+    ${[[-26, 44, '2', '#D42F3E'], [26, 116, '5', '#22182E']].map(([r, x, t, c]) => `<g transform="translate(${x} 62) rotate(${r})"><rect x="-21" y="-30" width="42" height="60" rx="6" fill="${CREAM}"/><path d="M2 -30 H15 Q21 -30 21 -24 V24 Q21 30 15 30 H2 Z" fill="#000" opacity=".07"/><text x="-13" y="-13" font-size="17" font-weight="800" text-anchor="middle" font-family="Gabarito, sans-serif" fill="${c}">${t}</text></g>`).join('')}
+    <g transform="translate(80 58) rotate(-4)"><rect x="-30" y="-43" width="60" height="86" rx="8" fill="#fff"/><path d="M6 -43 H22 Q30 -43 30 -35 V35 Q30 43 22 43 H6 Z" fill="#000" opacity=".06"/>
+      <text x="-19" y="-22" font-size="24" font-weight="800" text-anchor="middle" font-family="Gabarito, sans-serif" fill="${INK}">A</text><path d="M19 22 C22 27 28 30 28 35 C28 39 23 40 20 37 L22 42 H16 L18 37 C15 40 10 39 10 35 C10 30 16 27 19 22 Z" fill="${INK}"/>
+      <path d="M-34 -10 Q0 -22 34 -10 Q35 10 17 10 Q4 10 0 1 Q-4 10 -17 10 Q-35 10 -34 -10 Z" fill="${INK}"/><path d="M32 -10 L46 -18 L43 -7 L48 2 L33 -3 Z" fill="${INK}"/>
+      <ellipse cx="-15" cy="-2.500" rx="8.500" ry="6" fill="#fff"/><ellipse cx="15" cy="-2.500" rx="8.500" ry="6" fill="#fff"/><circle cx="-11" cy="-2" r="3.600" fill="${INK}"/><circle cx="19" cy="-2" r="3.600" fill="${INK}"/><path d="M-9 21 Q0 28 9 21" stroke="${INK}" stroke-width="3.500" fill="none" stroke-linecap="round"/></g>
+    <path d="M20 120 C22 104 32 98 42 101 L58 104 Q66 106 63 111 L50 111 L68 113 Q74 115 70 120 Z" fill="#FFC247"/><path d="M140 120 C138 104 128 98 118 101 L102 104 Q94 106 97 111 L110 111 L92 113 Q86 115 90 120 Z" fill="#E69A1F"/>`],
   walzen: ['#D98A12', () => `${rays(76, 62, 16, '#EBA02A')}
     <path d="M112 66 h20 V34" fill="none" stroke="#7A1420" stroke-width="6" stroke-linecap="round"/><circle cx="132" cy="30" r="8.5" fill="#FFF3DC"/><path d="M134 22 a8.5 8.5 0 0 1 0 16 a12 12 0 0 0 0 -16" fill="#000" opacity=".15"/>
     <path d="M34 36 Q76 2 118 36 V104 H34 Z" fill="#C4203A"/>${shade('M100 24 Q110 28 118 36 V104 H104 Z')}
