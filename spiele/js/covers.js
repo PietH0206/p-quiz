@@ -6,6 +6,8 @@ const CREAM = '#FFF3DC', INK = '#1E1424';
 const shade = (d, o = .16) => `<path d="${d}" fill="#000" opacity="${o}"/>`;
 
 // Spielfigur
+// Rakete von Cosmic Clash
+const rocket = (x, y, rot, c, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-4 17 L0 31 L4 17 Z" fill="#FFD266"/><path d="M-8 4 L-15 15 V21 L-6 15 Z M8 4 L15 15 V21 L6 15 Z" fill="${d}"/><path d="M0 -22 C8 -14 10 -3 9 7 L6 17 H-6 L-9 7 C-10 -3 -8 -14 0 -22 Z" fill="${c}"/><path d="M0 -22 C4.500 -17.500 7 -13 8.200 -8 H-8.200 C-7 -13 -4.500 -17.500 0 -22 Z" fill="#fff"/><circle cy="0" r="4.600" fill="#fff"/><circle cy="0" r="3" fill="#0B2A4A"/><rect x="-8.500" y="8.500" width="17" height="3" fill="#fff"/></g>`;
 const pawn = (x, y, s, c, extra = '') => `<g transform="translate(${x} ${y}) scale(${s})">
   <ellipse cy="40" rx="19" ry="4.5" fill="#000" opacity=".22"/>
   <path d="M-17 40 C-15 22 -7 17 -6 4 H6 C7 17 15 22 17 40 Q0 45 -17 40 Z" fill="${c}"/>${shade('M1 4 H6 C7 17 15 22 17 40 Q9 43 3 42 Z')}
@@ -142,7 +144,7 @@ const ART = {
     <path d="M36 60 A46 13 -14 0 1 124 38" fill="none" stroke="#B9A4FF" stroke-width="7"/><circle cx="80" cy="48" r="27" fill="#FF9447"/><path d="M55 40 q24 -8 48 -4 M53.500 52 q26 -6 53 0 M58 63 q22 -5 44 -1" stroke="#D9622B" stroke-width="4.500" fill="none"/>${shade('M90 23 A27 27 0 0 1 74 74 A34 34 0 0 0 90 23 Z', .2)}
     <path d="M36 60 A46 13 -14 0 0 124 38" fill="none" stroke="#DCD0FF" stroke-width="7"/>
     ${[14, 36, 58, 80, 102, 124, 146].map((x, i) => { const y = 100 + Math.pow((x - 80) / 66, 2) * -10; return `<ellipse cx="${x}" cy="${y + 3}" rx="9.500" ry="5.500" fill="#0E0A33"/><ellipse cx="${x}" cy="${y}" rx="9.500" ry="5.500" fill="${i === 3 ? '#FFD766' : i % 2 ? '#7D6CE0' : '#5A48C2'}"/>`; }).join('')}
-    ${pawn(36, 76, .52, '#3FD0FF')}${pawn(124, 76, .52, '#FF4FA3')}`],
+    ${rocket(38, 78, 24, '#2FB4E8', '#1B7FB0')}${rocket(122, 78, -24, '#F0479A', '#B42A70')}`],
 
   // Alle zeigen auf einen
   eher: ['#5A48B5', () => `${rays(80, 64, 12, '#6756C6')}${pawn(80, 62, 1.15, '#FFC247', `<path d="M-4 -8 h.1 M4 -8 h.1" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cy="0" r="2.500" fill="${INK}"/>`)}

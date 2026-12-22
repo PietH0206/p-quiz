@@ -10,10 +10,12 @@
 // (bleibt aber stehen und kann geschlagen werden).
 // Das Haupthandy würfelt und prüft alle Züge (Spieler schicken nur Wünsche).
 // Ablauf: setup → play → final
+// Darstellung: 3D-Weltraum aus astro3d.js; ohne WebGL gibt es das gezeichnete Brett (boardHtml) als Ersatz.
 // ------------------------------------------------------------
-import { css, shuffle, avatar, paint, hostTimer } from './kit.js';
+import { css, shuffle, avatar, morph, hostTimer } from './kit.js';
 import { DEMO } from '../js/config.js';
 import { between, gauss } from '../js/bots.js';
+import { createSpace, moveMs, WARP_MS, SWAP_MS, DICE_MS } from './astro3d.js';
 
 // ---------- Spielbrett ----------
 // 2–4 Spieler: klassisches Kreuz (11×11, 40 Felder, 10 pro Spieler).
@@ -63,12 +65,13 @@ function makeBoard(n) {
   return { shape: 'star', L: 60, track: pts.map(T), start: secs.map((k) => starts[k]), goal: secs.map((k) => goals[k].map(T)), pad: secs.map((k) => pads[k].map(T)), fs: 0.8 * sc };
 }
 let B = makeBoard(4);
+const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const EVENTS = [
-  { id: 'teleport', name: 'Teleport', desc: 'Deine Figur springt auf ein zufälliges Feld', icon: '🌀' },
-  { id: 'swap', name: 'Tausch', desc: 'Tausche den Platz mit einer gegnerischen Figur', icon: '🔄' },
-  { id: 'trap', name: 'Falle', desc: 'Setz eine Falle – wer draufkommt, setzt aus', icon: '🕳️' },
-  { id: 'niete', name: 'Niete', desc: 'Leider nichts passiert', icon: '💨' },
-  { id: 'again', name: 'Nochmal würfeln', desc: 'Du darfst gleich nochmal', icon: '🎲' }
+  { id: 'teleport', name: 'Teleport', desc: 'Deine Rakete springt auf ein zufälliges Feld', icon: ic('<path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1 4-4 6.500 6.500 0 1 1-6.500-6.500A9 9 0 1 1 3 12"/>') },
+  { id: 'swap', name: 'Tausch', desc: 'Tausche den Platz mit einer gegnerischen Rakete', icon: ic('<path d="M4 9h14l-4-4M20 15H6l4 4"/>') },
+  { id: 'trap', name: 'Schwarzes Loch', desc: 'Setz ein schwarzes Loch. Wer draufkommt, setzt aus', icon: ic('<ellipse cx="12" cy="13" rx="9" ry="5"/><ellipse cx="12" cy="13" rx="4.500" ry="2.200" fill="currentColor"/><path d="M12 2v5M10 5l2 2 2-2"/>') },
+  { id: 'niete', name: 'Niete', desc: 'Leider nichts passiert', icon: ic('<path d="M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>') },
+  { id: 'again', name: 'Nochmal würfeln', desc: 'Du darfst gleich nochmal', icon: ic('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 15.500h.01M12 12h.01" stroke-width="3"/>') }
 ];
 const DENSITY = { wenig: 2, normal: 4, viel: 6 };   // höchstens so viele ? gleichzeitig
 const EVENT_MS = 2600;
@@ -125,9 +128,26 @@ const CSS = `
 .ma-p.trapped .pawn svg { filter: grayscale(.7) brightness(.8); }
 .ma-p.hit { animation: ma-zap .6s ease-out; }
 @keyframes ma-zap { 30% { filter: brightness(2.5); } }
-.ma-bar { display: flex; align-items: center; gap: 12px; }
-.ma-who { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.ma-who b { font-size: 18px; } .ma-who span { font-size: 13px; color: var(--muted); }
+/* 3D-Ansicht: im Spiel bildschirmfüllend, sonst als Fenster über dem Text */
+.ma-view { position: relative; height: 290px; margin: 0 -16px; overflow: hidden; touch-action: pan-y; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent); }
+.ma-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ma.flat .ma-view { display: none; }
+.ma.play .ma-view { position: fixed; inset: 0; height: auto; margin: 0; z-index: 0; touch-action: none; -webkit-mask-image: none; mask-image: none; background: #04030D; }
+.ma.final .ma-view { height: 330px; }
+.ma.play > :not(.ma-view):not(.ma-hits):not(.ma-ev) { position: relative; z-index: 2; pointer-events: none; }
+.ma.play button { pointer-events: auto; }
+.ma.play.flat > * { pointer-events: auto !important; }
+.ma-hits { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.ma-hit { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.ma-hit.dot::after { content: ''; position: absolute; inset: 26%; border-radius: 50%; border: 2.5px solid #fff; background: rgba(255,61,106,.45); animation: ma-pick2 1s ease-in-out infinite; }
+@keyframes ma-pick2 { 50% { transform: scale(.72); } }
+.ma-top { display: flex; flex-direction: column; gap: 8px; }
+.ma-info { display: flex; justify-content: space-between; padding: 0 6px; font-family: var(--display); font-weight: 600; font-size: 15px; color: #D9D2FF; text-shadow: 0 1px 6px #04030D, 0 0 2px #04030D; min-height: 21px; }
+.ma-info b { font-size: 19px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.ma-bot { display: flex; flex-direction: column; gap: 12px; }
+.ma-bar { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 10px 16px 10px 14px; border-radius: 20px; background: rgba(24,15,62,.84); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 62%, transparent), inset 0 2.5px 0 rgba(255,255,255,.12), 0 5px 0 rgba(6,3,22,.9); }
+.ma-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ma-who b { font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--c); } .ma-who span { font-size: 14px; line-height: 1.3; color: #E4DEFF; }
 .ma-dice { width: 64px; height: 64px; perspective: 400px; flex: none; }
 .ma-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.2,1.2,.3,1); }
 .ma-cube.roll { animation: ma-roll .9s cubic-bezier(.3,.6,.3,1); }
@@ -138,32 +158,29 @@ const CSS = `
 .ma-face.f1 { transform: translateZ(32px); } .ma-face.f6 { transform: rotateY(180deg) translateZ(32px); }
 .ma-face.f2 { transform: rotateY(90deg) translateZ(32px); } .ma-face.f5 { transform: rotateY(-90deg) translateZ(32px); }
 .ma-face.f3 { transform: rotateX(90deg) translateZ(32px); } .ma-face.f4 { transform: rotateX(-90deg) translateZ(32px); }
-.ma-roll-btn { min-height: 64px; border-radius: 18px; border: 0; width: 100%; font: inherit; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: .02em;
-  background: linear-gradient(135deg, #7B5CFF, #3FA8FF); box-shadow: 0 10px 30px rgba(90,100,255,.45), inset 0 1px 0 rgba(255,255,255,.3); -webkit-tap-highlight-color: transparent; }
-.ma-roll-btn:active { transform: scale(.97); }
-.ma-roll-btn small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
-.ma-msg { text-align: center; font-size: 15px; font-weight: 700; min-height: 22px; }
-.ma-msg small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.ma-roll-btn { min-height: 62px; border-radius: 18px; border: 0; width: 100%; font-family: var(--display); font-size: 23px; font-weight: 800; color: #1C0B45; background: linear-gradient(#D3B8FF, #A273F5); -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 6px 0 #4B2797; transition: transform .08s, box-shadow .08s, opacity .2s; }
+.ma-roll-btn:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 1px 0 #4B2797; }
+.ma-roll-btn.off { opacity: 0; pointer-events: none !important; }
 .ma-seats { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 5px; }
-.ma-seat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); opacity: .6; }
-.ma-seat.on { opacity: 1; border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
-.ma-seat .nm { font-size: 11px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ma-seat .dots { display: flex; gap: 3px; } .ma-seat .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); } .ma-seat .dots i.in { background: var(--c); box-shadow: 0 0 5px var(--c); }
-.ma-seat .skip { font-size: 9px; color: #FF6B8A; font-weight: 700; }
-.ma-ev { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(3,4,12,.72); backdrop-filter: blur(3px); animation: ma-fade .25s; }
+.ma-seat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 7px; border-radius: 15px; background: rgba(24,15,62,.78); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.1), 0 3px 0 rgba(6,3,22,.85); }
+.ma-seat.on { background: color-mix(in srgb, var(--c) 34%, rgba(24,15,62,.9)); box-shadow: inset 0 0 0 2.5px var(--c), 0 3px 0 rgba(6,3,22,.85); }
+.ma-seat .nm { font-size: 13px; font-weight: 600; color: #fff; max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-seat .dots { display: flex; gap: 3px; } .ma-seat .dots i { width: 9px; height: 13px; display: block; } .ma-seat .dots svg { width: 100%; height: 100%; display: block; fill: rgba(255,255,255,.22); } .ma-seat .dots i.in svg { fill: var(--c); }
+.ma-seat .skip { font-size: 12px; line-height: 1; color: #FF9DB2; font-weight: 700; }
+.ma-ev { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(3,4,12,.72); animation: ma-fade .25s; }
 @keyframes ma-fade { from { opacity: 0; } }
-.ma-ev-card { width: min(88vw, 360px); padding: 20px 18px; border-radius: 24px; background: linear-gradient(160deg, #1B1640, #0B0B22); border: 1px solid rgba(160,140,255,.5); box-shadow: 0 0 50px rgba(120,90,255,.45); display: flex; flex-direction: column; gap: 8px; text-align: center; }
-.ma-ev-card h2 { margin: 0 0 4px; font-size: 22px; color: #FFE45C; text-shadow: 0 0 10px #FFB800; }
-.ma-ev-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid transparent; text-align: left; font-weight: 700; font-size: 15px; }
-.ma-ev-row .ic { font-size: 22px; width: 30px; text-align: center; }
-.ma-ev-row.lit { background: rgba(255,228,92,.16); border-color: #FFE45C; box-shadow: 0 0 16px rgba(255,200,60,.4); }
-.ma-ev-row.won { animation: ma-won .6s ease-out 2; }
-@keyframes ma-won { 50% { transform: scale(1.05); } }
-.ma-ev-res { font-size: 14px; color: var(--muted); min-height: 20px; }
+.ma-ev-card { width: min(90vw, 370px); padding: 20px 16px 18px; border-radius: 24px; background: linear-gradient(#35217E, #1E1250); box-shadow: inset 0 2px 0 rgba(255,255,255,.2), 0 8px 0 #0D0628, 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.ma-ev-card h2 { margin: 0; font-size: 25px; color: #FFD76A; } .ma-ev-card > .small { margin-bottom: 6px; }
+.ma-ev-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; background: rgba(10,4,36,.5); text-align: left; font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.2; }
+.ma-ev-row .small { font-family: var(--body); font-size: 13px; }
+.ma-ev-row .ic { width: 30px; height: 30px; flex: none; color: #C7B4FF; } .ma-ev-row .ic svg { width: 100%; height: 100%; display: block; }
+.ma-ev-row.lit { background: #6C47D8; } .ma-ev-row.lit .ic, .ma-ev-row.lit .small { color: #fff; }
+.ma-ev-row.won { background: linear-gradient(#FFD76A, #FFB52E); color: #3A2000; box-shadow: 0 4px 0 #9A6508; animation: ma-won .5s ease-out 2; } .ma-ev-row.won .ic, .ma-ev-row.won .small { color: #3A2000; }
+@keyframes ma-won { 50% { transform: scale(1.04); } }
 .ma-pills { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 .ma-pills button { min-height: 42px; border-radius: 9px; background: transparent; border: 0; font: inherit; font-weight: 600; font-size: 14px; color: var(--muted); }
 .ma-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
-.ma-hero { display: block; width: 100%; border-radius: 20px; }
 @media (prefers-reduced-motion: reduce) { .ma-space::before, .ma-space::after, .ma-q span, .ma-p.can .pawn, .ma-planet3d { position: absolute; left: 50%; top: 50%; width: calc(var(--fs) * 1.8); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transform-style: preserve-3d; z-index: 1; }
 .ma-planet3d svg { position: absolute; left: 0; bottom: 20%; width: 100%; height: 100%; transform-origin: 50% 100%; transform: rotateX(-30deg); overflow: visible; filter: drop-shadow(0 0 10px rgba(255,170,80,.5)); }
 .ma-planet3d::before { content: ''; position: absolute; inset: 15%; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(4px); }
@@ -194,7 +211,7 @@ const FACE_ROT = { 1: 'rotateX(0) rotateY(0)', 6: 'rotateY(180deg)', 2: 'rotateY
 export function mount(ctx) {
   css('ma-css', CSS);
   const { esc, db } = ctx;
-  let players = ctx.players, g = null, busy = false, lastHtml = '';
+  let players = ctx.players, g = null, busy = false, gone = false;
   const timer = hostTimer();
   let evTimer = null, autoTimer = null, lastRollN = null, seenQ = new Set(), lastEvKey = null;
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-astro')); } catch { return null; } })();
@@ -256,7 +273,7 @@ export function mount(ctx) {
     }
     // nur eine Möglichkeit? dann nach kurzer Pause selbst ziehen
     if (t.step === 'move' && t.moves?.length === 1 && !autoTimer) {
-      autoTimer = setTimeout(() => { autoTimer = null; if (g.turn?.n === t.n && g.turn.step === 'move') doMove(t.moves[0]); }, 1100);
+      autoTimer = setTimeout(() => { autoTimer = null; if (g.turn?.n === t.n && g.turn.step === 'move') doMove(t.moves[0]); }, DICE_MS + 800);
     }
     timer.arm(`t${t.n}-${t.step}`, t.start + g.settings.secs * 1000 + 600, () => { if (g.turn?.n === t.n) autoAct(); });
   }
@@ -270,6 +287,7 @@ export function mount(ctx) {
     else if (t.step === 'move') doMove(t.moves[0]);
     else if (t.step === 'trap') placeTrap(randomFree());
     else if (t.step === 'swap') { const c = swapChoices(); doSwap(c[Math.floor(Math.random() * c.length)]); }
+    else if (t.step === 'done') (t.die === 6 ? againTurn : nextTurn)();   // Haupthandy wurde mitten im Zug neu geladen
   }
   function startGame() {
     const seats = shuffle(players.map((p) => p.id)).slice(0, 6);
@@ -303,30 +321,31 @@ export function mount(ctx) {
     const moves = legal(t.pid, d);
     const base = { act: null };
     const log = `${byId(t.pid).name} würfelt eine ${d}`;
-    if (moves.length) { write({ ...base, turn: { ...t, step: 'move', die: d, moves, rollN: t.rollN + 1, start: Date.now() }, msg: log }); return; }
+    if (moves.length) { write({ ...base, turn: { ...t, step: 'move', die: d, moves, rollN: t.rollN + 1, start: Date.now() + DICE_MS }, msg: log }); return; }
     // kein Zug möglich
     const maxTries = settled(t.pid) ? 3 : 1;
     if (d === 6 || t.tries + 1 < maxTries) {
-      write({ ...base, turn: { ...t, step: 'roll', die: d, moves: null, tries: d === 6 ? t.tries : t.tries + 1, rollN: t.rollN + 1, start: Date.now() },
+      write({ ...base, turn: { ...t, step: 'roll', die: d, moves: null, tries: d === 6 ? t.tries : t.tries + 1, rollN: t.rollN + 1, start: Date.now() + DICE_MS },
         msg: `${log} – ${d === 6 ? 'nochmal' : `noch ${maxTries - t.tries - 1}× würfeln`}` });
       return;
     }
     write({ ...base, turn: { ...t, step: 'done', die: d, moves: null, rollN: t.rollN + 1 }, msg: `${log} – kein Zug möglich` });
-    setTimeout(() => nextTurn(), 1300);
+    setTimeout(() => nextTurn(), DICE_MS + 850);
   }
   function doMove(i) {
     const t = g.turn; if (t.step !== 'move') return;
     clearTimeout(autoTimer); autoTimer = null;
     const id = t.pid, st = seatOf(id), d = t.die;
     const ns = target(id, i, d); if (ns === null) return;
-    const up = { act: null, [`pieces/${id}/${i}`]: ns };
+    const from = pieces(id)[i], up = { act: null, [`pieces/${id}/${i}`]: ns };
+    let hit = false;
     let msg = `${byId(id).name} zieht`;
     let ev = null;
     if (ns < B.L) {
       const abs = absOf(st, ns);
       const occ = occupant(abs);
-      if (occ && occ.id !== id) { up[`pieces/${occ.id}/${occ.i}`] = -1; msg = `${byId(id).name} schlägt ${byId(occ.id).name}! 💥`; up.hitAt = { id: occ.id, i: occ.i, t: Date.now() }; }
-      if (g.traps?.[abs] != null) { up[`traps/${abs}`] = null; up[`skip/${id}`] = (g.skip?.[id] || 0) + 1; msg += ' – in die Falle! Einmal aussetzen'; }
+      if (occ && occ.id !== id) { hit = true; up[`pieces/${occ.id}/${occ.i}`] = -1; msg = `${byId(id).name} schießt ${byId(occ.id).name} ab!`; up.hitAt = { id: occ.id, i: occ.i, t: Date.now() }; }
+      if (g.traps?.[abs] != null) { up[`traps/${abs}`] = null; up[`skip/${id}`] = (g.skip?.[id] || 0) + 1; msg += ' ins schwarze Loch! Einmal aussetzen'; }
       if ((g.qs || []).includes(abs)) {
         up.qs = g.qs.filter((q) => q !== abs);
         ev = (DEMO && window.__astroForce) || EVENTS[Math.floor(Math.random() * EVENTS.length)].id;   // __astroForce nur zum Testen in der Demo
@@ -335,10 +354,11 @@ export function mount(ctx) {
     }
     // gewonnen?
     const after = pieces(id).map((s, k) => (k === i ? ns : s));
-    if (after.every((s) => s >= B.L)) { write({ ...up, phase: 'final', winner: id, msg: `${byId(id).name} hat alle Figuren im Ziel! 🚀` }); return; }
-    if (ev) { write({ ...up, msg: `${byId(id).name} landet auf einem ?`, turn: { ...t, step: 'event', ev, piece: i, evAt: Date.now() } }); return; }
-    write({ ...up, msg });
-    setTimeout(() => (d === 6 ? againTurn() : nextTurn()), 650);
+    if (after.every((s) => s >= B.L)) { write({ ...up, phase: 'final', winner: id, msg: `${byId(id).name} hat alle Raketen im Ziel!` }); return; }
+    const ms = moveMs(from, ns, hit);
+    if (ev) { write({ ...up, msg: `${byId(id).name} landet auf einem ?`, turn: { ...t, step: 'event', ev, piece: i, evAt: Date.now() + ms } }); return; }
+    write({ ...up, msg, turn: { ...t, step: 'done' } });
+    setTimeout(() => (d === 6 ? againTurn() : nextTurn()), ms);
   }
   function againTurn() { const t = g.turn; write({ turn: { pid: t.pid, step: 'roll', tries: 0, start: Date.now(), n: t.n + 1, rollN: t.rollN, die: t.die } }); }
   function nextTurn() {
@@ -373,22 +393,22 @@ export function mount(ctx) {
     const id = t.pid, st = seatOf(id);
     if (t.ev === 'teleport') {
       const f = randomFree();
-      if (f != null) { write({ [`pieces/${id}/${t.piece}`]: relOf(st, f), msg: `🌀 ${byId(id).name} teleportiert!` }); }
-      setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 900);
+      write({ ...(f != null ? { [`pieces/${id}/${t.piece}`]: relOf(st, f) } : {}), msg: `${byId(id).name} teleportiert!`, turn: { ...t, step: 'done', warp: true } });
+      setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), WARP_MS);
     } else if (t.ev === 'again') {
-      write({ msg: `🎲 ${byId(id).name} darf nochmal würfeln` }); setTimeout(againTurn, 600);
+      write({ msg: `${byId(id).name} darf nochmal würfeln`, turn: { ...t, step: 'done', die: 6 } }); setTimeout(againTurn, 600);
     } else if (t.ev === 'niete') {
-      write({ msg: `💨 Niete für ${byId(id).name}` }); setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 700);
+      write({ msg: `Niete für ${byId(id).name}`, turn: { ...t, step: 'done' } }); setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 700);
     } else if (t.ev === 'trap') {
-      write({ turn: { ...t, step: 'trap', start: Date.now() }, msg: `🕳️ ${byId(id).name} setzt eine Falle` });
+      write({ turn: { ...t, step: 'trap', start: Date.now() }, msg: `${byId(id).name} setzt eine Falle` });
     } else if (t.ev === 'swap') {
-      write({ turn: { ...t, step: 'swap', start: Date.now() }, msg: `🔄 ${byId(id).name} wählt eine Figur zum Tauschen` });
+      write({ turn: { ...t, step: 'swap', start: Date.now() }, msg: `${byId(id).name} wählt eine Rakete zum Tauschen` });
     }
   }
   function placeTrap(f) {
     const t = g.turn;
-    write({ act: null, [`traps/${f}`]: t.pid, turn: { ...t, step: 'done' }, msg: `🕳️ Falle gesetzt` });
-    setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 700);
+    write({ act: null, [`traps/${f}`]: t.pid, turn: { ...t, step: 'done' }, msg: 'Schwarzes Loch gesetzt' });
+    setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 1100);
   }
   function doSwap(c) {
     const t = g.turn, id = t.pid;
@@ -397,8 +417,8 @@ export function mount(ctx) {
     const myAbs = absOf(mySt, pieces(id)[t.piece]);
     const oAbs = absOf(oSt, pieces(c.id)[c.i]);
     write({ act: null, [`pieces/${id}/${t.piece}`]: relOf(mySt, oAbs), [`pieces/${c.id}/${c.i}`]: relOf(oSt, myAbs), turn: { ...t, step: 'done' },
-      msg: `🔄 ${byId(id).name} tauscht mit ${byId(c.id).name}` });
-    setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 900);
+      msg: `${byId(id).name} tauscht mit ${byId(c.id).name}` });
+    setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), SWAP_MS);
   }
 
   // ---------- Computer: bewertet jeden Zug und nimmt den besten ----------
@@ -431,7 +451,7 @@ export function mount(ctx) {
     const act = (a) => db.set(`${ctx.path}/act`, { pid: id, n: g.turn.n, ...a });
     const best = (list, score, noise) => list.map((x) => [x, score(x) + gauss() * noise]).sort((a, b) => b[1] - a[1])[0][0];
     const noise = [40, 10, 0][lvl];
-    return { key: `${t.n}-${t.rollN}-${t.step}`, wait: t.step === 'roll' ? between(700, 1200) : between(1300, 2000),
+    return { key: `${t.n}-${t.rollN}-${t.step}`, wait: t.step === 'roll' ? between(600, 1000) : between(1700, 2300),
       run: () => {
         if (t.step === 'roll') return act({ a: 'roll' });
         if (t.step === 'move') return act({ a: 'move', i: best(t.moves, (i) => moveScore(id, i, t.die), noise) });
@@ -460,6 +480,7 @@ export function mount(ctx) {
       db.update(ctx.path, { settings });
     }
     if (a === 'roll' && myTurn() && g.turn.step === 'roll') { el.disabled = true; send({ a: 'roll' }); }
+    if (space?.dragged) return;
     if (a === 'move' && myTurn() && g.turn.step === 'move') send({ a: 'move', i: Number(el.dataset.i) });
     if (a === 'trap' && myTurn() && g.turn.step === 'trap') send({ a: 'trap', f: Number(el.dataset.f) });
     if (a === 'swap' && myTurn() && g.turn.step === 'swap') send({ a: 'swap', id: el.dataset.id, i: Number(el.dataset.i) });
@@ -519,51 +540,87 @@ export function mount(ctx) {
     return h + '</div>';
   }
   let seenNow = new Set();
+  // ---------- 3D ----------
+  let space, loading = false, idleWait = false, seenPhase = null, shownDie = 1, shownRoll = null, demo = null, demoT = 0;   // space: undefined = noch nicht geladen, null = geht nicht
+  const flat = () => space === null;
+  const busy3d = () => !!space?.busy;
+  async function loadSpace() {
+    if (loading || space !== undefined) return;
+    loading = true;
+    const made = await createSpace(ctx.root.querySelector('.ma-view'));
+    if (gone) { made?.dispose(); return; }
+    space = made; space?.frame(placeHits); draw();
+  }
+  // Spielstand so aufbereiten, wie ihn die 3D-Szene braucht
+  function feed() {
+    const st = g.phase === 'setup' ? demo : g, seats = st.seats || [];
+    const b = g.phase === 'setup' ? demo.B : B, t = g.phase === 'play' ? g.turn : null;
+    space.board(b, SEAT_COLORS.slice(0, seats.length), g.phase === 'setup' ? -1 : seats.indexOf(ctx.me));
+    const mine = seats.indexOf(ctx.me), can = [], aims = [];
+    if (t && myTurn() && t.step === 'move') t.moves.forEach((i) => { can.push(`${mine}-${i}`); aims[i] = { spot: space.spot(mine, target(ctx.me, i, t.die), i), color: SEAT_COLORS[mine] }; });
+    if (t && myTurn() && t.step === 'swap') swapChoices().forEach((c) => can.push(`${seatOf(c.id)}-${c.i}`));
+    space.show({ pieces: seats.map((id) => st.pieces?.[id] || [-1, -1, -1, -1]), qs: st.qs, traps: st.traps, can, aims, warp: !!g.turn?.warp, turnSeat: g.phase === 'setup' ? -1 : seats.indexOf(g.turn?.pid), die: g.turn?.die, rollN: g.turn?.rollN,
+      stuck: seats.map((id, k) => ((g.skip?.[id] || 0) > 0 ? k : -1)).filter((k) => k >= 0), winSeat: seats.indexOf(g.winner) });
+  }
+  // unsichtbare Tippflächen, die den Figuren und Feldern auf dem Bildschirm folgen
+  function hitsHtml() {
+    const t = g.turn;
+    if (g.phase !== 'play' || !myTurn() || busy3d() || !space) return '';
+    const st = seatOf(ctx.me);
+    if (t.step === 'move') return t.moves.map((i) => `<button class="ma-hit" data-a="move" data-i="${i}" data-k="${space.spot(st, pieces(ctx.me)[i], i)}" data-lift=".6" aria-label="Rakete ${i + 1} ziehen"></button><button class="ma-hit" data-a="move" data-i="${i}" data-k="${space.spot(st, target(ctx.me, i, t.die), i)}" data-lift="0" aria-label="Zielfeld für Rakete ${i + 1}"></button>`).join('');
+    if (t.step === 'swap') return swapChoices().map((c) => `<button class="ma-hit" data-a="swap" data-id="${esc(c.id)}" data-i="${c.i}" data-k="${space.spot(seatOf(c.id), pieces(c.id)[c.i], c.i)}" data-lift=".6" aria-label="Mit ${esc(byId(c.id).name)} tauschen"></button>`).join('');
+    if (t.step === 'trap') return freeFields().map((k) => `<button class="ma-hit dot" data-a="trap" data-f="${k}" data-k="${k}" data-lift="0" aria-label="Feld ${k + 1}"></button>`).join('');
+    return '';
+  }
+  function placeHits() {
+    const list = ctx.root.querySelectorAll('.ma-hit'); if (!list.length) return;
+    const size = Math.max(30, Math.min(56, space.gap() * 1.05));
+    list.forEach((b) => { const [x, y] = space.project(+b.dataset.k, +b.dataset.lift), z = b.classList.contains('dot') ? Math.min(size, 40) : Math.max(44, size); b.style.cssText = `width:${z}px;height:${z}px;transform:translate(${(x - z / 2).toFixed(1)}px,${(y - z / 2).toFixed(1)}px)`; });
+  }
+
+  // ---------- Anzeigen ----------
+  const PIP = '<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M5 0c2 1.600 2.800 3.700 2.800 6v3.500H2.200V6C2.200 3.700 3 1.600 5 0z"/><path d="M2.200 7.500L0 10.500V13l2.600-1.500zM7.800 7.500L10 10.500V13l-2.600-1.500z"/></svg>';
   function seatsHtml() {
     return `<div class="ma-seats" style="--n:${Math.max(3, (g.seats || []).length)}">${(g.seats || []).map((id, st) => {
       const home = pieces(id).filter((s) => s >= B.L).length;
-      return `<div class="ma-seat ${g.turn?.pid === id ? 'on' : ''}" style="--c:${SEAT_COLORS[st]}">${A(byId(id), 26)}<span class="nm" style="color:${SEAT_COLORS[st]}">${esc(byId(id).name)}</span>
-        <span class="dots">${[0, 1, 2, 3].map((k) => `<i class="${k < home ? 'in' : ''}"></i>`).join('')}</span>${g.skip?.[id] ? '<span class="skip">setzt aus</span>' : ''}</div>`;
+      return `<div class="ma-seat ${g.turn?.pid === id ? 'on' : ''}" style="--c:${SEAT_COLORS[st]}">${A(byId(id), 28)}<span class="nm">${esc(byId(id).name)}</span>
+        <span class="dots">${[0, 1, 2, 3].map((k) => `<i class="${k < home ? 'in' : ''}">${PIP}</i>`).join('')}</span>${g.skip?.[id] ? '<span class="skip">setzt aus</span>' : ''}</div>`;
     }).join('')}</div>`;
   }
   function diceHtml() {
-    const d = g.turn?.die || 1;
-    const rolling = g.turn?.rollN !== lastRollN && lastRollN !== null;
+    const d = shownDie, rolling = flat() && g.turn?.rollN !== lastRollN && lastRollN !== null;
     return `<div class="ma-dice"><div class="ma-cube ${rolling ? 'roll' : ''}" style="--end:${FACE_ROT[d]};transform:${FACE_ROT[d]}">${diceFaces()}</div></div>`;
   }
   function eventOverlay() {
     const t = g.turn;
-    if (!t || t.step !== 'event') return '';
+    if (g.phase !== 'play' || !t || t.step !== 'event' || busy3d()) return '';
     const el = Date.now() - t.evAt;
     const winIdx = EVENTS.findIndex((x) => x.id === t.ev);
     const done = el >= EVENT_MS - 500;
-    return `<div class="ma-ev"><div class="ma-ev-card"><h2>? Überraschung!</h2><span class="muted small">${esc(byId(t.pid).name)} ist auf einem Fragezeichen gelandet</span>
-      ${EVENTS.map((x, k) => `<div class="ma-ev-row ${done && k === winIdx ? 'lit won' : ''}" data-ev="${k}"><span class="ic">${x.icon}</span><span>${x.name}<br><span class="muted small" style="font-weight:500">${x.desc}</span></span></div>`).join('')}
-      <div class="ma-ev-res">${done ? `<b style="color:#FFE45C">${EVENTS[winIdx].name}!</b>` : 'Das Glücksrad dreht sich …'}</div></div></div>`;
+    return `<div class="ma-ev" data-key="ev${t.n}-${t.evAt}" data-keep><div class="ma-ev-card"><h2>Was steckt in der Kiste?</h2><span class="muted small">${t.pid === ctx.me ? 'Du bist' : `${esc(byId(t.pid).name)} ist`} auf einem Fragezeichen gelandet</span>
+      ${EVENTS.map((x, k) => `<div class="ma-ev-row ${done && k === winIdx ? 'lit won' : ''}" data-ev="${k}"><span class="ic">${x.icon}</span><span>${x.name}<br><span class="muted small" style="font-weight:500">${x.desc}</span></span></div>`).join('')}</div></div>`;
   }
   function actionHtml() {
     const t = g.turn; if (!t) return '';
-    const me = myTurn();
-    const p = byId(t.pid);
-    let who = me ? 'Du bist dran' : `${esc(p.name)} ist dran`;
-    let sub = '';
-    if (t.step === 'roll') sub = settled(t.pid) && t.tries < 3 ? `Versuch ${t.tries + 1} von 3 – du brauchst eine 6` : 'Würfeln';
-    if (t.step === 'move') sub = me ? `${t.die} gewürfelt – tippe eine leuchtende Figur an` : `${t.die} gewürfelt – zieht`;
-    if (t.step === 'trap') sub = me ? 'Tippe auf ein freies Feld für deine Falle' : 'setzt eine Falle';
-    if (t.step === 'swap') sub = me ? 'Tippe eine gegnerische Figur zum Tauschen an' : 'sucht sich eine Figur zum Tauschen aus';
-    let h = `<div class="ma-bar">${diceHtml()}<div class="ma-who"><b style="color:${colorOf(t.pid)}">${who}</b><span>${sub}</span></div></div>`;
-    h += `<div class="ma-msg">${esc(g.msg || '')}</div>`;
-    if (me && t.step === 'roll') h += `<button class="ma-roll-btn" data-a="roll">Würfeln<small>${settled(ctx.me) ? `bis zu 3 Versuche für eine 6` : '1 Wurf'}</small></button>`;
-    return h;
+    const me = myTurn(), p = byId(t.pid), b = busy3d();
+    const who = g.phase === 'final' ? `${esc(p.name)} ist am Ziel!` : me ? 'Du bist dran' : `${esc(p.name)} ist dran`;
+    let sub = esc(g.msg || '');
+    if (b && t.rollN !== shownRoll && (['roll', 'move'].includes(t.step) || !t.moves)) sub = 'Der Würfel rollt …';   // Ergebnis nicht vorher verraten
+    if (!b && t.step === 'roll') sub = settled(t.pid) && t.tries < 3 ? `Versuch ${t.tries + 1} von 3, ${me ? 'du brauchst' : 'gebraucht wird'} eine 6` : me ? 'Wirf den Würfel' : 'würfelt gleich …';
+    if (!b && t.step === 'move') sub = me ? `${t.die} gewürfelt. Tippe eine Rakete an` : `${t.die} gewürfelt, sucht eine Rakete aus …`;
+    if (!b && t.step === 'trap') sub = me ? 'Tippe auf ein freies Feld für dein schwarzes Loch' : 'setzt ein schwarzes Loch …';
+    if (!b && t.step === 'swap') sub = me ? 'Tippe die Rakete an, mit der du tauschen willst' : 'sucht sich eine Rakete zum Tauschen aus …';
+    const roll = me && t.step === 'roll' && !b && g.phase === 'play';
+    return `<div class="ma-bar" style="--c:${colorOf(t.pid)}">${diceHtml()}<div class="ma-who"><b>${who}</b><span>${sub}</span></div></div>
+      <button class="ma-roll-btn ${roll ? '' : 'off'}" data-a="roll" ${roll ? '' : 'disabled'}>Würfeln</button>`;
   }
 
   function vSetup() {
     const s = g.settings;
-    const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Wie „Mensch ärgere dich nicht“: Mit einer 6 raus, wer überholt wird, kann geschlagen werden – zurück in die Basis.
-      Bringe alle 4 Figuren ins Ziel. Ohne Figur auf dem Feld darfst du bis zu 3× würfeln, sonst einmal. Eine 6 heißt nochmal würfeln.
-      <b>Auf der Bahn tauchen nach und nach ?-Felder auf.</b> Wer genau draufkommt, bekommt per Zufall: 🌀 Teleport · 🔄 Tausch · 🕳️ Falle · 💨 Niete · 🎲 Nochmal würfeln.
-      Wer in eine Falle tritt, setzt eine Runde aus.</span></div>`;
-    const preview = `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${demoBoard()}</div></div>`;
+    const rules = `<div class="card stack" style="gap:8px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Wie „Mensch ärgere dich nicht“: Mit einer 6 startet eine Rakete. Triffst du genau auf einen Gegner, fliegt er zurück in seine Basis.
+      Steht keine Rakete auf der Bahn, hast du bis zu 3 Würfe. Wer zuerst alle 4 ins Ziel bringt, gewinnt.
+      <b>Auf der Bahn tauchen Fragezeichen auf.</b> Dahinter steckt per Zufall: ${EVENTS.map((e) => e.name).join(', ')}.</span></div>`;
+    const preview = flat() ? `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${demoBoard()}</div></div>` : '';
     if (!ctx.isHost) return `${preview}<div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div>${rules}`;
     const n = players.length;
     return `${preview}${rules}
@@ -575,57 +632,68 @@ export function mount(ctx) {
       <button class="btn" data-a="start" ${n >= 2 && n <= 6 ? '' : 'disabled'}>${n < 2 ? 'Mindestens 2 Spieler' : n > 6 ? 'Höchstens 6 Spieler' : 'Abheben!'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
   }
-  // Vorschau-Brett für den Startbildschirm
-  function demoBoard() {
-    const real = g, realB = B;
-    const n = Math.max(2, Math.min(6, players.length || 4));
-    const ids = players.slice(0, 6).map((p) => p.id);
+  // Vorschau in den Einstellungen: ein paar Raketen, die von selbst ihre Runden drehen
+  function makeDemo() {
+    const n = Math.max(2, Math.min(6, players.length || 4)), ids = players.slice(0, 6).map((p) => p.id);
     while (ids.length < n) ids.push('demo' + ids.length);
-    B = makeBoard(n);
-    const pcs = {}; ids.forEach((id, k) => { pcs[id] = [[3, -1, -1, B.L + 3], [-1, 8, -1, -1], [12, -1, -1, -1], [-1, -1, 5, -1], [-1, 2, -1, -1], [-1, -1, -1, 9]][k % 6]; });
-    g = { ...real, seats: ids, pieces: pcs, qs: [5, 19, 33].map((q) => Math.round(q * B.L / 40) % B.L), traps: { [Math.round(25 * B.L / 40) % B.L]: 'x' }, turn: null, skip: null };
-    const h = boardHtml();
-    g = real; B = realB;
-    return h;
+    if (demo && demo.seats.join() === ids.join()) return;
+    const b = makeBoard(n), pcs = {};
+    ids.forEach((id, k) => { pcs[id] = [[3, -1, -1, b.L + 3], [6, -1, -1, -1], [2, -1, -1, -1], [5, -1, -1, -1], [2, -1, -1, -1], [4, -1, -1, b.L + 3]][k % 6]; });
+    demo = { B: b, seats: ids, pieces: pcs, qs: [9, 19, 33].map((q) => Math.round(q * b.L / 40) % b.L), traps: { [Math.round(25 * b.L / 40) % b.L]: 'x' } };
+  }
+  function demoStep() {
+    if (g?.phase !== 'setup' || !space || space.busy || !demo) return;
+    const { B: b, seats, pieces: pc } = demo, k = Math.floor(Math.random() * seats.length), s = pc[seats[k]][0], ns = (s + 2 + Math.floor(Math.random() * 4)) % b.L, abs = (b.start[k] + ns) % b.L;
+    if (ns < s || demo.qs.includes(abs) || demo.traps[abs] || seats.some((id, j) => j !== k && (b.start[j] + pc[id][0]) % b.L === abs)) return;
+    pc[seats[k]] = [ns, ...pc[seats[k]].slice(1)]; draw();
+  }
+  function demoBoard() {
+    const real = g, realB = B; makeDemo(); B = demo.B;
+    g = { ...real, seats: demo.seats, pieces: demo.pieces, qs: demo.qs, traps: demo.traps, turn: null, skip: null };
+    const h = boardHtml(); g = real; B = realB; return h;
   }
 
   function vPlay() {
     const t = g.turn;
-    const timerSecs = t && ['roll', 'move', 'trap', 'swap'].includes(t.step) ? Math.max(0, Math.ceil((t.start + g.settings.secs * 1000 - Date.now()) / 1000)) : null;
-    return `<div class="k-head"><span class="label">Runde ${(g.rounds || 0) + 1}</span><span class="r">${timerSecs != null ? `<b data-secs>${timerSecs}</b> s` : ''}</span></div>
-      ${seatsHtml()}<div class="ma-space"><div class="ma-stage">${boardHtml()}</div></div>${actionHtml()}${eventOverlay()}`;
+    const timed = g.phase === 'play' && t && ['roll', 'move', 'trap', 'swap'].includes(t.step);
+    return `<div class="ma-hits">${hitsHtml()}</div>
+      <div class="ma-top">${seatsHtml()}<div class="ma-info"><span>Runde ${(g.rounds || 0) + 1}</span><span>${timed ? `<b data-secs>${secsNow()}</b> s` : ''}</span></div></div>
+      ${flat() ? `<div class="ma-space"><div class="ma-stage">${boardHtml()}</div></div>` : ''}<div class="grow"></div>
+      <div class="ma-bot">${actionHtml()}</div>${eventOverlay()}`;
   }
+  const secsNow = () => Math.max(0, Math.min(g.settings.secs, Math.ceil((g.turn.start + g.settings.secs * 1000 - Date.now()) / 1000)));
   function vFinal() {
     const w = byId(g.winner);
     const order = [...(g.seats || [])].sort((a, b) => pieces(b).reduce((s, x) => s + (x < 0 ? 0 : x + 1), 0) - pieces(a).reduce((s, x) => s + (x < 0 ? 0 : x + 1), 0));
-    return `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${boardHtml()}</div></div>
-      <div class="k-center"><span style="font-size:44px">🚀</span><h1 style="color:${colorOf(g.winner)}">${esc(w.name)} gewinnt!</h1><p class="muted" style="margin:0">Alle vier Figuren sind im Ziel gelandet.</p></div>
-      <div class="card players">${order.map((id, k) => `<div class="player"><span style="width:18px;font-weight:700;color:${k === 0 ? 'var(--accent)' : 'var(--dim)'}">${k + 1}.</span>${A(byId(id), 26)}<span class="nm">${esc(byId(id).name)}</span><span class="muted small">${pieces(id).filter((s) => s >= B.L).length}/4 im Ziel</span></div>`).join('')}</div>
+    return `${flat() ? `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${boardHtml()}</div></div>` : ''}
+      <div class="k-center"><h1 style="color:${colorOf(g.winner)}">${esc(w.name)} gewinnt!</h1><p class="muted" style="margin:0">Alle vier Raketen sind im Ziel gelandet.</p></div>
+      <div class="card players">${order.map((id, k) => `<div class="player"><span style="width:18px;font-weight:700;color:${k === 0 ? 'var(--accent)' : 'var(--dim)'}">${k + 1}.</span>${A(byId(id), 28)}<span class="nm">${esc(byId(id).name)}</span><span class="muted small">${pieces(id).filter((s) => s >= B.L).length} von 4 im Ziel</span></div>`).join('')}</div>
       <div class="grow"></div>
       ${ctx.isHost ? '<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>' : '<p class="muted small" style="text-align:center;margin:0">Das Haupthandy entscheidet, wie es weitergeht.</p>'}`;
   }
 
-  // Figuren gleiten zum neuen Feld: alte Positionen merken und nach dem Zeichnen wieder setzen
   function draw() {
+    if (gone) return;
     if (!g?.phase) { ctx.root.innerHTML = '<div class="grow"></div><p class="muted" style="text-align:center">Lädt …</p><div class="grow"></div>'; return; }
+    if (g.phase === 'setup') makeDemo(); else demo = null;
+    if (space) {
+      feed();
+      if (space.busy && !idleWait) { idleWait = true; space.idle().then(() => { idleWait = false; draw(); }); }
+    }
+    if (!busy3d()) { shownDie = g.turn?.die || 1; shownRoll = g.turn?.rollN; }
+    // der letzte Zug fliegt noch zu Ende, erst dann kommt der Endstand
+    const view = g.phase === 'final' && seenPhase === 'play' && busy3d() ? 'play' : g.phase;
+    if (!busy3d()) seenPhase = g.phase;
     seenNow = new Set();
-    const before = {};
-    ctx.root.querySelectorAll('.ma-p[data-pc]').forEach((el) => { before[el.dataset.pc] = [el.style.left, el.style.top]; });
-    const html = { setup: vSetup, play: vPlay, final: vFinal }[g.phase]();
-    const full = `<div class="ma">${html}</div>`;
-    if (full === lastHtml) return;
-    lastHtml = full;
-    paint(ctx.root, full);
+    morph(ctx.root, `<div class="ma ${view} ${flat() ? 'flat' : ''}"><div class="ma-view" data-key="view" data-keep></div>${{ setup: vSetup, play: vPlay, final: vFinal }[view]()}</div>`);
     seenNow.forEach((k) => seenQ.add(k));
-    ctx.root.querySelectorAll('.ma-p[data-pc]').forEach((el) => {
-      const b = before[el.dataset.pc];
-      if (!b || (b[0] === el.style.left && b[1] === el.style.top)) return;
-      const [l, t] = [el.style.left, el.style.top];
-      el.style.transition = 'none'; el.style.left = b[0]; el.style.top = b[1];
-      void el.offsetWidth; el.style.transition = ''; el.style.left = l; el.style.top = t;
-    });
     if (g.turn) lastRollN = g.turn.rollN;
-    // Glücksrad animieren
+    if (space === undefined) loadSpace();
+    if (space) {
+      const box = (q) => ctx.root.querySelector(q)?.getBoundingClientRect();
+      space.mode(view === 'play' ? 'play' : view === 'final' ? 'final' : 'orbit', view === 'play' ? { top: Math.round(box('.ma-top').bottom), bottom: Math.round(innerHeight - box('.ma-bot').top) } : { top: 0, bottom: 0 });
+      placeHits();
+    }
     const ev = ctx.root.querySelector('.ma-ev');
     if (ev && g.turn?.step === 'event') spinWheel(ev);
   }
@@ -640,7 +708,7 @@ export function mount(ctx) {
     const step = () => {
       if (!ev.isConnected) return;
       rows.forEach((r, j) => r.classList.toggle('lit', j === k % 5));
-      if (k >= steps) { rows[win].classList.add('won'); const res = ev.querySelector('.ma-ev-res'); if (res) res.innerHTML = `<b style="color:#FFE45C">${EVENTS[win].name}!</b>`; return; }
+      if (k >= steps) { rows[win].classList.add('won'); return; }
       k++; delay *= 1.1;
       setTimeout(step, delay);
     };
@@ -649,13 +717,14 @@ export function mount(ctx) {
 
   const tick = setInterval(() => {
     const el = ctx.root.querySelector('[data-secs]');
-    if (el && g?.turn) el.textContent = Math.max(0, Math.ceil((g.turn.start + g.settings.secs * 1000 - Date.now()) / 1000));
+    if (el && g?.turn) el.textContent = secsNow();
+    if (++demoT % 7 === 0) demoStep();
   }, 500);
   ctx.root.addEventListener('click', onClick);
   const stop = db.listen(ctx.path, (v) => { g = v; B = makeBoard(g?.seats?.length || Math.min(6, Math.max(2, players.length))); if (ctx.isHost) hostLogic(); draw(); });
   return {
     bot,
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
-    unmount() { stop(); timer.clear(); clearTimeout(evTimer); clearTimeout(autoTimer); clearInterval(tick); ctx.root.removeEventListener('click', onClick); }
+    unmount() { gone = true; space?.dispose(); stop(); timer.clear(); clearTimeout(evTimer); clearTimeout(autoTimer); clearInterval(tick); ctx.root.removeEventListener('click', onClick); }
   };
 }
