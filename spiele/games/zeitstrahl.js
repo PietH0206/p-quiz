@@ -22,9 +22,9 @@ const CSS = `
 .zs-item .grip { width: 26px; flex: none; color: var(--dim); display: flex; justify-content: center; cursor: grab; }
 .zs-item .arr { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .zs-item .arr button { width: 32px; height: 24px; border-radius: 7px; border: 1px solid var(--line-2); background: transparent; color: var(--muted); font-size: 11px; padding: 0; }
-.zs-item.drag { z-index: 5; border-color: var(--accent); background: #1A170F; box-shadow: 0 12px 30px rgba(0,0,0,.5); transition: none; }
+.zs-item.drag { z-index: 5; border-color: var(--accent); background: var(--sel); box-shadow: 0 12px 30px rgba(0,0,0,.5); transition: none; }
 .zs-item.anim { transition: transform .15s; }
-.zs-end { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.zs-end { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--muted); }
 .zs-sol { display: flex; flex-direction: column; gap: 6px; }
 .zs-sol .r { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .zs-sol .y { min-width: 52px; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; flex: none; }
@@ -162,7 +162,7 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Jede Runde kommen ${COUNT} Ereignisse ohne Jahreszahl.
       Zieh sie in die richtige Reihenfolge – oben das früheste. <b>${PAIR_PTS} Punkte für jedes richtig sortierte Paar</b> (max. ${PAIR_PTS * 10}).</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
-    return `<h1>Zeitstrahl</h1>${rules}
+    return `${rules}
       <div class="card stack" style="gap:16px">${slider(esc, 'rounds', 'Runden', s.rounds, 1, 12, 1)}${slider(esc, 'secs', 'Zeit zum Sortieren', s.secs, 15, 90, 5, (v) => v + ' s')}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${players.length >= 2 ? '' : 'disabled'}>${players.length >= 2 ? 'Spiel starten' : 'Mindestens 2 Spieler'}</button>

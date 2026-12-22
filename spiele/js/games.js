@@ -1,28 +1,34 @@
 // ------------------------------------------------------------
 // Spiele im Hauptmenü
+//   group:    Regal, unter dem das Spiel auftaucht (siehe GROUPS)
+//   hue:      Farbton der Fläche im Spiel · sat: Sättigung (1 = normal)
+//   accent:   [Farbton, Sättigung, Helligkeit] der Knöpfe im Spiel
 //   module:   Datei des Spiels (spielt im Partyspiele-Warteraum)
 //   external: eigene Seite mit eigenem Warteraum (P-Quiz)
 //   soon:     erscheint ausgegraut als „bald“
+// Das Titelbild steht in covers.js unter derselben id.
 // ------------------------------------------------------------
 import { PQUIZ_URL } from './config.js';
 
+export const GROUPS = [['alle', 'Alle'], ['wissen', 'Wissen'], ['kreativ', 'Kreativ'], ['bluff', 'Bluffen'], ['tisch', 'Brett & Casino']];
+
 export const GAMES = [
-  { id: 'pquiz',   letter: 'P', color: '#FF4F97', name: 'P-Quiz',          meta: 'Musikquiz · eigener Warteraum',       external: PQUIZ_URL },
-  { id: 'walzen',  letter: 'W', color: '#D6B46A', name: 'Walzenduell',     meta: '1–12 Spieler · ca. 10 Min',           min: 1, max: 12, module: '../games/slots.js' },
-  { id: 'imposter',letter: 'I', color: '#F2666E', name: 'Imposter',        meta: '3–12 Spieler · Wer kennt das Wort nicht?', min: 3, max: 12, module: '../games/imposter.js' },
-  { id: 'geo',     letter: 'G', color: '#7BE0C3', name: 'Geografie-Quiz',  meta: 'Flaggen · Hauptstädte · Umrisse',     min: 1, max: 12, module: '../games/geo.js' },
-  { id: 'schiffe', letter: 'S', color: '#8FB8FF', name: 'Schiffe versenken', meta: '2–6 Spieler · reihum, alle sehen mit', min: 2, max: 6, module: '../games/schiffe.js' },
-  { id: 'meme',    letter: 'M', color: '#FF9F8A', name: 'Meme-Duell',      meta: '2–12 Spieler · Bilder beschriften, abstimmen', min: 2, max: 12, module: '../games/meme.js' },
-  { id: 'schaetz', letter: 'S', color: '#F5C26B', name: 'Schätzduell',     meta: '2–16 Spieler · Wer liegt am nächsten?', min: 2, max: 16, module: '../games/schaetz.js' },
-  { id: 'zeit',    letter: 'Z', color: '#9AD0F5', name: 'Zeitstrahl',      meta: '2–16 Spieler · Ereignisse sortieren',  min: 2, max: 16, module: '../games/zeitstrahl.js' },
-  { id: 'zeichnen',letter: 'Z', color: '#B7E36A', name: 'Zeichenchaos',    meta: '3–12 Spieler · zeichnen und raten',    min: 3, max: 12, module: '../games/zeichnen.js' },
-  { id: 'luegen',  letter: 'L', color: '#E58CF2', name: 'Lügenlabor',      meta: '3–12 Spieler · bluffen und entlarven', min: 3, max: 12, module: '../games/luegen.js' },
-  { id: 'gedanken',letter: 'G', color: '#6ED6A0', name: 'Gedankengleich',  meta: '3–16 Spieler · dasselbe denken',       min: 3, max: 16, module: '../games/gedanken.js' },
-  { id: 'kategorien',letter: 'K', color: '#FFB07A', name: 'Kategorienblitz', meta: '2–16 Spieler · Begriff sagen, Bombe weitergeben', min: 2, max: 16, module: '../games/kategorien.js' },
-  { id: 'blackjack', letter: 'B', color: '#2FB36A', name: 'Blackjack', meta: '1–7 Spieler + Bank · Casino-Tisch', min: 1, max: 8, module: '../games/blackjack.js' },
-  { id: 'astro', letter: 'C', color: '#7B5CFF', name: 'Cosmic Clash', meta: '2–6 Spieler · Mensch ärgere dich nicht im Weltall', min: 2, max: 6, module: '../games/astro.js' },
-  { id: 'eher',    letter: 'E', color: '#C9A7FF', name: 'Wer würde eher …', meta: '3–12 Spieler',                      soon: true },
-  { id: 'test',    letter: 'T', color: '#5C5C64', name: 'Verbindungstest', meta: 'Prüft, ob alle Handys verbunden sind', min: 1, max: 16, module: '../games/test.js' }
+  { id: 'pquiz', group: 'wissen', name: 'P-Quiz', meta: 'Musikquiz mit Spotify. Öffnet sich mit eigenem Warteraum.', external: PQUIZ_URL },
+  { id: 'imposter', group: 'bluff', name: 'Imposter', meta: 'Einer kennt das Wort nicht', min: 3, max: 12, hue: 12, sat: 1.15, accent: [72, .15, .84], module: '../games/imposter.js' },
+  { id: 'kategorien', group: 'kreativ', name: 'Kategorienblitz', meta: 'Begriff sagen, Bombe weitergeben', min: 2, max: 16, hue: 38, sat: 1, accent: [58, .165, .8], module: '../games/kategorien.js' },
+  { id: 'meme', group: 'kreativ', name: 'Meme-Duell', meta: 'Bilder beschriften und abstimmen', min: 2, max: 12, hue: 28, sat: 1.05, accent: [195, .12, .84], module: '../games/meme.js' },
+  { id: 'schiffe', group: 'tisch', name: 'Schiffe versenken', meta: 'Reihum feuern, alle sehen mit', min: 2, max: 6, hue: 248, sat: 1.1, accent: [85, .155, .85], module: '../games/schiffe.js' },
+  { id: 'astro', group: 'tisch', name: 'Cosmic Clash', meta: 'Mensch ärgere dich nicht im Weltall', min: 2, max: 6, hue: 285, sat: 1.35, accent: [290, .14, .76], module: '../games/astro.js' },
+  { id: 'blackjack', group: 'tisch', name: 'Blackjack', meta: 'Casino-Tisch mit Chips und Bank', min: 1, max: 8, hue: 160, sat: .95, accent: [88, .13, .83], module: '../games/blackjack.js' },
+  { id: 'walzen', group: 'tisch', name: 'Walzenduell', meta: 'Walzen ziehen, Bilder sichern', min: 1, max: 12, hue: 62, sat: .85, accent: [82, .155, .84], module: '../games/slots.js' },
+  { id: 'luegen', group: 'bluff', name: 'Lügenlabor', meta: 'Antworten erfinden, Lügen entlarven', min: 3, max: 12, hue: 315, sat: 1.15, accent: [138, .19, .85], module: '../games/luegen.js' },
+  { id: 'zeichnen', group: 'kreativ', name: 'Zeichenchaos', meta: 'Einer zeichnet, alle raten', min: 3, max: 12, hue: 138, sat: .95, accent: [85, .155, .86], module: '../games/zeichnen.js' },
+  { id: 'gedanken', group: 'kreativ', name: 'Gedankengleich', meta: 'Dasselbe denken wie die anderen', min: 3, max: 16, hue: 162, sat: 1, accent: [155, .15, .84], module: '../games/gedanken.js' },
+  { id: 'schaetz', group: 'wissen', name: 'Schätzduell', meta: 'Wer liegt am nächsten dran?', min: 2, max: 16, hue: 50, sat: .95, accent: [68, .155, .82], module: '../games/schaetz.js' },
+  { id: 'zeit', group: 'wissen', name: 'Zeitstrahl', meta: 'Ereignisse in Reihenfolge bringen', min: 2, max: 16, hue: 235, sat: 1, accent: [225, .125, .83], module: '../games/zeitstrahl.js' },
+  { id: 'geo', group: 'wissen', name: 'Geografie-Quiz', meta: 'Flaggen, Hauptstädte und Umrisse', min: 1, max: 12, hue: 192, sat: .95, accent: [178, .13, .85], module: '../games/geo.js' },
+  { id: 'eher', group: 'bluff', name: 'Wer würde eher …', meta: 'Kommt bald', soon: true },
+  { id: 'test', name: 'Verbindungstest', meta: 'Prüft, ob alle Handys verbunden sind', min: 1, max: 16, hue: 250, sat: .5, accent: [178, .13, .85], module: '../games/test.js' }
 ];
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);

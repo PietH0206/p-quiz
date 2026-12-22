@@ -62,11 +62,11 @@ const CSS = `
 .mm-edit { touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 .mm-edit .bx { outline: 1.5px dashed rgba(255,255,255,.75); outline-offset: -1px; cursor: move; overflow: visible; }
 .mm-edit .bx.sel { outline: 2px solid var(--accent); }
-.mm-edit .bx .ph-t { color: rgba(255,255,255,.65); font-family: Inter, sans-serif; text-transform: none; text-shadow: none; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.mm-edit .bx .ph-t { color: rgba(255,255,255,.65); font-family: var(--body); text-transform: none; text-shadow: none; font-size: 12px; font-weight: 600; letter-spacing: 0; }
 .mm-edit .hd { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid #0B0A08; right: -11px; bottom: -11px; cursor: nwse-resize; display: none; }
 .mm-edit .del { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F2666E; color: #fff; border: 2px solid #0B0A08; right: -12px; top: -12px; font-size: 12px; line-height: 1; display: none; align-items: center; justify-content: center; padding: 0; }
 .mm-edit .bx.sel .hd { display: block; } .mm-edit .bx.sel .del { display: flex; }
-.mm-edit .nb { position: absolute; left: 3px; top: 2px; font: 700 10px Inter, sans-serif; color: #0B0A08; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 4px; text-shadow: none; }
+.mm-edit .nb { position: absolute; left: 3px; top: 2px; font: 700 10px var(--body), sans-serif; color: #0B0A08; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 4px; text-shadow: none; }
 .mm-edit .bx.sel .nb { background: var(--accent); }
 .mm-frame .ph { width: 240px; height: 180px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; }
 .mm-time { height: 6px; border-radius: 3px; background: var(--surface-hi); overflow: hidden; }
@@ -80,21 +80,21 @@ const CSS = `
 .mm-mode { min-height: 104px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; color: var(--text); }
 .mm-mode svg { width: 30px; height: 30px; padding: 5px; border-radius: 9px; color: #0B0A08; }
 .mm-mode b { font-size: 15px; } .mm-mode span { font-size: 12px; color: var(--muted); line-height: 1.3; }
-.mm-mode[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; box-shadow: inset 0 0 0 1px var(--accent); }
-.mm-topic { text-align: center; padding: 10px 14px; border-radius: 12px; background: #1A170F; border: 1px solid rgba(214,180,106,.45); }
-.mm-topic small { display: block; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.mm-mode[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); box-shadow: inset 0 0 0 1px var(--accent); }
+.mm-topic { text-align: center; padding: 10px 14px; border-radius: 12px; background: var(--sel); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.mm-topic small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
 .mm-topic b { font-size: 19px; letter-spacing: -.01em; color: var(--accent-2); }
 .mm-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mm-gallery figure { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .mm-gallery figcaption { font-size: 12px; color: var(--muted); }
 .mm-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .mm-pills button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: var(--muted); }
-.mm-pills button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: #1A170F; }
+.mm-pills button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--sel); }
 .mm-pills button:disabled { opacity: .35; }
 .mm-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .mm-pack { min-height: 54px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); padding: 8px 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; color: var(--text); }
 .mm-pack b { font-size: 14px; } .mm-pack span { font-size: 11px; color: var(--muted); }
-.mm-pack[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; box-shadow: inset 0 0 0 1px var(--accent); }
+.mm-pack[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); box-shadow: inset 0 0 0 1px var(--accent); }
 .mm-pack:disabled { opacity: .35; }
 .mm-votes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mm-vote { min-height: 64px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 700; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text); }
@@ -117,7 +117,7 @@ const CSS = `
 .mm-file { position: relative; overflow: hidden; }
 .mm-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .mm-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); }
-.mm-tag.gold { border-color: rgba(214,180,106,.45); color: var(--accent-2); }
+.mm-tag.gold { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-2); }
 `;
 function injectCss() {
   if (document.getElementById('mm-css')) return;
@@ -590,7 +590,7 @@ export function mount(ctx) {
     }
     const sel = s.packs || [];
     const m = mode();
-    return `<h1>Meme-Duell</h1>
+    return `
       <div class="stack"><span class="label">Spielmodus</span>
         <div class="mm-modes">${Object.entries(MODES).map(([id, x]) => `<button class="mm-mode" data-a="mode" data-v="${id}" aria-pressed="${m === id}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="background:${x.color}">${x.icon}</svg>

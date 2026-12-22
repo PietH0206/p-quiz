@@ -20,9 +20,9 @@ const CSS = `
 .ll-opts { display: flex; flex-direction: column; gap: 8px; }
 .ll-opt { min-height: 54px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text);
   font: inherit; font-size: 16px; font-weight: 600; text-align: left; display: flex; align-items: center; gap: 10px; }
-.ll-opt[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; }
+.ll-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); }
 .ll-opt:disabled { opacity: .45; }
-.ll-opt .own { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.ll-opt .own { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); }
 .ll-res { padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
 .ll-res.truth { border-color: rgba(74,222,128,.55); background: rgba(74,222,128,.08); }
 .ll-res .t { font-weight: 700; font-size: 16px; display: flex; gap: 8px; align-items: center; }
@@ -139,7 +139,7 @@ export function mount(ctx) {
       Alle Antworten erscheinen anonym zusammen mit der echten Lösung. Tippe auf die, die du für wahr hältst.
       <b>${TRUTH_PTS} Punkte</b> für die richtige Lösung, <b>${FOOL_PTS} Punkte</b> für jeden, der auf deine Lüge reinfällt.</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
-    return `<h1>Lügenlabor</h1>${rules}
+    return `${rules}
       <div class="card stack" style="gap:16px">${slider(esc, 'rounds', 'Runden', s.rounds, 3, 15, 1)}${slider(esc, 'secs', 'Zeit zum Ausdenken', s.secs, 30, 120, 10, (v) => v + ' s')}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${players.length >= 3 ? '' : 'disabled'}>${players.length >= 3 ? 'Spiel starten' : 'Mindestens 3 Spieler'}</button>

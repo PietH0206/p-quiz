@@ -78,7 +78,7 @@ const relOf = (seat, abs) => (abs - B.start[seat] + B.L) % B.L;
 
 const CSS = `
 .ma { display: flex; flex-direction: column; gap: 12px; flex: 1; padding-bottom: calc(env(safe-area-inset-bottom) + 4px); }
-.ma-space { position: relative; margin: 0 -16px; padding: 34px 10px 4px; overflow: hidden; border-radius: 0;
+.ma-space { -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 93%, transparent); position: relative; margin: 0 -16px; padding: 34px 10px 4px; overflow: hidden; border-radius: 0;
   background: radial-gradient(ellipse at 20% 10%, rgba(120,60,200,.45), transparent 55%), radial-gradient(ellipse at 85% 80%, rgba(20,120,200,.4), transparent 55%), #05060F; }
 .ma-space::before, .ma-space::after { content: ''; position: absolute; inset: -50%; pointer-events: none;
   background-image: radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 80px 120px, #cfe, transparent), radial-gradient(1.5px 1.5px at 150px 60px, #fff, transparent),
@@ -521,7 +521,7 @@ export function mount(ctx) {
     const preview = `<div class="ma-space" style="margin:0 -16px"><div class="ma-stage">${demoBoard()}</div></div>`;
     if (!ctx.isHost) return `${preview}<div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div>${rules}`;
     const n = players.length;
-    return `<h1>Cosmic Clash</h1>${preview}${rules}
+    return `${preview}${rules}
       <div class="stack"><span class="label">Fragezeichen</span><div class="ma-pills" style="grid-template-columns:repeat(3,1fr)">
         ${[['wenig', 'Wenige'], ['normal', 'Normal'], ['viel', 'Viele']].map(([v, l]) => `<button data-a="density" data-v="${v}" aria-pressed="${s.density === v}">${l}</button>`).join('')}</div></div>
       <div class="stack"><span class="label">Zeit pro Zug</span><div class="ma-pills" style="grid-template-columns:repeat(4,1fr)">

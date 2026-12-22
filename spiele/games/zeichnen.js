@@ -23,7 +23,7 @@ const CSS = `
 .zc-col { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); padding: 0; }
 .zc-col[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
 .zc-tool { min-height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-.zc-tool[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; }
+.zc-tool[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); }
 .zc-size { width: 34px; justify-content: center; padding: 0; }
 .zc-size i { display: block; border-radius: 50%; background: currentColor; }
 .zc-word { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
@@ -246,7 +246,7 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Reihum zeichnet einer einen geheimen Begriff, die anderen raten im Chat.
       Je schneller geraten, desto mehr Punkte (100 … 20). Der Zeichner bekommt ${DRAWER_PTS} Punkte pro Treffer.</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
-    return `<h1>Zeichenchaos</h1>${rules}
+    return `${rules}
       <div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit zum Zeichnen', s.secs, 30, 120, 10, (v) => v + ' s')}${slider(esc, 'laps', 'Jeder zeichnet', s.laps, 1, 3, 1, (v) => v + '×')}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${players.length >= 3 ? '' : 'disabled'}>${players.length >= 3 ? 'Spiel starten' : 'Mindestens 3 Spieler'}</button>

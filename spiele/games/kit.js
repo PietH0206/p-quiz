@@ -40,7 +40,7 @@ export function same(a, b) {
 }
 
 export const avatar = (esc, p, s = 28) =>
-  `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .45)}px;border-radius:${Math.round(s * .27)}px">${esc((p.name || '?')[0])}</span>`;
+  `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .46)}px">${esc((p.name || '?')[0])}</span>`;
 
 export const secsLeft = (start, secs) => Math.max(0, Math.ceil(((start || 0) + secs * 1000 - Date.now()) / 1000));
 // Zeitbalken: Platzhalter im HTML, wird beim Einsetzen berechnet (damit gleiches HTML gleich bleibt)
@@ -107,8 +107,8 @@ export function slider(esc, key, label, value, min, max, step, fmt = (v) => v) {
 }
 
 const KIT_CSS = `
-.k-time { height: 6px; border-radius: 3px; background: var(--surface-hi); overflow: hidden; }
-.k-time span { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: k-shrink linear forwards; }
+.k-time { height: 12px; border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 2px 0 rgba(0,0,0,.3); overflow: hidden; }
+.k-time span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(var(--accent-2), var(--accent)); transform-origin: left; animation: k-shrink linear forwards; }
 @keyframes k-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .k-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .k-head .r { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -116,22 +116,27 @@ const KIT_CSS = `
 .k-q { font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; margin: 0; }
 .k-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
 .k-big { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.k-rank { padding: 4px 14px; }
-.k-row { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); }
-.k-row:last-child { border-bottom: 0; }
+.k-rank { padding: 6px 10px; }
+.k-row { display: flex; align-items: center; gap: 11px; min-height: 50px; padding: 0 8px; border-radius: 12px; }
+.k-row + .k-row { margin-top: 2px; }
+.k-row.first { background: var(--sel); }
 .k-row .pos { width: 22px; text-align: right; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
 .k-row.first .pos { color: var(--accent); }
 .k-row .nm { flex: 1; font-weight: 600; min-width: 0; }
 .k-row .gain { font-size: 13px; font-weight: 600; color: var(--accent-2); font-variant-numeric: tabular-nums; }
-.k-row .pts { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.k-row .pts { font-family: var(--display); font-size: 21px; font-weight: 800; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .k-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
-.k-tag.gold { border-color: rgba(214,180,106,.45); color: var(--accent-2); }
+.k-tag.gold { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-2); }
 .k-tag.ok { border-color: rgba(91,214,154,.45); color: var(--ok); }
 .k-tag.bad { border-color: rgba(242,102,110,.45); color: var(--danger); }
 .k-range { display: flex; flex-direction: column; gap: 6px; }
 .k-range .top { display: flex; justify-content: space-between; align-items: baseline; }
 .k-range output { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
-.k-range input { width: 100%; accent-color: var(--accent); height: 28px; }
+.k-range input { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; margin: 0; background: transparent; }
+.k-range input::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 2px 0 rgba(0,0,0,.3); }
+.k-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -11px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 3px rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.16), 0 3px 0 var(--accent-edge); }
+.k-range input::-moz-range-track { height: 12px; border-radius: 6px; background: var(--bg-2); }
+.k-range input::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 3px rgba(255,255,255,.45), 0 3px 0 var(--accent-edge); }
 .k-done { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px; }
 .k-who { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .k-who .avatar { opacity: .25; } .k-who .avatar.on { opacity: 1; }

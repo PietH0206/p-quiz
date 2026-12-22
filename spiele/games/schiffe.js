@@ -127,7 +127,7 @@ button.bs-c:active { background: rgba(79,195,247,.18); }
 .bs-ship { position: relative; z-index: 1; pointer-events: none; display: block; padding: 7%; }
 .bs-grid.mini .bs-ship { padding: 4%; }
 .bs-ship svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
-.bs-ship.sel svg { filter: drop-shadow(0 0 6px rgba(231,204,143,.85)); }
+.bs-ship.sel svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 85%, transparent)); }
 .bs-ship.sunk { opacity: .55; }
 .bs-ship.sunk svg { filter: grayscale(1) drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
 .bs-ship.sunk { animation: bs-sink .9s ease-out; }
@@ -186,14 +186,14 @@ button.bs-c:active { background: rgba(79,195,247,.18); }
 .bs-impact .nx { color: var(--text); font-weight: 600; }
 .bs-impact.miss { border-color: rgba(143,211,245,.5); } .bs-impact.miss b { color: #8FD3F5; }
 .bs-impact.hit { border-color: rgba(255,120,60,.6); box-shadow: 0 0 40px rgba(255,100,40,.25); } .bs-impact.hit b { color: #FF7A45; }
-.bs-impact.sunk { border-color: rgba(231,204,143,.6); box-shadow: 0 0 40px rgba(231,204,143,.22); } .bs-impact.sunk b { color: var(--accent-2); }
+.bs-impact.sunk { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 22%, transparent); } .bs-impact.sunk b { color: var(--accent-2); }
 @keyframes bs-imp { from { transform: scale(.85) translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 .bs-flash { opacity: 0; animation: bs-flash2 .9s .42s ease-out both !important; }
 @keyframes bs-flash2 { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 /* Zielkreuz */
 .bs-c.aim, .bs-c.aimred { z-index: 4; }
 .bs-c.aim::before, .bs-c.aimred::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; pointer-events: none;
-  border: 2px solid var(--accent-2); box-shadow: 0 0 10px rgba(231,204,143,.7), inset 0 0 6px rgba(231,204,143,.5); animation: bs-lock 1.1s ease-in-out infinite; }
+  border: 2px solid var(--accent-2); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent); animation: bs-lock 1.1s ease-in-out infinite; }
 .bs-c.aim::after, .bs-c.aimred::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(var(--accent-2), var(--accent-2)) center / 2px 100% no-repeat, linear-gradient(var(--accent-2), var(--accent-2)) center / 100% 2px no-repeat; opacity: .9; }
 .bs-c.aimred::before { border-color: #FF6A6F; box-shadow: 0 0 12px rgba(255,80,90,.8); }
@@ -217,7 +217,7 @@ button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
 .bs-toast span { font-size: 13px; color: var(--muted); }
 .bs-toast .again { color: var(--accent-2); font-weight: 700; font-size: 14px; }
 .bs-toast.hit { border-color: rgba(255,120,60,.6); box-shadow: 0 0 60px rgba(255,100,40,.35), 0 24px 70px rgba(0,0,0,.65); }
-.bs-toast.sunk { border-color: rgba(231,204,143,.6); box-shadow: 0 0 60px rgba(231,204,143,.3), 0 24px 70px rgba(0,0,0,.65); }
+.bs-toast.sunk { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 30%, transparent), 0 24px 70px rgba(0,0,0,.65); }
 .bs-toast.miss { border-color: rgba(79,195,247,.45); }
 .bs-toast.hit b { color: #FF7A45; } .bs-toast.sunk b { color: var(--accent-2); } .bs-toast.miss b { color: #8FD3F5; }
 @keyframes bs-pop { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
@@ -241,12 +241,12 @@ button.bs-opp:active { transform: scale(.97); border-color: #4FC3F7; }
 .bs-tship { display: block; background: transparent; border: 1px solid transparent; padding: 6px 8px; border-radius: 12px; height: 38px; }
 .bs-tship svg { height: 100%; width: auto; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
 .bs-tship.done { opacity: .25; }
-.bs-tship[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; }
+.bs-tship[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); }
 .bs-pills { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 .bs-pills button { min-height: 42px; border-radius: 9px; background: transparent; border: 0; font-weight: 600; font-size: 14px; color: var(--muted); }
 .bs-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .bs-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); }
-.bs-tag.gold { border-color: rgba(214,180,106,.45); color: var(--accent-2); }
+.bs-tag.gold { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-2); }
 .bs-fl { display: grid; grid-template-columns: 64px 1fr 40px 26px 40px; align-items: center; gap: 6px; }
 .bs-fl-ship { height: 22px; display: flex; align-items: center; }
 .bs-fl-ship svg { height: 100%; width: auto; max-width: 64px; overflow: visible; }
@@ -708,7 +708,7 @@ export function mount(ctx) {
         <div class="dots"><span></span><span></span><span></span></div></div>${hero()}<div class="grow"></div>${rules()}`;
     }
     const n = players.length;
-    return `<h1>Schiffe versenken</h1>${hero()}${rules()}
+    return `${hero()}${rules()}
       <div class="stack"><span class="label">Schiffe aufstellen</span>
         <div class="bs-pills" style="grid-template-columns:1fr 1fr">
           <button data-a="placement" data-v="manual" aria-pressed="${s.placement !== 'auto'}">Selbst platzieren</button>

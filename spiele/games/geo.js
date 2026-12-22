@@ -505,7 +505,6 @@ export function mount(ctx) {
     const s = g.settings;
     if (!ctx.isHost) {
       return `
-        <div class="row between">${pill('Geografie-Quiz')}</div>
         <div class="grow"></div>
         <div class="geo-center">
           <h1 class="geo-title">Gleich geht’s los</h1>
@@ -524,7 +523,6 @@ export function mount(ctx) {
       : poolFor(s.mode, s.level).length;
     const rounds = Math.min(s.rounds, pool);
     return `
-      <div class="row between">${pill('Geografie-Quiz')}<span class="label">Haupthandy</span></div>
       <h1 class="geo-title">Was wird gespielt?</h1>
 
       <div class="geo-modes">
@@ -674,7 +672,7 @@ export function mount(ctx) {
     const scores = g.scores || {};
     const best = Math.max(0, ...players.map((p) => scores[p.id] || 0));
     const winners = players.filter((p) => (scores[p.id] || 0) === best && best > 0);
-    let html = `<div class="row between">${pill('Geografie-Quiz · Endstand')}</div>
+    let html = `<div class="row between">${pill('Endstand')}</div>
       <div class="geo-center" style="margin-top:8px">
         <span class="label">${esc(settingsText(g.settings))}</span>
         <h1 class="geo-title">${winners.length ? `${winners.map((p) => esc(p.name)).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!` : 'Keine Punkte – nächstes Mal!'}</h1>

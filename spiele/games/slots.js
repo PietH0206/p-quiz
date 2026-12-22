@@ -138,21 +138,17 @@ function comboArt(c) {
 // Aussehen
 // ------------------------------------------------------------
 const CSS = `
-body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.05), transparent 70%), #09090B; }
 #game-root.sl-theme {
-  --bg: #09090B; --panel: #131316; --panel-2: #1A1A1E; --line: #26262B; --line-2: #34343A;
-  --text: #F4F4F5; --muted: #8E8E96; --dim: #5C5C64;
-  --gold: #D6B46A; --gold-2: #E7CC8F; --ok: #5BD69A; --bad: #F2666E;
-  font-family: 'Inter', -apple-system, 'SF Pro Text', system-ui, sans-serif; letter-spacing: -0.01em; gap: 14px; color: var(--text);
+  --panel: var(--surface); --panel-2: var(--surface-hi); --gold: var(--accent); --gold-2: var(--accent-2); --bad: var(--danger);
 }
-.sl-theme .sl-glass { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.sl-theme .sl-glass { background: var(--panel); border-radius: 18px; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.07), 0 4px 0 var(--edge); }
 .sl-theme .label, .sl-theme small { font-family: inherit; }
 
 /* Kopfzeile */
 .sl-hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
 .sl-stat { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; }
 .sl-stat.r { align-items: flex-end; }
-.sl-stat small { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sl-stat small { font-size: 10px; font-weight: 600; color: var(--muted); }
 .sl-stat b { font-size: 22px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .sl-ring { position: relative; width: 68px; height: 68px; }
 .sl-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -166,16 +162,16 @@ body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.
 .sl-ring.low .num b { color: var(--bad); }
 
 /* Walzen */
-.sl-machine { padding: 8px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.sl-machine { padding: 13px; border-radius: 24px; background: linear-gradient(#D63A4E, #A31D35); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 0 0 4px #FFC24766, 0 6px 0 #64101F, 0 16px 26px rgba(0,0,0,.35); }
 .sl-reels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; position: relative; }
 .sl-reels::before, .sl-reels::after { content: ''; position: absolute; left: -8px; right: -8px; height: 1px; background: var(--gold); opacity: .55; pointer-events: none; z-index: 2; }
 .sl-reels::before { top: calc(50% - 26px); }
 .sl-reels::after { top: calc(50% + 26px); }
 .sl-reel { position: relative; height: 156px; border-radius: 10px; overflow: hidden; padding: 0; border: 1px solid transparent;
-  background: linear-gradient(180deg, #0C0C0E 0%, #17171A 50%, #0C0C0E 100%); transition: border-color .15s, background .15s; }
+  background: linear-gradient(180deg, #17100E, #2E211C 50%, #17100E); transition: border-color .15s, background .15s; }
 .sl-reel::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(9,9,11,.92), rgba(9,9,11,0) 32%, rgba(9,9,11,0) 68%, rgba(9,9,11,.92)); }
-.sl-reel[aria-pressed="true"] { border-color: var(--gold); background: linear-gradient(180deg, #0C0C0E 0%, #1E1B14 50%, #0C0C0E 100%); }
+  background: linear-gradient(180deg, rgba(14,8,6,.9), rgba(14,8,6,0) 32%, rgba(14,8,6,0) 68%, rgba(14,8,6,.9)); }
+.sl-reel[aria-pressed="true"] { border-color: var(--gold); background: linear-gradient(180deg, #2B1C08, #6A4711 50%, #2B1C08); }
 .sl-strip { display: flex; flex-direction: column; align-items: center; }
 .sl-cell { height: 52px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .sl-cell.dim { opacity: .5; }
@@ -186,10 +182,10 @@ body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.
 
 /* Ziehen + Stufen */
 .sl-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sl-draw { min-height: 54px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text);
-  font-weight: 600; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-.sl-draw:not(:disabled):active { background: #232328; }
-.sl-draw:disabled { color: var(--dim); border-color: var(--line); background: transparent; opacity: 1; }
+.sl-draw { min-height: 58px; border-radius: 17px; border: 0; background: linear-gradient(var(--gold-2), var(--gold)); color: var(--on-accent); margin-bottom: 4px;
+  font-family: var(--display); font-weight: 700; font-size: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 5px 0 var(--accent-edge); }
+.sl-draw:not(:disabled):active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-edge); }
+.sl-draw:disabled { color: var(--dim); background: var(--panel); box-shadow: 0 4px 0 var(--edge); opacity: 1; }
 .sl-draw.used { text-decoration: line-through; text-decoration-color: var(--dim); }
 .sl-msg { text-align: center; font-size: 13px; font-weight: 500; color: var(--muted); margin: -2px 0; min-height: 18px; }
 
@@ -201,9 +197,9 @@ body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.
 .sl-combo .txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sl-combo .lbl { font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sl-combo .pt { font-size: 16px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
-.sl-combo.fit { border-color: rgba(214,180,106,.6); background: #18160F; }
+.sl-combo.fit { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in oklab, var(--accent) 9%, var(--surface)); }
 .sl-combo.fit .pt { color: var(--gold-2); }
-.sl-combo[aria-pressed="true"] { border-color: var(--gold); background: #221E13; box-shadow: inset 0 0 0 1px var(--gold); }
+.sl-combo[aria-pressed="true"] { border-color: var(--gold); background: var(--sel); box-shadow: inset 0 0 0 1px var(--gold); }
 .sl-combo[aria-pressed="true"] .pt { color: var(--gold-2); }
 .sl-combo.used { opacity: .35; }
 .sl-combo.used .pt { color: var(--text); font-weight: 600; }
@@ -213,7 +209,7 @@ body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.
 .sl-sq.b { border: 1.5px solid #D4D4D8; }
 .sl-sq.o1 { background: #F06B70; } .sl-sq.o2 { background: #4FD18B; } .sl-sq.o3 { background: #F7CB6B; } .sl-sq.o4 { background: #8CBCFA; } .sl-sq.o5 { background: #D4D4D8; }
 .sl-gap { width: 6px; display: inline-block; }
-.sl-secure { min-height: 54px; border-radius: 12px; border: 0; font-weight: 700; font-size: 16px; color: #0B0A08; background: var(--gold); }
+.sl-secure { min-height: 54px; border-radius: 12px; border: 0; font-weight: 700; font-size: 16px; color: var(--on-accent); background: var(--gold); }
 .sl-secure:active { background: var(--gold-2); }
 .sl-secure.strike { background: transparent; color: var(--bad); border: 1px solid rgba(242,102,110,.5); }
 
@@ -227,12 +223,11 @@ body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.
 .sl-row .gain { min-width: 44px; text-align: right; font-size: 13px; font-weight: 600; color: var(--gold-2); font-variant-numeric: tabular-nums; }
 .sl-row .pos { width: 20px; text-align: right; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
 .sl-row.first .pos { color: var(--gold); }
-.sl-theme .avatar { border-radius: 8px; }
 .sl-mini { display: inline-flex; gap: 1px; }
 .sl-title { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; margin: 0; }
 .sl-sub { color: var(--muted); margin: 0; font-size: 14px; }
 .sl-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
-.sl-chip { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sl-chip { font-size: 11px; font-weight: 600; color: var(--muted); }
 .sl-pills { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 .sl-opt { min-height: 42px; border-radius: 9px; background: transparent; border: 0; font-weight: 600; font-size: 14px; color: var(--muted); }
 .sl-opt[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
@@ -241,10 +236,7 @@ body.sl-body { background: radial-gradient(90% 45% at 50% 0%, rgba(255,255,255,.
 .sl-times span b { display: block; color: var(--text); font-weight: 600; font-size: 12px; }
 .sl-big { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums; }
 .sl-big.zero { color: var(--dim); }
-.sl-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(214,180,106,.4); color: var(--gold-2); }
-.sl-theme .btn { border-radius: 12px; min-height: 52px; font-family: inherit; font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
-.sl-theme .btn:not(.secondary) { background: var(--gold); color: #0B0A08; box-shadow: none; }
-.sl-theme .btn.secondary { background: transparent; border: 1px solid var(--line-2); color: var(--text); font-weight: 600; }
+.sl-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--gold-2); }
 @media (prefers-reduced-motion: reduce) { .sl-strip.spin { animation-duration: 1ms !important; } .sl-ring .prog { animation: none; } }
 `;
 const CSS_EXTRA = `
@@ -260,7 +252,7 @@ const CSS_EXTRA = `
 .sl-load span { display: block; height: 100%; background: var(--gold); transform-origin: left; animation: sl-load linear forwards; }
 @keyframes sl-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .sl-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; font-variant-numeric: tabular-nums; }
-.sl-tag.goal { border: 1px solid rgba(214,180,106,.4); color: var(--gold-2); }
+.sl-tag.goal { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--gold-2); }
 .sl-tag.time { border: 1px solid var(--line-2); color: var(--muted); }
 .sl-row .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; min-width: 40px; }
 .sl-row .bar span { display: block; height: 100%; background: var(--text); }
@@ -277,10 +269,6 @@ const CSS_EXTRA = `
 
 function injectCss() {
   if (document.getElementById('sl-css')) return;
-  const font = document.createElement('link');
-  font.rel = 'stylesheet';
-  font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
-  document.head.appendChild(font);
   const s = document.createElement('style');
   s.id = 'sl-css';
   s.textContent = CSS + CSS_EXTRA;
@@ -295,7 +283,6 @@ const LOCK = 'HALTEN';
 export function mount(ctx) {
   injectCss();
   ctx.root.classList.add('sl-theme');
-  document.body.classList.add('sl-body');
   const { esc, db } = ctx;
   let players = ctx.players;
   let g = null;
@@ -639,8 +626,7 @@ export function mount(ctx) {
         </div>
         ${rulesCard()}<div class="grow"></div>${scoresBtn}`;
     }
-    return `<div class="row between">${chip('Walzenduell')}<span class="label">Haupthandy</span></div>
-      <div class="sl-center" style="margin-top:6px">${hero}<h1 class="sl-title">Walzenduell</h1></div>
+    return `
       ${rulesCard()}
       <div class="stack"><span class="label">Tempo</span>
         <div class="sl-pills">${Object.entries(TEMPOS).map(([id, x]) =>
@@ -853,7 +839,6 @@ export function mount(ctx) {
       ctx.root.removeEventListener('click', onClick);
       ctx.root.removeEventListener('submit', onSubmit);
       ctx.root.classList.remove('sl-theme');
-      document.body.classList.remove('sl-body');
     }
   };
 }

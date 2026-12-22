@@ -120,7 +120,7 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Jede Runde eine Schätzfrage. Alle tippen geheim eine Zahl ein.
       Wer am nächsten dran ist, bekommt die meisten Punkte (100, 80, 60 …). <b>Genau richtig: +${BONUS} Bonus.</b></span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
-    return `<h1>Schätzduell</h1>${rules}
+    return `${rules}
       <div class="card stack" style="gap:16px">${slider(esc, 'rounds', 'Fragen', s.rounds, 3, Math.min(30, FRAGEN.length), 1)}${slider(esc, 'secs', 'Zeit zum Schätzen', s.secs, 10, 60, 5, (v) => v + ' s')}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${players.length >= 2 ? '' : 'disabled'}>${players.length >= 2 ? 'Spiel starten' : 'Mindestens 2 Spieler'}</button>

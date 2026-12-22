@@ -3,7 +3,8 @@
 // ------------------------------------------------------------
 import { db } from './backend.js';
 import { DEMO, MAX_PLAYERS, PHONE, ROOM_PASSWORD_HASH } from './config.js';
-import { GAMES, gameById } from './games.js';
+import { GAMES, GROUPS, gameById } from './games.js';
+import { cover, coverBg } from './covers.js';
 import {
   me, COLORS, cleanCode, session, profile, playersList,
   createRoom, joinRoom, setHostPlays, leaveRoom, kick, closeRoom, startGame, endGame, watchRoom, setupPresence
@@ -22,6 +23,25 @@ const tellParent = (msg) => { try { if (window.parent !== window) window.parent.
 
 if (DEMO) document.body.insertAdjacentHTML('beforeend', '<span class="demo-badge">DEMO</span>');
 
+// Bildschirm zeichnen; gleicher Inhalt bleibt stehen (kein Flackern, Animationen laufen weiter)
+let shown = '';
+function render(html) {
+  if (html === shown) return false;
+  app.innerHTML = shown = html;
+  return true;
+}
+// Farbwelt: Menü = weinrot, jedes Spiel bringt seine eigene mit
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function setTheme(def) {
+  const st = document.documentElement.style;
+  const v = def?.hue != null ? { '--h': def.hue, '--c': def.sat ?? 1, '--ah': def.accent[0], '--ac': def.accent[1], '--al': def.accent[2] } : null;
+  for (const k of ['--h', '--c', '--ah', '--ac', '--al']) v ? st.setProperty(k, v[k]) : st.removeProperty(k);
+  if (themeMeta) themeMeta.content = def ? coverBg(def.id) : '#3A1428';
+}
+const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 7.500l5 4L12 4l4.500 7.500 5-4-2 10h-15z" fill="#FFC247"/><path d="M12 4l4.500 7.500 5-4-2 10H12z" fill="#E09A1C"/><rect x="4.500" y="18.700" width="15" height="2.800" rx="1.400" fill="#FFC247"/></svg>';
+const wordmark = `<span class="wordmark">${CROWN}Partyabend</span>`;
+const PAWN = '<svg viewBox="0 0 11 13" fill="currentColor" aria-hidden="true"><circle cx="5.500" cy="3" r="3"/><path d="M0 13C.3 9 3.500 8.500 3.700 5.500h3.600C7.500 8.500 10.700 9 11 13z"/></svg>';
+
 function toast(text) {
   document.querySelector('.toast')?.remove();
   const t = document.createElement('div');
@@ -31,15 +51,15 @@ function toast(text) {
 }
 
 // Rückfrage als Fenster auf der Seite (confirm() ist in manchen Ansichten gesperrt)
-function sheet({ title, text, ok, cancel = 'Abbrechen', danger = false }) {
+function sheet({ title, text, html = '', ok, cancel = 'Abbrechen', danger = false }) {
   return new Promise((resolve) => {
     document.querySelector('.sheet-bg')?.remove();
     const bg = document.createElement('div');
     bg.className = 'sheet-bg';
     bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-      <h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
+      <h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${html}
       <button class="btn ${danger ? 'danger' : ''}" data-ok>${esc(ok)}</button>
-      <button class="btn secondary" data-no>${esc(cancel)}</button></div>`;
+      ${cancel ? `<button class="btn secondary" data-no>${esc(cancel)}</button>` : ''}</div>`;
     const done = (v) => { bg.remove(); resolve(v); };
     bg.addEventListener('click', (e) => {
       if (e.target.closest('[data-ok]')) done(true);
@@ -66,26 +86,22 @@ function leaveCurrent() {
 // ------------------------------------------------------------
 function showStart(msg) {
   leaveCurrent();
+  shown = '';
   history.replaceState(null, '', location.pathname + keepParams());
   tellParent({ screen: 'start' });
-  const pq = gameById('pquiz');
-  app.innerHTML = `<section class="screen">
-    <div class="brand">
-      <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5l4.4 3.8L12 5.5l4.1 6.8 4.4-3.8-1.8 9H5.3z" fill="#D6B46A"/><rect x="5.3" y="18.8" width="13.4" height="2.2" rx="1.1" fill="#B08A43"/></svg></div>
-      <h1>Partyabend</h1>
-      <p class="muted" style="margin:0">Ein Haupthandy steuert, bis zu ${MAX_PLAYERS} spielen mit.</p>
+  const fan = [['geo', -30], ['meme', 30], ['luegen', -15], ['astro', 15], ['blackjack', 0]];
+  render(`<section class="screen" style="padding-top:max(8px, env(safe-area-inset-top))">
+    <div class="hero" aria-hidden="true">${fan.map(([id, r]) => `<div class="box" style="transform:rotate(${r}deg)">${cover(id)}</div>`).join('')}</div>
+    <div class="start-title"><h1>Partyabend</h1>
+      <p>Ein Handy steuert das Spiel, bis zu ${MAX_PLAYERS} Leute spielen auf ihrem eigenen mit.</p></div>
+    ${msg ? `<div class="notice">${esc(msg)}</div>` : ''}
+    <div class="stack" style="gap:10px">
+      <button class="btn" data-go="join">Raum beitreten</button>
+      <button class="btn secondary" data-go="create">Raum erstellen</button>
     </div>
-    ${msg ? `<div class="card" style="text-align:center">${esc(msg)}</div>` : ''}
-    <button class="btn" data-go="create">Raum erstellen</button>
-    <button class="btn secondary" data-go="join">Raum beitreten</button>
     <div class="grow"></div>
-    <span class="label">Musikquiz</span>
-    <a class="game" href="${pquizHref(esc(pq.external))}">
-      <span class="ic" style="background:${pq.color}">${pq.letter}</span>
-      <span class="tx"><span class="nm">${esc(pq.name)}</span><span class="mt">${esc(pq.meta)}</span></span>
-      <span class="go">›</span>
-    </a>
-  </section>`;
+    <div class="games">${gameButton(gameById('pquiz'), 0)}</div>
+  </section>`);
   app.querySelector('[data-go="create"]').onclick = showCreate;
   app.querySelector('[data-go="join"]').onclick = () => showJoin('');
 }
@@ -95,7 +111,9 @@ function showStart(msg) {
 // ------------------------------------------------------------
 function profileFields(taken = []) {
   const p = profile.get();
-  const color = p.color && !taken.includes(p.color) ? p.color : COLORS.find((c) => !taken.includes(c)) || COLORS[0];
+  const free = COLORS.filter((c) => !taken.includes(c));
+  // ohne gespeicherte Farbe zufällig vorschlagen, sonst starten alle mit derselben
+  const color = p.color && !taken.includes(p.color) ? p.color : free[Math.floor(Math.random() * free.length)] || COLORS[0];
   return `<div class="field"><label class="label" for="name">Dein Name</label>
       <input class="input" id="name" maxlength="14" autocomplete="nickname" value="${esc(p.name || '')}" placeholder="z. B. Piet"></div>
     <div class="field"><span class="label">Deine Farbe</span>
@@ -123,16 +141,17 @@ async function passwordOk(pw) {
 }
 
 function showCreate() {
+  shown = '';
   app.innerHTML = `<section class="screen">
-    <div class="row between"><span class="label">Raum erstellen</span><button class="link" data-back>Zurück</button></div>
-    <h1>Neuer Raum</h1>
+    <div class="topbar">${wordmark}<button class="tool" data-back>Zurück</button></div>
+    <h1 style="margin-top:8px">Raum erstellen</h1>
     <p class="muted" style="margin:0">Dieses Handy wird das Haupthandy: Es wählt die Spiele und steuert den Ablauf.</p>
-    <form class="stack" style="gap:14px">
+    <form class="stack" style="gap:18px">
       <label class="card switch"><span><b>Auf diesem Handy mitspielen</b><br><span class="muted small">Sonst nur Steuerung</span></span>
         <input type="checkbox" id="plays"><span class="track"></span></label>
       <div class="stack" id="prof" hidden style="gap:14px">${profileFields()}</div>
       ${DEMO ? '' : `<div class="stack" style="gap:6px"><label class="label" for="pw">Passwort zum Eröffnen</label>
-        <input class="input" id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="letter-spacing:.3em;font-size:20px"></div>`}
+        <input class="input" id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="letter-spacing:.3em;font-size:22px"></div>`}
       <p class="error" id="err"></p>
       <button class="btn" type="submit">Raum erstellen</button>
     </form>
@@ -173,15 +192,16 @@ function showCreate() {
 // ------------------------------------------------------------
 function showJoin(code) {
   leaveCurrent();
+  shown = '';
   app.innerHTML = `<section class="screen">
-    <div class="row between"><span class="label">Beitreten</span><button class="link" data-back>Zurück</button></div>
-    <h1>Mitspielen</h1>
-    <form class="stack" style="gap:14px">
+    <div class="topbar">${wordmark}<button class="tool" data-back>Zurück</button></div>
+    <h1 style="margin-top:8px">Raum beitreten</h1>
+    <form class="stack" style="gap:18px">
       <div class="field"><label class="label" for="code">Raumcode</label>
         <input class="input code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD"></div>
       ${profileFields()}
       <p class="error" id="err"></p>
-      <button class="btn" type="submit">Beitreten</button>
+      <button class="btn" type="submit">Raum beitreten</button>
     </form>
   </section>`;
   const form = app.querySelector('form');
@@ -219,7 +239,8 @@ function enterRoom(code) {
   leaveCurrent();
   history.replaceState(null, '', location.pathname + keepParams());
   tellParent({ code });
-  cur = { code, room: null, game: null };
+  cur = { code, room: null, game: null, seen: null, filter: 'alle' };
+  shown = '';
   app.innerHTML = '<section class="screen center"><div class="dots"><span></span><span></span><span></span></div></section>';
   cur.stopWatch = watchRoom(code, (room) => onRoom(code, room), () => showStart('Keine Verbindung zur Datenbank.'));
 }
@@ -250,15 +271,12 @@ function onRoom(code, room) {
   else { unmountGame(); isHost ? hostLobby(ctxInfo) : playerLobby(ctxInfo); }
 }
 
-function playersCard(players, { isHost, code }) {
-  return `<div class="card">
-    <div class="row between" style="margin-bottom:4px"><span class="label">Im Raum · ${players.length}/${MAX_PLAYERS}</span></div>
-    <div class="players">${players.length ? players.map((p) => `
-      <div class="player ${p.online === false ? 'off' : ''}">${avatar(p)}<span class="nm">${esc(p.name)}${p.id === me ? ' <span class="muted small">(du)</span>' : ''}</span>
-        ${p.online === false ? '<span class="muted small">offline</span>' : ''}
-        ${isHost && p.id !== me ? `<button class="x" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">✕</button>` : ''}
-      </div>`).join('') : '<div class="empty">Noch niemand da … Scannt den QR-Code oder gebt den Code ein.</div>'}</div>
-  </div>`;
+// Wer ist seit dem letzten Zeichnen neu dazugekommen? (für die Einsetz-Animation)
+function freshIds(players) {
+  const ids = players.map((p) => p.id);
+  const fresh = cur.seen ? ids.filter((id) => !cur.seen.includes(id)) : [];
+  cur.seen = ids;
+  return fresh;
 }
 
 function qrSvg(text) {
@@ -269,50 +287,66 @@ function qrSvg(text) {
 }
 
 function gameButton(g, count) {
-  if (g.soon) return `<div class="game soon"><span class="ic" style="background:${g.color}">${g.letter}</span>
-    <span class="tx"><span class="nm">${esc(g.name)}</span><span class="mt">${esc(g.meta)}</span></span><span class="tag">bald</span></div>`;
-  if (g.external) return `<a class="game" href="${pquizHref(esc(g.external))}"><span class="ic" style="background:${g.color}">${g.letter}</span>
-    <span class="tx"><span class="nm">${esc(g.name)}</span><span class="mt">${esc(g.meta)}</span></span><span class="tag gold">öffnen</span></a>`;
-  const ok = count >= g.min && count <= g.max;
-  const hint = count < g.min ? `ab ${g.min} Spielern` : count > g.max ? `höchstens ${g.max} Spieler` : g.meta;
-  return `<button class="game" data-start="${g.id}" ${ok ? '' : 'disabled'}><span class="ic" style="background:${g.color}">${g.letter}</span>
-    <span class="tx"><span class="nm">${esc(g.name)}</span><span class="mt">${esc(hint)}</span></span><span class="go">›</span></button>`;
+  const range = g.min ? `<span class="n">${PAWN}${g.min}–${g.max}</span>` : '';
+  const body = (mt) => `${cover(g.id)}${range}<span class="tx"><span class="nm">${esc(g.name)}</span>${mt}</span>`;
+  if (g.soon) return `<div class="game soon">${body(`<span class="mt">${esc(g.meta)}</span>`)}</div>`;
+  if (g.external) return `<a class="game wide" href="${pquizHref(esc(g.external))}">${body(`<span class="mt">${esc(g.meta)}</span>`)}</a>`;
+  const need = count < g.min ? `Ab ${g.min} Spielern` : count > g.max ? `Höchstens ${g.max} Spieler` : '';
+  return `<button class="game" data-start="${g.id}" ${need ? 'disabled' : ''}>${body(need ? `<span class="mt need">${need}</span>` : `<span class="mt">${esc(g.meta)}</span>`)}</button>`;
 }
 
 function hostLobby({ code, room, isPlayer, players }) {
   const p = profile.get();
-  app.innerHTML = `<section class="screen">
-    <div class="row between"><span class="label">Partyabend · Raum</span><span class="label">Haupthandy</span></div>
-    <div class="card join-box">
-      <div class="qr">${qrSvg(joinUrl(code))}</div>
-      <div class="stack" style="gap:6px">
-        <span class="label">Raumcode</span>
-        <span class="roomcode" style="text-align:left">${code}</span>
-        <span class="muted small">QR-Code scannen oder auf der Seite „Raum beitreten“ den Code eingeben.</span>
-      </div>
+  const fresh = freshIds(players);
+  const f = cur.filter;
+  const test = gameById('test');
+  const list = GAMES.filter((g) => g.id !== 'test' && (f === 'alle' || g.group === f));
+  const changed = render(`<section class="screen">
+    <div class="topbar">${wordmark}<button class="tool" data-close>Raum schließen</button></div>
+    <div class="card invite">
+      <div class="txt"><span class="label">Raumcode</span>
+        <div class="tiles" role="text" aria-label="${code}">${[...code].map((c) => `<span class="tile">${c}</span>`).join('')}</div>
+        <span class="muted small">Code eingeben oder QR-Code scannen</span></div>
+      <button class="qr" data-qr aria-label="QR-Code groß anzeigen">${qrSvg(joinUrl(code))}</button>
     </div>
-    ${playersCard(players, { isHost: true, code })}
-    <label class="card switch"><span><b>Auf diesem Handy mitspielen</b>${isPlayer ? `<br><span class="muted small">als ${esc(room.players[me].name)}</span>` : ''}</span>
-      <input type="checkbox" id="plays" ${isPlayer ? 'checked' : ''}><span class="track"></span></label>
-    <div class="stack" id="prof" hidden style="gap:14px">${profileFields(players.map((x) => x.color))}
-      <button class="btn secondary" id="joinSelf">Mitspielen</button></div>
-    <span class="label" style="margin-top:4px">Spiel wählen</span>
-    <div class="games">${GAMES.map((g) => gameButton(g, players.length)).join('')}</div>
-    <button class="link" data-close>Raum schließen</button>
-  </section>`;
+    <div class="card stack" style="gap:14px">
+      <div class="row between"><h2>Mitspieler</h2><span class="muted small">${players.length} von ${MAX_PLAYERS}</span></div>
+      <div class="seats players">${players.map((x) => `
+        <div class="player ${x.online === false ? 'off' : ''} ${fresh.includes(x.id) ? 'new' : ''}">${avatar(x)}<span class="nm">${esc(x.name)}</span>
+          ${x.id !== me ? `<button class="x" data-kick="${esc(x.id)}" aria-label="${esc(x.name)} entfernen"></button>` : ''}</div>`).join('')}
+        ${players.length < MAX_PLAYERS ? Array.from({ length: Math.max(1, 5 - players.length) }, () => '<div class="player seat-free" aria-hidden="true"><span class="avatar"></span><span class="nm">frei</span></div>').join('') : ''}</div>
+      <label class="switch"><span><b>Auf diesem Handy mitspielen</b>${isPlayer ? `<br><span class="muted small">Du spielst als ${esc(room.players[me].name)} mit</span>` : ''}</span>
+        <input type="checkbox" id="plays" ${isPlayer ? 'checked' : ''}><span class="track"></span></label>
+      <div class="stack" id="prof" hidden style="gap:16px">${profileFields(players.map((x) => x.color))}
+        <button class="btn secondary" id="joinSelf">Mitspielen</button></div>
+    </div>
+    <h2 style="margin-top:8px;font-size:27px;font-weight:800">Was spielen wir?</h2>
+    <div class="filters">${GROUPS.map(([id, n]) => `<button data-filter="${id}" aria-pressed="${f === id}">${esc(n)}</button>`).join('')}</div>
+    <div class="games">${list.map((g) => gameButton(g, players.length)).join('')}</div>
+    <button class="testlink" data-start="test" ${players.length ? '' : 'disabled'} style="margin-top:6px">${cover('test')}<span><b>${esc(test.name)}</b><span class="muted small">${esc(test.meta)}</span></span></button>
+  </section>`);
+  if (!changed) return;
 
   app.querySelectorAll('[data-start]').forEach((b) => b.onclick = () => { b.disabled = true; startGame(code, b.dataset.start); });
+  app.querySelectorAll('[data-filter]').forEach((b) => b.onclick = () => {
+    const x = app.querySelector('.filters').scrollLeft;
+    cur.filter = b.dataset.filter;
+    hostLobby({ code, room: cur.room, isPlayer: !!cur.room.players?.[me]?.name, players: playersList(cur.room) });
+    app.querySelector('.filters').scrollLeft = x;
+  });
+  app.querySelector('[data-qr]').onclick = () => sheet({ title: 'Zum Mitspielen scannen', html: `<div class="qr-big">${qrSvg(joinUrl(code))}</div>
+    <div class="tiles" style="justify-content:center;margin:10px 0 12px">${[...code].map((c) => `<span class="tile" style="flex:0 0 50px">${c}</span>`).join('')}</div>`, ok: 'Fertig', cancel: '' });
   app.querySelectorAll('[data-kick]').forEach((b) => b.onclick = () => {
     const pl = players.find((x) => x.id === b.dataset.kick);
     sheet({ title: `${pl?.name || 'Spieler'} entfernen?`, ok: 'Entfernen', danger: true }).then((y) => y && kick(code, b.dataset.kick));
   });
-  app.querySelector('[data-close]').onclick = async () => { if (await sheet({ title: 'Raum schließen?', text: 'Alle fliegen raus.', ok: 'Raum schließen', danger: true })) closeRoom(code); };
+  app.querySelector('[data-close]').onclick = async () => { if (await sheet({ title: 'Raum schließen?', text: 'Alle Mitspieler verlassen damit den Raum.', ok: 'Raum schließen', danger: true })) closeRoom(code); };
   const plays = app.querySelector('#plays');
   plays.onchange = () => {
     if (plays.checked) {
       if (p.name && !players.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) setHostPlays(code, true, p);
       else { app.querySelector('#prof').hidden = false; bindColors(app); }
-    } else setHostPlays(code, false);
+    } else { app.querySelector('#prof').hidden = true; setHostPlays(code, false); }
   };
   app.querySelector('#joinSelf').onclick = (e) => {
     e.preventDefault();
@@ -324,23 +358,29 @@ function hostLobby({ code, room, isPlayer, players }) {
   };
 }
 
+// Warteraum der Mitspieler: alle sitzen um den Tisch, man selbst vorne
 function playerLobby({ code, room, players }) {
-  const mine = room.players[me];
-  app.innerHTML = `<section class="screen">
-    <div class="row between"><span class="label">Raum ${code}</span>
-      <span class="chip">${avatar(mine)}${esc(mine.name)}</span></div>
+  const fresh = freshIds(players);
+  const i0 = Math.max(0, players.findIndex((p) => p.id === me));
+  const n = players.length;
+  const size = n > 12 ? 38 : n > 8 ? 44 : 54;
+  const seats = players.map((p, i) => {
+    const a = Math.PI / 2 + ((i - i0) / n) * Math.PI * 2;
+    const x = 50 + 40 * Math.cos(a), y = 48 + 40 * Math.sin(a);
+    return `<div class="seat ${p.id === me ? 'me' : ''} ${p.online === false ? 'off' : ''} ${fresh.includes(p.id) ? 'new' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--s:${size}px">${avatar(p)}<span class="nm">${esc(p.name)}</span></div>`;
+  }).join('');
+  const changed = render(`<section class="screen">
+    <div class="topbar">${wordmark}<button class="tool" data-leave>Verlassen</button></div>
     <div class="grow"></div>
-    <div class="stack" style="align-items:center;text-align:center;gap:12px">
-      ${avatar(mine, 'big')}
-      <h1>Du bist drin!</h1>
-      <p class="muted" style="margin:0">Warte, bis das Haupthandy ein Spiel startet.</p>
-      <div class="dots"><span></span><span></span><span></span></div>
-      ${room.hostOnline === false ? '<p class="small" style="color:var(--danger);margin:0">Das Haupthandy ist gerade offline.</p>' : ''}
+    <div class="stack" style="text-align:center;gap:6px">
+      <h1 style="font-size:36px">Du bist drin!</h1>
+      <p class="muted" style="margin:0">${room.hostOnline === false ? '<span style="color:var(--danger)">Das Haupthandy ist gerade offline.</span>' : 'Gleich startet das Haupthandy ein Spiel.'}</p>
     </div>
+    <div class="table"><div class="felt"><div class="deck">${cover('imposter')}${cover('zeichnen')}${cover('schiffe')}</div></div>${seats}</div>
     <div class="grow"></div>
-    ${playersCard(players, { isHost: false, code })}
-    <button class="link" data-leave>Raum verlassen</button>
-  </section>`;
+    <p class="muted small" style="text-align:center;margin:0">Raum ${code}, ${n === 1 ? '1 Spieler' : `${n} Spieler`} am Tisch</p>
+  </section>`);
+  if (!changed) return;
   app.querySelector('[data-leave]').onclick = async () => { if (await sheet({ title: 'Raum verlassen?', ok: 'Verlassen', danger: true })) { await leaveRoom(code); showStart(); } };
 }
 
@@ -351,10 +391,15 @@ function unmountGame() {
   if (!cur?.game) return;
   try { cur.game.inst?.unmount(); } catch (e) { console.error(e); }
   cur.game = null;
+  shown = '';
+  document.querySelector('.curtain')?.remove();
+  app.classList.remove('in-setup');
+  setTheme(null);
 }
 
 async function showGame({ code, room, isHost, isPlayer, players }) {
   const roomView = { ...room, playersList: players };
+  app.classList.toggle('in-setup', room.gameData?.phase === 'setup');
   if (cur.game && cur.game.id === room.game) {
     cur.game.inst?.update(roomView);
     return;
@@ -363,8 +408,19 @@ async function showGame({ code, room, isHost, isPlayer, players }) {
   const def = gameById(room.game);
   const token = {};
   cur.game = { id: room.game, inst: null, token };
-  app.innerHTML = `<div class="gbar"><span class="label">${esc(def?.name || 'Spiel')}</span>
-      <button class="gx" id="gexit">${isHost ? 'Spiel beenden' : 'Verlassen'}</button></div>
+  shown = '';
+  setTheme(def);
+  app.classList.toggle('in-setup', room.gameData?.phase === 'setup');
+  scrollTo(0, 0);
+  if (def && !room.gameData) {   // frisch gestartet → Titelbild auf allen Handys
+    document.querySelector('.curtain')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `<div class="curtain" aria-hidden="true"><div class="box">${cover(def.id)}</div><b>${esc(def.name)}</b></div>`);
+    const c = document.querySelector('.curtain');
+    setTimeout(() => c.remove(), 1600);
+  }
+  app.innerHTML = `<div class="gbar"><span class="mini">${cover(def?.id)}</span><span class="gname">${esc(def?.name || 'Spiel')}</span>
+      <button class="tool" id="gexit">${isHost ? 'Beenden' : 'Verlassen'}</button></div>
+    <div class="gtitle">${cover(def?.id)}<strong>${esc(def?.name || '')}</strong></div>
     <div id="game-root"><div class="grow"></div><div class="dots" style="align-self:center"><span></span><span></span><span></span></div><div class="grow"></div></div>`;
   const root = app.querySelector('#game-root');
   app.querySelector('#gexit').onclick = async () => {

@@ -110,7 +110,7 @@ const CSS = `
 .kb-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kb-pack { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; font: inherit; }
 .kb-pack b { font-size: 15px; padding-right: 22px; } .kb-pack span { font-size: 12px; color: var(--muted); line-height: 1.3; }
-.kb-pack[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; box-shadow: inset 0 0 0 1px var(--accent); }
+.kb-pack[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); box-shadow: inset 0 0 0 1px var(--accent); }
 .kb-pack[aria-pressed="true"]::after { content: '✓'; position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #1A1406; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
 .kb-pack.adult { border-color: rgba(242,102,110,.35); }
 .kb-pack.adult[aria-pressed="true"] { border-color: #F2666E; background: #24110F; box-shadow: inset 0 0 0 1px #F2666E; }
@@ -260,7 +260,7 @@ export function mount(ctx) {
       Jede überstandene Runde bringt 1 Punkt.</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><div class="kb-bomb small">${BOMB}</div><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p>
       <button class="kb-sound" data-a="sound">${soundOn ? '🔊 Ton an' : '🔇 Ton aus'}</button></div><div class="grow"></div>${rules}`;
-    return `<h1>Kategorienblitz</h1>${rules}
+    return `${rules}
       <div class="stack"><div class="row between"><span class="label">Kategorien</span><span class="muted small">${pool().length} Kategorien</span></div>
         <div class="kb-packs">${PAKETE.map((p) => `<button class="kb-pack ${p.adult ? 'adult' : ''}" data-a="pack" data-v="${p.id}" aria-pressed="${(s.packs?.length ? s.packs : STANDARD).includes(p.id)}">
           ${p.adult ? '<span class="kb-18">18+</span>' : ''}<b>${esc(p.name)}</b><span>${esc(p.desc)} · ${p.kat.length}</span></button>`).join('')}</div></div>

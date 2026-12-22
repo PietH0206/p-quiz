@@ -132,7 +132,7 @@ const CSS = `
 .bj-pills button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .bj-bankers { display: flex; flex-wrap: wrap; gap: 6px; }
 .bj-bankers button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 6px; border-radius: 20px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; }
-.bj-bankers button[aria-pressed="true"] { border-color: var(--accent); background: #1A170F; }
+.bj-bankers button[aria-pressed="true"] { border-color: var(--accent); background: var(--sel); }
 @media (prefers-reduced-motion: reduce) { .bj-card.deal, .bj-card.flip, .bj-chip.fly, .bj-gain, .bj-coins i { animation: none !important; } }
 `;
 
@@ -456,7 +456,7 @@ export function mount(ctx) {
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt den Tisch ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
     const bankOpts = `<button data-a="bank" data-v="pc" aria-pressed="${s.bank === 'pc'}">🎰 Computer</button>${players.map((p) => `<button data-a="bank" data-v="${esc(p.id)}" aria-pressed="${s.bank === p.id}">${A(p, 26)}${esc(p.name)}</button>`).join('')}`;
     const n = players.filter((p) => p.id !== (s.bank !== 'pc' ? s.bank : null)).length;
-    return `<h1>Blackjack</h1>${rules}
+    return `${rules}
       <div class="stack"><span class="label">Wer ist die Bank?</span><div class="bj-bankers">${bankOpts}</div></div>
       <div class="card stack" style="gap:16px">
         ${slider(esc, 'start', 'Startkapital', s.start, 100, 10000, 100, fmt)}

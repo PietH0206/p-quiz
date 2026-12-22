@@ -259,7 +259,7 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Alle bekommen geheim dasselbe Wort – nur der Imposter nicht.
       Reihum sagt jeder ein passendes Wort, dann wird abgestimmt, wer der Imposter ist.</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="imp-center"><h1 class="imp-q">Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
-    return `<h1>Imposter</h1>${rules}
+    return `${rules}
       <div class="stack"><span class="label">Begriffe</span>
         <div class="imp-pills">${[['ohne', 'Ohne 18+'], ['mit', 'Mit 18+'], ['nur', 'Nur 18+']].map(([v, l]) => `<button data-a="adult" data-v="${v}" aria-pressed="${mode === v}" class="${v !== 'ohne' ? 'adult' : ''}">${l}</button>`).join('')}</div>
         <span class="muted small">${n} Begriffe im Topf${mode !== 'ohne' ? ' · inklusive Partys, Dating und Peinliches für Erwachsene' : ''}</span></div>
@@ -272,7 +272,7 @@ export function mount(ctx) {
   function viewReveal() {
     const starter = byId(g.starter);
     const isImp = g.imposter === ctx.me;
-    let html = `<div class="row between">${pill(`Imposter · Runde ${g.round}`)}${ctx.isPlayer ? chip(byId(ctx.me)) : ''}</div>`;
+    let html = `<div class="row between">${pill(`Runde ${g.round}`)}${ctx.isPlayer ? chip(byId(ctx.me)) : ''}</div>`;
 
     if (ctx.isPlayer) {
       html += `<div class="grow"></div>`;
@@ -369,7 +369,7 @@ export function mount(ctx) {
     const votesForImp = tally[g.imposter] || 0;
 
     let html = `
-      <div class="row between">${pill(`Imposter · Runde ${g.round}`)}</div>
+      <div class="row between">${pill(`Runde ${g.round}`)}</div>
       <div class="imp-center" style="margin-top:8px">
         ${avatar(imp, 'big')}
         <h1 class="imp-q">${esc(imp.name)} war der Imposter!</h1>

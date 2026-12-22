@@ -24,7 +24,7 @@ export const FRAGEN = [
 
 const CSS = `
 .gg-group { padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-.gg-group.hit { border-color: rgba(214,180,106,.55); background: #17140D; }
+.gg-group.hit { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: var(--sel); }
 .gg-group.mine { box-shadow: inset 3px 0 0 var(--accent); }
 .gg-group .t { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
 .gg-group .t .n { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -122,7 +122,7 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:6px"><span class="label">So geht’s</span><span class="small" style="line-height:1.45">Eine offene Frage – jeder schreibt geheim eine Antwort.
       Ziel: dasselbe denken wie die anderen. <b>100 Punkte für jeden Mitspieler</b> mit der gleichen Antwort. Groß-/Kleinschreibung und kleine Tippfehler sind egal.</span></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p><div class="dots"><span></span><span></span><span></span></div></div><div class="grow"></div>${rules}`;
-    return `<h1>Gedankengleich</h1>${rules}
+    return `${rules}
       <div class="card stack" style="gap:16px">${slider(esc, 'rounds', 'Runden', s.rounds, 3, 20, 1)}${slider(esc, 'secs', 'Zeit pro Frage', s.secs, 10, 45, 5, (v) => v + ' s')}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${players.length >= 3 ? '' : 'disabled'}>${players.length >= 3 ? 'Spiel starten' : 'Mindestens 3 Spieler'}</button>
