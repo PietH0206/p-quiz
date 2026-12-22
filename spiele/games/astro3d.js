@@ -12,7 +12,7 @@ const K = 0.2;                       // Brettprozent → Weltmaß (Brett ist 20 
 const STEP = 230, ZOOM = 420;        // ms pro Feld bzw. für den Kameraschwenk
 // Wie lange dauert ein Zug auf dem Bildschirm? (Das Haupthandy wartet so lange mit dem nächsten.)
 export const moveMs = (from, to, hit) => ZOOM + (from < 0 ? 1050 : (to - from) * STEP) + 800 + (hit ? 650 : 0);
-export const WARP_MS = 2100, SWAP_MS = 2300, DICE_MS = 1050;
+export const WARP_MS = 2100, SWAP_MS = 2300, DICE_MS = 2050;   // Rollen, liegen bleiben, in die Leiste fliegen
 
 export async function createSpace(host) {
   let T;
@@ -129,13 +129,15 @@ export async function createSpace(host) {
   const rockGlow = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
   // ---------- Würfel ----------
-  const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  const faceTex = (n) => tex(128, 128, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; for (const k of PIPS[n]) { x.beginPath(); x.arc(30 + (k % 3) * 34, 30 + Math.floor(k / 3) * 34, 12.5, 0, 7); x.fill(); } });
-  const dieMats = [3, 4, 1, 6, 2, 5].map((n) => new T.MeshStandardMaterial({ color: '#2B2160', roughness: .6, metalness: 0, emissiveMap: faceTex(n), emissive: '#ffffff', emissiveIntensity: 1.6 }));   // +x −x +y −y +z −z
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  // weiß mit dunklen Augen: auf jedem Hintergrund sofort lesbar
+  const faceTex = (n) => tex(256, 256, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#1B1140'; for (const k of PIPS[n]) { x.beginPath(); x.arc(58 + (k % 3) * 70, 58 + Math.floor(k / 3) * 70, n === 1 ? 36 : 27, 0, 7); x.fill(); } });
+  const dieMats = [3, 4, 1, 6, 2, 5].map((n) => { const map = faceTex(n); return new T.MeshStandardMaterial({ map, roughness: .55, emissiveMap: map, emissive: '#FFFFFF', emissiveIntensity: .38 }); });   // +x −x +y −y +z −z
   const FACE = { 3: [0, -Math.PI / 2], 4: [0, Math.PI / 2], 1: [Math.PI / 2, 0], 6: [-Math.PI / 2, 0], 2: [0, 0], 5: [0, Math.PI] };
   const die = new Mesh(new T.RoundedBoxGeometry(1, 1, 1, 4, .14), dieMats); die.visible = false; cam.add(die);
-  const dieGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, depthTest: false })); dieGlow.visible = false; cam.add(dieGlow);
-  dieMats.forEach((m) => { m.depthTest = true; });
+  const dieGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); dieGlow.visible = false; cam.add(dieGlow);
+  const veil = new Mesh(new T.PlaneGeometry(60, 60), new T.MeshBasicMaterial({ color: '#04030D', transparent: true, opacity: 0, depthWrite: false })); veil.position.z = -13; veil.visible = false; cam.add(veil);   // dunkelt das Brett hinter dem Würfel ab
+  let onDie = null, dieSlot = null;
 
   // ---------- Brett ----------
   let B = null, colors = [], root = null, tiles, rings, flows = [], spots = [], kick = [], rockets = {}, items = {}, stations = [], key = '', my = 0, core = null;
@@ -294,15 +296,19 @@ export async function createSpace(host) {
     list.forEach((c, i) => { const u = c.r.userData; u.s = c.to; u.free = false; u.lean = 0; u.flame.visible = false; wave(b[i], colors[u.seat], 2.4, 500); burst(b[i], colors[u.seat], 16, 2.4, .5); });
     await zoomOut();
   }
-  async function rollDie(n, seat) {
-    const col = new Color(colors[seat] || '#FFFFFF'); dieMats.forEach((m) => { m.emissive.copy(col).lerp(new Color('#FFFFFF'), .45); m.color.copy(col).multiplyScalar(.2); });
-    const z = -9, hh = Math.tan(cam.fov * Math.PI / 360) * 9, size = Math.min(2.1, hh * cam.aspect * .52), qEnd = new T.Quaternion().setFromEuler(new T.Euler(.22, -.28, 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(FACE[n][0], FACE[n][1], 0)));
-    const q0 = new T.Quaternion().setFromEuler(new T.Euler(rnd(6, 9), rnd(5, 8), rnd(-3, 3))), axis = V(rnd(.6, 1), rnd(-.8, .8), rnd(-.5, .5)).normalize(), qs = new T.Quaternion();
-    die.visible = dieGlow.visible = true; dieGlow.material.color.copy(col); die.scale.setScalar(size); void q0;
-    await tween(DICE_MS - 100, (k) => { const e = 1 - (1 - k) ** 3; die.position.set((1 - e) * hh * cam.aspect * 1.1, -hh * 1.2 * (1 - e) + Math.abs(Math.sin(k * Math.PI * 2.5)) * (1 - k) * 2.2, z); qs.setFromAxisAngle(axis, (1 - e) * 16); die.quaternion.copy(qEnd).premultiply(qs); dieGlow.position.copy(die.position); dieGlow.position.z -= 1; dieGlow.scale.setScalar(size * 3.6); dieGlow.material.opacity = .25 + .35 * k; });
-    await tween(330, (k) => { die.scale.setScalar(size * (1 + Math.sin(k * Math.PI) * .12)); });
-    await tween(190, (k) => { die.scale.setScalar(size * Math.max(.01, 1 - k)); die.position.y = -hh * .8 * k; dieGlow.material.opacity = .6 * (1 - k); });
-    die.visible = dieGlow.visible = false;
+  async function rollDie(n, seat, rollN) {
+    const col = colors[seat] || '#FFFFFF', z = -9, hh = Math.tan(cam.fov * Math.PI / 360) * 9, size = Math.min(2.2, hh * cam.aspect * .62);
+    const Qe = (a, b, c = 0) => new T.Quaternion().setFromEuler(new T.Euler(a, b, c));
+    const qEnd = Qe(.13, -.15).multiply(Qe(...FACE[n]));                  // Ergebnis liegt fast gerade vor der Kamera
+    const axis = V(rnd(.6, 1), rnd(-.9, .9), rnd(-.5, .5)).normalize(), qs = new T.Quaternion(), halo = (k) => { dieGlow.position.copy(die.position); dieGlow.position.z -= 1.6; dieGlow.scale.setScalar(die.scale.x * 3.8); dieGlow.material.opacity = k; };
+    die.visible = dieGlow.visible = veil.visible = true; dieGlow.material.color.set(col); die.scale.setScalar(size);
+    await tween(780, (k) => { const e = 1 - (1 - k) ** 2.6; die.position.set((1 - e) * hh * cam.aspect * 1.2, -hh * 1.1 * (1 - e) + Math.abs(Math.sin(k * Math.PI * 2.5)) * (1 - k) * 2.2, z); qs.setFromAxisAngle(axis, (1 - e) * 15); die.quaternion.copy(qEnd).premultiply(qs); veil.material.opacity = .5 * e; halo(.3 * e); });
+    die.quaternion.copy(qEnd); die.position.set(0, 0, z); onDie?.(n, rollN);
+    await tween(870, (k) => { die.scale.setScalar(size * (1 + Math.sin(Math.min(1, k * 3.2) * Math.PI) * .16)); halo(.45 + .25 * Math.sin(Math.min(1, k * 3.2) * Math.PI)); });
+    // Ziel: der Würfel in der Leiste unten
+    const box = dieSlot?.(), to = box ? V((box.x / W * 2 - 1) * hh * cam.aspect, (H / 2 - (box.y - (inset.top - inset.bottom) / 2)) * 2 * hh / H, z) : V(0, -hh, z), small = box ? box.size * 2 * hh / H * .9 : .1;
+    await tween(300, (k) => { const e = ease(k); die.position.lerpVectors(V(0, 0, z), to, e); die.scale.setScalar(size + (small - size) * e); veil.material.opacity = .5 * (1 - e); halo(.45 * (1 - e)); });
+    die.visible = dieGlow.visible = veil.visible = false;
   }
 
   // ---------- Spielstand übernehmen ----------
@@ -327,7 +333,7 @@ export async function createSpace(host) {
     if (snap) { if (waiting) { skip = true; enqueue(() => { skip = false; settle(); }); } else settle(); }
     const newRoll = still && rollSeen !== null && st.rollN !== rollSeen && st.die && st.turnSeat >= 0; rollSeen = st.rollN ?? null;
     if (!snap) {
-      if (newRoll) { const { die: d, turnSeat: s } = st; enqueue(() => rollDie(d, s)); }
+      if (newRoll) { const { die: d, turnSeat: s, rollN } = st; enqueue(() => rollDie(d, s, rollN)); }
       if (list.length) {
         const movers = list.filter((c) => c.to >= 0), hits = list.filter((c) => c.to < 0);
         if (movers.length === 2) enqueue(() => swap(movers));
@@ -425,7 +431,7 @@ export async function createSpace(host) {
     spot: (seat, s, i) => spotIdx(seat, s, i),
     gap() { const a = this.project(0), b = this.project(1); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
     get busy() { return waiting > 0; }, get dragged() { return performance.now() - moved < 250; },
-    idle: () => chain, frame(fn) { onFrame = fn; }, resize,
+    idle: () => chain, frame(fn) { onFrame = fn; }, dice(slot, landed) { dieSlot = slot; onDie = landed; }, resize,
     dispose() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.removeEventListener('pointerdown', down); removeEventListener('pointermove', mv); removeEventListener('pointerup', upE); removeEventListener('pointercancel', upE); disposeTree(scene); rocketMat.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove(); }
   };
 }

@@ -149,6 +149,8 @@ const CSS = `
 .ma-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ma-who b { font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--c); } .ma-who span { font-size: 14px; line-height: 1.3; color: #E4DEFF; }
 .ma-dice { width: 64px; height: 64px; perspective: 400px; flex: none; }
+.ma-dice.wait { border-radius: 14px; box-shadow: inset 0 0 0 2.5px rgba(255,255,255,.28); } .ma-dice.wait .ma-cube { opacity: 0; transition: none; }
+.ma:not(.flat) .ma-cube { transition: none; }
 .ma-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.2,1.2,.3,1); }
 .ma-cube.roll { animation: ma-roll .9s cubic-bezier(.3,.6,.3,1); }
 @keyframes ma-roll { 0% { transform: rotateX(0) rotateY(0) translateY(0); } 40% { transform: rotateX(540deg) rotateY(320deg) translateY(-26px); } 100% { transform: var(--end); } }
@@ -273,7 +275,7 @@ export function mount(ctx) {
     }
     // nur eine Möglichkeit? dann nach kurzer Pause selbst ziehen
     if (t.step === 'move' && t.moves?.length === 1 && !autoTimer) {
-      autoTimer = setTimeout(() => { autoTimer = null; if (g.turn?.n === t.n && g.turn.step === 'move') doMove(t.moves[0]); }, DICE_MS + 800);
+      autoTimer = setTimeout(() => { autoTimer = null; if (g.turn?.n === t.n && g.turn.step === 'move') doMove(t.moves[0]); }, DICE_MS + 350);
     }
     timer.arm(`t${t.n}-${t.step}`, t.start + g.settings.secs * 1000 + 600, () => { if (g.turn?.n === t.n) autoAct(); });
   }
@@ -330,7 +332,7 @@ export function mount(ctx) {
       return;
     }
     write({ ...base, turn: { ...t, step: 'done', die: d, moves: null, rollN: t.rollN + 1 }, msg: `${log} – kein Zug möglich` });
-    setTimeout(() => nextTurn(), DICE_MS + 850);
+    setTimeout(() => nextTurn(), DICE_MS + 450);
   }
   function doMove(i) {
     const t = g.turn; if (t.step !== 'move') return;
@@ -451,7 +453,7 @@ export function mount(ctx) {
     const act = (a) => db.set(`${ctx.path}/act`, { pid: id, n: g.turn.n, ...a });
     const best = (list, score, noise) => list.map((x) => [x, score(x) + gauss() * noise]).sort((a, b) => b[1] - a[1])[0][0];
     const noise = [40, 10, 0][lvl];
-    return { key: `${t.n}-${t.rollN}-${t.step}`, wait: t.step === 'roll' ? between(600, 1000) : between(1700, 2300),
+    return { key: `${t.n}-${t.rollN}-${t.step}`, wait: t.step === 'roll' ? between(600, 1000) : DICE_MS + between(250, 800),
       run: () => {
         if (t.step === 'roll') return act({ a: 'roll' });
         if (t.step === 'move') return act({ a: 'move', i: best(t.moves, (i) => moveScore(id, i, t.die), noise) });
@@ -549,7 +551,10 @@ export function mount(ctx) {
     loading = true;
     const made = await createSpace(ctx.root.querySelector('.ma-view'));
     if (gone) { made?.dispose(); return; }
-    space = made; space?.frame(placeHits); draw();
+    space = made; space?.frame(placeHits);
+    space?.dice(() => { const r = ctx.root.querySelector('.ma-dice')?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width }; },
+      (n, rollN) => { shownDie = n; shownRoll = rollN; draw(); });   // gelandet: jetzt darf auch der Text das Ergebnis nennen
+    draw();
   }
   // Spielstand so aufbereiten, wie ihn die 3D-Szene braucht
   function feed() {
@@ -589,7 +594,8 @@ export function mount(ctx) {
   }
   function diceHtml() {
     const d = shownDie, rolling = flat() && g.turn?.rollN !== lastRollN && lastRollN !== null;
-    return `<div class="ma-dice"><div class="ma-cube ${rolling ? 'roll' : ''}" style="--end:${FACE_ROT[d]};transform:${FACE_ROT[d]}">${diceFaces()}</div></div>`;
+    const hide = !flat() && busy3d() && g.turn?.rollN !== shownRoll;   // während der große Würfel rollt, steht unten keine alte Zahl
+    return `<div class="ma-dice ${hide ? 'wait' : ''}"><div class="ma-cube ${rolling ? 'roll' : ''}" style="--end:${FACE_ROT[d]};transform:${FACE_ROT[d]}">${diceFaces()}</div></div>`;
   }
   function eventOverlay() {
     const t = g.turn;
