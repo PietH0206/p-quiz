@@ -9,6 +9,7 @@
 // Ablauf: setup → bet → play → dealer → result → bet … → final
 // ------------------------------------------------------------
 import { css, shuffle, avatar, slider, hostTimer, paint } from './kit.js';
+import { between, gauss, humansDone } from '../js/bots.js';
 
 const DECKS = 6;
 const CHIP_VALUES = [5, 25, 100, 500];
@@ -326,6 +327,39 @@ export function mount(ctx) {
     db.update(ctx.path, { settings });
   }
 
+  // ---------- Computer: sieht nur die offene Karte der Bank ----------
+  function botPlay(id, lvl) {
+    const hand = handsOf(id)[g.turn.h], cards = hand.cards, { t, soft } = total(cards);
+    const up = valueOf(rankOf(g.dealer.cards[0]));
+    const two = cards.length === 2, rich = chipsOf(id) >= hand.bet;
+    if (lvl === 0) return Math.random() < .15 ? (Math.random() < .5 ? 'hit' : 'stand') : t < 15 ? 'hit' : 'stand';   // spielt nach Gefühl
+    const v = valueOf(rankOf(cards[0]));
+    if (lvl === 2 && two && rich && handsOf(id).length === 1 && v === valueOf(rankOf(cards[1]))) {
+      if (v === 11 || v === 8 || (v === 9 && ![7, 10, 11].includes(up)) || ([2, 3, 7].includes(v) && up <= 7) || (v === 6 && up <= 6)) return 'split';
+    }
+    if (soft) return t >= 19 || (t === 18 && up <= 8) ? 'stand' : 'hit';
+    if (two && rich && ((t === 11 && up < 11) || (t === 10 && up < 10) || (lvl === 2 && t === 9 && up >= 3 && up <= 6))) return 'double';
+    if (t >= 17) return 'stand';
+    if (t >= 13) return up <= 6 ? 'stand' : 'hit';
+    return t === 12 && up >= 4 && up <= 6 ? 'stand' : 'hit';
+  }
+  function bot(id, lvl) {
+    if (g?.phase === 'bet') {
+      const chips = chipsOf(id), { min, max } = g.settings;
+      if (id === bankId() || chips < min || g.bets?.[id]?.ok) return null;
+      const ok = (p) => p.id === bankId() || chipsOf(p.id) < min || g.bets?.[p.id]?.ok;
+      return { key: `b${g.round}`, wait: between(1200, 4000), hurry: humansDone(players, ok),
+        run: () => {
+          const want = chips * (lvl === 0 ? between(.02, .25) : between(.04, .1));
+          return db.set(`${ctx.path}/bets/${id}`, { v: Math.max(min, Math.min(max, chips, Math.round(want / 5) * 5)), ok: true });
+        } };
+    }
+    const t = g?.turn;
+    if (g?.phase !== 'play' || g.act || t?.pid !== id || !handsOf(id)[t.h] || handsOf(id)[t.h].done) return null;
+    return { key: `t${t.n}-${t.h}-${handsOf(id)[t.h].cards.length}`, wait: Math.max(0, t.start - Date.now()) + between(1000, 1900),
+      run: () => db.set(`${ctx.path}/act`, { pid: id, a: botPlay(id, lvl), n: g.turn.n }) };
+  }
+
   // =========================================================
   // Eingaben
   // =========================================================
@@ -569,6 +603,7 @@ export function mount(ctx) {
     draw();
   });
   return {
+    bot,
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
       stop(); timer.clear(); clearTimeout(dealerTimer); clearInterval(tick);

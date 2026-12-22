@@ -152,11 +152,26 @@ function makeDemo() {
     },
     presence(p, on, off) {
       const goOff = () => { const t = load(); if (getAt(t, p) == null) return; for (const [k, v] of Object.entries(off)) setAt(t, `${p}/${k}`, v); bus.set(JSON.stringify(t)); };
-      addEventListener('pagehide', goOff);
+      const goOn = (e) => { if (e.persisted) this.update(p, on); };   // Safari holt die Seite manchmal aus dem Speicher zurück
+      addEventListener('pagehide', goOff); addEventListener('pageshow', goOn);
       this.update(p, on);
-      return () => removeEventListener('pagehide', goOff);
+      return () => { removeEventListener('pagehide', goOff); removeEventListener('pageshow', goOn); };
     }
   };
 }
 
-export const db = DEMO ? makeDemo() : makeFirebase();
+const main = DEMO ? makeDemo() : makeFirebase();
+let local = null, impl = main;
+// Alleine spielen: alles bleibt auf diesem Handy, die Online-Datenbank wird nicht gebraucht
+export function useLocal(on) { if (!DEMO) impl = on ? (local = local || makeDemo()) : main; }
+
+export const db = {
+  get demo() { return impl.demo; },
+  ready: () => impl.ready(),
+  get: (p) => impl.get(p),
+  set: (p, v) => impl.set(p, v),
+  update: (p, v) => impl.update(p, v),
+  remove: (p) => impl.remove(p),
+  listen: (p, cb, onError) => impl.listen(p, cb, onError),
+  presence: (p, on, off) => impl.presence(p, on, off)
+};

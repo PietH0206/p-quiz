@@ -15,6 +15,7 @@
 // Punkte: richtig 10 (eingetippt 15) + bis zu 5 Bonuspunkte fürs Tempo.
 // ------------------------------------------------------------
 import { COUNTRIES, NAME_ALIASES, CAPITAL_ALIASES } from './geo-data.js';
+import { between, gauss, humansDone } from '../js/bots.js';
 
 const TIME_CHOICE = 15000;                   // Zeit pro Frage mit Auswahl (ms)
 const TIME_TEXT = 25000;                     // Zeit pro Frage zum Eintippen (ms)
@@ -389,6 +390,25 @@ export function mount(ctx) {
     else write({ phase: 'question', q: g.q + 1, qStart: Date.now(), answers: null, gained: null });
   }
 
+  // ---------- Computer: weiß je nach Stufe und Schwierigkeit mehr oder weniger ----------
+  function bot(id, lvl) {
+    if (g?.phase !== 'question' || g.answers?.[id]) return null;
+    const q = g.questions[g.q], text = answerMode() === 'text', limit = timeLimit();
+    return { key: `q${g.q}`, wait: between(.2, .6) * limit, hurry: humansDone(players, (p) => g.answers?.[p.id]),
+      run: () => {
+        const c = byCode[q.code], cap = g.settings.mode === 'capitals';
+        const knows = Math.random() < [.5, .72, .92][lvl] - (c.tier - 1) * .08;
+        // wartet er nicht mehr auf die Menschen, zählt trotzdem eine normale Bedenkzeit
+        const ms = Math.round(Math.max(Date.now() - (g.qStart || Date.now()), between(.25, .55) * limit));
+        let a;
+        if (text) {
+          const other = shuffle(ALL.filter((o) => o.code !== c.code && o.cont === c.cont && o.cap))[0];
+          a = { t: knows ? (cap ? c.cap : c.name) : (cap ? other.cap : other.name) };
+        } else a = { i: knows ? q.answer : shuffle(q.options.map((_, i) => i).filter((i) => i !== q.answer))[0] };
+        return ctx.db.set(`${ctx.path}/answers/${id}`, { ...a, ms });
+      } };
+  }
+
   // ---------- Klicks ----------
   function onClick(e) {
     const el = e.target.closest('[data-a]');
@@ -421,7 +441,7 @@ export function mount(ctx) {
 
   // ---------- Bausteine ----------
   const byId = (id) => players.find((p) => p.id === id) || { name: '?', color: '#6B6582' };
-  const avatar = (p) => `<span class="avatar" style="background:${esc(p.color)}">${esc(p.name[0])}</span>`;
+  const avatar = (p) => `<span class="avatar ${p.bot ? 'bot' : ''}" style="background:${esc(p.color)}">${esc(p.name[0])}</span>`;
   const pill = (t) => `<span class="geo-pill">${esc(t)}</span>`;
   const settingsText = (s) => `${MODES[s.mode].label} · ${LEVELS[s.level].label} · ${s.rounds} Runden${s.answer === 'text' ? ' · eingetippt' : ''}`;
 
@@ -699,6 +719,7 @@ export function mount(ctx) {
   });
 
   return {
+    bot,
     update(room) {
       players = room.playersList;
       if (ctx.isHost) hostLogic();

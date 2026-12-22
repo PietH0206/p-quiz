@@ -20,6 +20,7 @@
 // Ablauf (gameData.phase): setup → round → pause → round → … → final
 // ------------------------------------------------------------
 import { ADMIN_PIN, DEMO } from '../js/config.js';
+import { between, humansDone } from '../js/bots.js';
 const ask = (m) => { if (DEMO) return true; try { return confirm(m); } catch { return true; } };
 
 const ROUNDS = 5;
@@ -383,7 +384,7 @@ export function mount(ctx) {
     // Spielende: Ergebnisse in die Highscore-Liste eintragen
     const now = Date.now();
     const entries = {};
-    for (const p of players) {
+    for (const p of players.filter((x) => !x.bot)) {   // Computer kommen nicht in die Highscores
       entries[`${now}-${p.id.slice(0, 6)}`] = { name: p.name, color: p.color, score: totalOf(p.id), tempo: g.settings.tempo || 'normal', at: now };
     }
     busy = true;
@@ -394,6 +395,47 @@ export function mount(ctx) {
       busy = false;
       hostLogic();
     }
+  }
+
+  // ---------- Computer: dreht mit denselben Walzen und Regeln ----------
+  // Wert eines Wurfs = bestes offenes Bild, abzüglich dessen, was das Bild sonst noch bringen könnte
+  function bestCombo(open, reels, stage) {
+    let best = null;
+    for (const c of open) {
+      const ok = fits(c, reels), v = (ok ? scoreFor(c, stage) : 0) - c.pts * .55;
+      if (!best || v > best.v) best = { c, v, ok };
+    }
+    return best;
+  }
+  function botTurn(open, lvl) {
+    const tries = [3, 12, 40][lvl];
+    let reels = Array.from({ length: 5 }, randomSymbol), stage = 0;
+    for (; stage < REDRAWS; stage++) {
+      let hold = null, top = bestCombo(open, reels, stage).v;
+      for (let mask = 0; mask < 31; mask++) {   // jede Auswahl festgehaltener Walzen durchprobieren
+        let sum = 0;
+        for (let k = 0; k < tries; k++) sum += bestCombo(open, reels.map((s, i) => (mask >> i & 1 ? s : randomSymbol())), stage + 1).v;
+        if (sum / tries > top) { top = sum / tries; hold = mask; }
+      }
+      if (hold === null) break;
+      reels = reels.map((s, i) => (hold >> i & 1 ? s : randomSymbol()));
+    }
+    const { c, ok } = bestCombo(open, reels, stage);
+    return { id: c.id, pts: ok ? scoreFor(c, stage) : 0, stage, reels: reels.join('') };
+  }
+  function bot(id, lvl) {
+    if (g?.phase !== 'round' || secsLeft() < 2) return null;
+    const res = resOf(g.round, id), n = Object.keys(filledOf(res)).length;
+    if (n >= COMBOS.length) return null;
+    const humans = humansDone(players, (p) => isDone(resOf(g.round, p.id)));
+    return { key: `r${g.round}-${n}`, wait: Math.max(3500, roundLimit() / 12 * [1.2, .95, .8][lvl] * between(.8, 1.2)), hurry: humans,
+      run: () => {
+        const { id: cid, ...hit } = botTurn(COMBOS.filter((c) => !filledOf(res)[c.id]), lvl);
+        const up = { [`filled/${cid}`]: hit, sum: (res?.sum || 0) + hit.pts };
+        // Zeitbonus nur, wenn er im normalen Tempo fertig wurde
+        if (n + 1 >= COMBOS.length) up.timeBonus = humans ? 0 : Math.floor(secsLeft() / TIME_BONUS_PER);
+        return db.update(`${ctx.path}/res/r${g.round}/${id}`, up);
+      } };
   }
 
   // ---------- Eigene Walzen ----------
@@ -504,7 +546,7 @@ export function mount(ctx) {
   }
 
   // ---------- Bausteine ----------
-  const avatar = (p) => `<span class="avatar" style="background:${esc(p.color)}">${esc(p.name[0])}</span>`;
+  const avatar = (p) => `<span class="avatar ${p.bot ? 'bot' : ''}" style="background:${esc(p.color)}">${esc(p.name[0])}</span>`;
   const chip = (t) => `<span class="sl-chip">${esc(t)}</span>`;
   const listCard = (rows) => `<div class="sl-glass sl-list">${rows}</div>`;
   const pct = (a, b) => Math.min(100, Math.round((a / b) * 100));
@@ -826,6 +868,7 @@ export function mount(ctx) {
   });
 
   return {
+    bot,
     update(room) {
       players = room.playersList;
       if (ctx.isHost) hostLogic();

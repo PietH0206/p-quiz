@@ -7,6 +7,7 @@
 // ------------------------------------------------------------
 import { FRAGEN } from './schaetz-fragen.js';
 import { css, shuffle, avatar, secsLeft, BAR, barHtml, ranking, winnersTitle, CROWN, paint, hostTimer, slider } from './kit.js';
+import { between, gauss, humansDone } from '../js/bots.js';
 
 const BONUS = 50;
 const rankPoints = (rank) => Math.max(10, 100 - 20 * (rank - 1));
@@ -86,6 +87,20 @@ export function mount(ctx) {
     const settings = { ...g.settings, [k]: v };
     try { localStorage.setItem('ps-schaetz', JSON.stringify(settings)); } catch { /* egal */ }
     db.update(ctx.path, { settings });
+  }
+
+  // ---------- Computer: kennt die Lösung und verschätzt sich je nach Stufe ----------
+  function guess(lvl) {
+    const { a: sol, u } = cur();
+    if (!u && Number.isInteger(sol) && sol >= 1000 && sol <= 2100) return Math.min(2026, Math.round(sol + gauss() * [45, 20, 7][lvl]));   // Jahreszahl
+    let v = sol === 0 ? gauss() * 3 : sol * Math.exp(gauss() * [.5, .25, .09][lvl]);
+    if (Math.abs(v) >= 1000) { const p = 10 ** (Math.floor(Math.log10(Math.abs(v))) - 1); v = Math.round(v / p) * p; }   // Menschen schätzen runde Zahlen
+    return Number.isInteger(sol) ? Math.round(v) : Math.round(v * 10) / 10;
+  }
+  function bot(id, lvl) {
+    if (g?.phase !== 'ask' || g.answers?.[id] != null) return null;
+    return { key: `q${g.q}`, wait: between(.25, .65) * g.settings.secs * 1000, hurry: humansDone(players, (p) => g.answers?.[p.id] != null),
+      run: () => db.set(`${ctx.path}/answers/${id}`, { v: guess(lvl), at: Date.now() }) };
   }
 
   function onClick(e) {
@@ -183,6 +198,7 @@ export function mount(ctx) {
   ctx.root.addEventListener('input', onInput); ctx.root.addEventListener('change', onChange);
   const stop = db.listen(ctx.path, (v) => { g = v; if (ctx.isHost) hostLogic(); draw(); });
   return {
+    bot,
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
       stop(); timer.clear(); clearInterval(tick);

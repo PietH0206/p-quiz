@@ -8,6 +8,7 @@
 // ------------------------------------------------------------
 import { EREIGNISSE } from './zeitstrahl-ereignisse.js';
 import { css, shuffle, avatar, secsLeft, BAR, barHtml, ranking, winnersTitle, CROWN, paint, hostTimer, slider } from './kit.js';
+import { between, gauss, humansDone } from '../js/bots.js';
 
 const COUNT = 5;
 const yearText = (y) => (y < 0 ? `${-y} v. Chr.` : String(y));
@@ -97,6 +98,16 @@ export function mount(ctx) {
     clearTimeout(saveT);
     if (!local || g?.phase !== 'sort') return;
     db.set(`${ctx.path}/orders/${ctx.me}`, { order: local.order, done });
+  }
+
+  // ---------- Computer: sortiert richtig, vertut sich je nach Stufe ----------
+  function bot(id, lvl) {
+    if (g?.phase !== 'sort' || g.orders?.[id]?.done) return null;
+    return { key: `r${g.round}`, wait: between(.35, .75) * g.settings.secs * 1000, hurry: humansDone(players, (p) => g.orders?.[p.id]?.done),
+      run: () => {
+        const order = [...g.items].sort((a, b) => ev(a)[0] - ev(b)[0]).map((i, k) => [i, k + gauss() * [1.7, .95, .45][lvl]]).sort((a, b) => a[1] - b[1]).map(([i]) => i);
+        return db.set(`${ctx.path}/orders/${id}`, { order, done: true });
+      } };
   }
 
   // ---------- Ziehen ----------
@@ -234,6 +245,7 @@ export function mount(ctx) {
   addEventListener('pointermove', onPointerMove); addEventListener('pointerup', onPointerUp); addEventListener('pointercancel', onPointerUp);
   const stop = db.listen(ctx.path, (v) => { g = v; if (ctx.isHost) hostLogic(); draw(); });
   return {
+    bot,
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
       stop(); timer.clear(); clearInterval(tick); clearTimeout(saveT);

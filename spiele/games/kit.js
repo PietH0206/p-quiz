@@ -40,7 +40,7 @@ export function same(a, b) {
 }
 
 export const avatar = (esc, p, s = 28) =>
-  `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .46)}px">${esc((p.name || '?')[0])}</span>`;
+  `<span class="avatar ${p.bot ? 'bot' : ''}" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .46)}px">${esc((p.name || '?')[0])}</span>`;
 
 export const secsLeft = (start, secs) => Math.max(0, Math.ceil(((start || 0) + secs * 1000 - Date.now()) / 1000));
 // Zeitbalken: Platzhalter im HTML, wird beim Einsetzen berechnet (damit gleiches HTML gleich bleibt)

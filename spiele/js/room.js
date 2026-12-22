@@ -3,7 +3,9 @@
 //
 // party/rooms/{CODE}
 //   host, hostOnline, createdAt, state ('lobby' | 'playing'), game,
-//   players/{id}: { name, color, joinedAt, online }
+//   solo: true = alleine spielen (Raum liegt nur auf diesem Handy)
+//   botLevel: 'leicht' | 'mittel' | 'schwer' (Stärke der Computerspieler)
+//   players/{id}: { name, color, joinedAt, online, bot }
 //   gameData: Spielstand des laufenden Spiels (wird beim Beenden gelöscht)
 // ------------------------------------------------------------
 import { db, deviceId, sessionStore } from './backend.js';
@@ -45,7 +47,7 @@ async function cleanupOldRooms() {
   } catch (e) { console.warn('Aufräumen nicht möglich', e); }
 }
 
-export async function createRoom({ plays, name, color }) {
+export async function createRoom({ plays, name, color, solo = false, bot = null }) {
   await cleanupOldRooms();
   let code;
   for (let i = 0; i < 8; i++) {
@@ -55,8 +57,10 @@ export async function createRoom({ plays, name, color }) {
   const now = Date.now();
   const room = { host: me, hostOnline: true, createdAt: now, state: 'lobby', game: null };
   if (plays) room.players = { [me]: { name, color, joinedAt: now, online: true } };
+  if (solo) room.solo = true;
+  if (bot) room.players[bot.id] = { ...bot.data, joinedAt: now + 1 };
   await db.set(`rooms/${code}`, room);
-  session.set({ code });
+  session.set(solo ? { code, solo: true } : { code });
   return code;
 }
 
@@ -66,7 +70,9 @@ export async function joinRoom(code, { name, color }) {
   const list = playersList(room);
   const already = list.find((p) => p.id === me);
   if (!already) {
-    if (list.length >= MAX_PLAYERS) throw new Error(`Der Raum ist voll (${MAX_PLAYERS} Spieler).`);
+    const bot = list.length >= MAX_PLAYERS && list.filter((p) => p.bot).pop();   // Menschen gehen vor
+    if (bot) await db.remove(`rooms/${code}/players/${bot.id}`);
+    else if (list.length >= MAX_PLAYERS) throw new Error(`Der Raum ist voll (${MAX_PLAYERS} Spieler).`);
     if (list.some((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())) throw new Error('Den Namen gibt es schon. Nimm einen anderen.');
   }
   await db.update(`rooms/${code}/players/${me}`, { name, color, joinedAt: already?.joinedAt || Date.now(), online: true });

@@ -1,7 +1,7 @@
 // ------------------------------------------------------------
 // Bildschirme: Start, Raum erstellen, Beitreten, Lobby, Spiel
 // ------------------------------------------------------------
-import { db } from './backend.js';
+import { db, useLocal } from './backend.js';
 import { DEMO, MAX_PLAYERS, PHONE, ROOM_PASSWORD_HASH } from './config.js';
 import { GAMES, GROUPS, gameById } from './games.js';
 import { cover, coverBg } from './covers.js';
@@ -9,10 +9,11 @@ import {
   me, COLORS, cleanCode, session, profile, playersList,
   createRoom, joinRoom, setHostPlays, leaveRoom, kick, closeRoom, startGame, endGame, watchRoom, setupPresence
 } from './room.js';
+import { LEVELS, levelOf, newBot, addBot, setLevel, driveBots } from './bots.js';
 
 const app = document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const avatar = (p, cls = '') => `<span class="avatar ${cls}" style="background:${esc(p.color)}">${esc((p.name || '?')[0])}</span>`;
+const avatar = (p, cls = '') => `<span class="avatar ${p.bot ? 'bot' : ''} ${cls}" style="background:${esc(p.color)}">${esc((p.name || '?')[0])}</span>`;
 const params = new URLSearchParams(location.search);
 const keepParams = () => (DEMO ? '?demo' : '') + (PHONE ? `${DEMO ? '&' : '?'}phone=${PHONE}` : '');
 const joinUrl = (code) => `${location.origin}${location.pathname}?join=${code}${DEMO ? '&demo' : ''}`;
@@ -86,6 +87,7 @@ function leaveCurrent() {
 // ------------------------------------------------------------
 function showStart(msg) {
   leaveCurrent();
+  useLocal(false);
   shown = '';
   history.replaceState(null, '', location.pathname + keepParams());
   tellParent({ screen: 'start' });
@@ -98,12 +100,14 @@ function showStart(msg) {
     <div class="stack" style="gap:10px">
       <button class="btn" data-go="join">Raum beitreten</button>
       <button class="btn secondary" data-go="create">Raum erstellen</button>
+      <button class="btn secondary" data-go="solo">Alleine gegen den Computer</button>
     </div>
     <div class="grow"></div>
     <div class="games">${gameButton(gameById('pquiz'), 0)}</div>
   </section>`);
   app.querySelector('[data-go="create"]').onclick = showCreate;
   app.querySelector('[data-go="join"]').onclick = () => showJoin('');
+  app.querySelector('[data-go="solo"]').onclick = () => { const p = profile.get(); p.name ? startSolo(p) : showSolo(); };
 }
 
 // ------------------------------------------------------------
@@ -188,10 +192,42 @@ function showCreate() {
 }
 
 // ------------------------------------------------------------
+// Alleine gegen den Computer: Raum nur auf diesem Handy, ohne Code und Passwort
+// ------------------------------------------------------------
+function showSolo() {
+  shown = '';
+  app.innerHTML = `<section class="screen">
+    <div class="topbar">${wordmark}<button class="tool" data-back>Zurück</button></div>
+    <h1 style="margin-top:8px">Alleine spielen</h1>
+    <p class="muted" style="margin:0">Du trittst gegen Computergegner an. Alles läuft nur auf diesem Handy.</p>
+    <form class="stack" style="gap:18px">${profileFields()}
+      <p class="error" id="err"></p>
+      <button class="btn" type="submit">Weiter</button>
+    </form>
+  </section>`;
+  bindColors(app);
+  app.querySelector('[data-back]').onclick = () => showStart();
+  app.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    const p = readProfile(app);
+    if (!p.name) { app.querySelector('#err').textContent = 'Bitte gib deinen Namen ein.'; return; }
+    profile.set(p);
+    startSolo(p);
+  };
+}
+async function startSolo(p) {
+  useLocal(true);
+  const me1 = { name: p.name, color: p.color || COLORS[0] };
+  const code = await createRoom({ plays: true, ...me1, solo: true, bot: newBot([me1]) });
+  enterRoom(code);
+}
+
+// ------------------------------------------------------------
 // Beitreten
 // ------------------------------------------------------------
 function showJoin(code) {
   leaveCurrent();
+  useLocal(false);
   shown = '';
   app.innerHTML = `<section class="screen">
     <div class="topbar">${wordmark}<button class="tool" data-back>Zurück</button></div>
@@ -238,7 +274,6 @@ function showJoin(code) {
 function enterRoom(code) {
   leaveCurrent();
   history.replaceState(null, '', location.pathname + keepParams());
-  tellParent({ code });
   cur = { code, room: null, game: null, seen: null, filter: 'alle' };
   shown = '';
   app.innerHTML = '<section class="screen center"><div class="dots"><span></span><span></span><span></span></div></section>';
@@ -247,7 +282,8 @@ function enterRoom(code) {
 
 function onRoom(code, room) {
   if (!cur || cur.code !== code) return;
-  if (!room?.createdAt) { session.clear(); showStart('Der Raum wurde geschlossen.'); return; }
+  if (!room?.createdAt) { session.clear(); showStart(cur.room?.solo ? '' : 'Der Raum wurde geschlossen.'); return; }
+  if (!cur.room && !room.solo) tellParent({ code });
   const isHost = room.host === me;
   const isPlayer = !!room.players?.[me]?.name;
   if (!isHost && !isPlayer) {
@@ -286,13 +322,15 @@ function qrSvg(text) {
   } catch { return ''; }
 }
 
-function gameButton(g, count) {
+// all = alle Spieler, humans = ohne Computer (die setzen in manchen Spielen aus)
+function gameButton(g, all, humans = all) {
+  const count = g.bots ? all : humans, sitOut = !g.bots && humans < all;
   const range = g.min ? `<span class="n">${PAWN}${g.min}–${g.max}</span>` : '';
   const body = (mt) => `${cover(g.id)}${range}<span class="tx"><span class="nm">${esc(g.name)}</span>${mt}</span>`;
   if (g.soon) return `<div class="game soon">${body(`<span class="mt">${esc(g.meta)}</span>`)}</div>`;
   if (g.external) return `<a class="game wide" href="${pquizHref(esc(g.external))}">${body(`<span class="mt">${esc(g.meta)}</span>`)}</a>`;
-  const need = count < g.min ? `Ab ${g.min} Spielern` : count > g.max ? `Höchstens ${g.max} Spieler` : '';
-  return `<button class="game" data-start="${g.id}" ${need ? 'disabled' : ''}>${body(need ? `<span class="mt need">${need}</span>` : `<span class="mt">${esc(g.meta)}</span>`)}</button>`;
+  const need = count < g.min ? `Ab ${g.min} ${sitOut ? 'echten ' : ''}Spielern` : count > g.max ? `Höchstens ${g.max} Spieler` : '';
+  return `<button class="game" data-start="${g.id}" ${need ? 'disabled' : ''}>${body(need ? `<span class="mt need">${need}</span>` : `<span class="mt">${sitOut ? 'Computer setzt hier aus' : esc(g.meta)}</span>`)}</button>`;
 }
 
 function hostLobby({ code, room, isPlayer, players }) {
@@ -300,30 +338,41 @@ function hostLobby({ code, room, isPlayer, players }) {
   const fresh = freshIds(players);
   const f = cur.filter;
   const test = gameById('test');
-  const list = GAMES.filter((g) => g.id !== 'test' && (f === 'alle' || g.group === f));
-  const changed = render(`<section class="screen">
-    <div class="topbar">${wordmark}<button class="tool" data-close>Raum schließen</button></div>
-    <div class="card invite">
+  const solo = !!room.solo;
+  const bots = players.filter((x) => x.bot), humans = players.length - bots.length;
+  const lv = LEVELS[levelOf(room)][0];
+  const list = GAMES.filter((g) => g.id !== 'test' && (solo ? g.bots : f === 'alle' || g.group === f));
+  const invite = `<div class="card invite">
       <div class="txt"><span class="label">Raumcode</span>
         <div class="tiles" role="text" aria-label="${code}">${[...code].map((c) => `<span class="tile">${c}</span>`).join('')}</div>
         <span class="muted small">Code eingeben oder QR-Code scannen</span></div>
       <button class="qr" data-qr aria-label="QR-Code groß anzeigen">${qrSvg(joinUrl(code))}</button>
-    </div>
+    </div>`;
+  const cpu = `<div class="cpu">
+      <div class="row between"><span><b>Computergegner</b>${solo ? '' : `<br><span class="muted small">Spielen bei ${GAMES.filter((g) => g.bots).length} Spielen mit</span>`}</span>
+        <span class="stepper"><button data-bot="-" aria-label="Computer entfernen" ${bots.length ? '' : 'disabled'}>−</button><b>${bots.length}</b><button data-bot="+" aria-label="Computer dazu" ${players.length < MAX_PLAYERS ? '' : 'disabled'}>+</button></span></div>
+      ${bots.length ? `<div class="seg" role="group" aria-label="Stärke der Computer">${LEVELS.map(([id, n]) => `<button data-level="${id}" aria-pressed="${id === lv}">${n}</button>`).join('')}</div>` : ''}
+    </div>`;
+  const changed = render(`<section class="screen">
+    <div class="topbar">${wordmark}<button class="tool" data-close>${solo ? 'Zurück' : 'Raum schließen'}</button></div>
+    ${solo ? '' : invite}
     <div class="card stack" style="gap:14px">
-      <div class="row between"><h2>Mitspieler</h2><span class="muted small">${players.length} von ${MAX_PLAYERS}</span></div>
+      <div class="row between"><h2>${solo ? 'Am Tisch' : 'Mitspieler'}</h2><span class="muted small">${players.length} von ${MAX_PLAYERS}</span></div>
       <div class="seats players">${players.map((x) => `
         <div class="player ${x.online === false ? 'off' : ''} ${fresh.includes(x.id) ? 'new' : ''}">${avatar(x)}<span class="nm">${esc(x.name)}</span>
           ${x.id !== me ? `<button class="x" data-kick="${esc(x.id)}" aria-label="${esc(x.name)} entfernen"></button>` : ''}</div>`).join('')}
-        ${players.length < MAX_PLAYERS ? Array.from({ length: Math.max(1, 5 - players.length) }, () => '<div class="player seat-free" aria-hidden="true"><span class="avatar"></span><span class="nm">frei</span></div>').join('') : ''}</div>
-      <label class="switch"><span><b>Auf diesem Handy mitspielen</b>${isPlayer ? `<br><span class="muted small">Du spielst als ${esc(room.players[me].name)} mit</span>` : ''}</span>
+        ${!solo && players.length < MAX_PLAYERS ? Array.from({ length: Math.max(1, 5 - players.length) }, () => '<div class="player seat-free" aria-hidden="true"><span class="avatar"></span><span class="nm">frei</span></div>').join('') : ''}</div>
+      ${cpu}
+      ${solo ? '' : `<label class="switch"><span><b>Auf diesem Handy mitspielen</b>${isPlayer ? `<br><span class="muted small">Du spielst als ${esc(room.players[me].name)} mit</span>` : ''}</span>
         <input type="checkbox" id="plays" ${isPlayer ? 'checked' : ''}><span class="track"></span></label>
       <div class="stack" id="prof" hidden style="gap:16px">${profileFields(players.map((x) => x.color))}
-        <button class="btn secondary" id="joinSelf">Mitspielen</button></div>
+        <button class="btn secondary" id="joinSelf">Mitspielen</button></div>`}
     </div>
     <h2 style="margin-top:8px;font-size:27px;font-weight:800">Was spielen wir?</h2>
-    <div class="filters">${GROUPS.map(([id, n]) => `<button data-filter="${id}" aria-pressed="${f === id}">${esc(n)}</button>`).join('')}</div>
-    <div class="games">${list.map((g) => gameButton(g, players.length)).join('')}</div>
-    <button class="testlink" data-start="test" ${players.length ? '' : 'disabled'} style="margin-top:6px">${cover('test')}<span><b>${esc(test.name)}</b><span class="muted small">${esc(test.meta)}</span></span></button>
+    ${solo ? '' : `<div class="filters">${GROUPS.map(([id, n]) => `<button data-filter="${id}" aria-pressed="${f === id}">${esc(n)}</button>`).join('')}</div>`}
+    <div class="games">${list.map((g) => gameButton(g, players.length, humans)).join('')}</div>
+    ${solo ? '<p class="muted small" style="margin:4px 0 0;text-align:center">Spiele mit Reden, Raten oder Zeichnen brauchen echte Mitspieler. Dafür einen Raum erstellen.</p>'
+      : `<button class="testlink" data-start="test" ${humans ? '' : 'disabled'} style="margin-top:6px">${cover('test')}<span><b>${esc(test.name)}</b><span class="muted small">${esc(test.meta)}</span></span></button>`}
   </section>`);
   if (!changed) return;
 
@@ -334,13 +383,20 @@ function hostLobby({ code, room, isPlayer, players }) {
     hostLobby({ code, room: cur.room, isPlayer: !!cur.room.players?.[me]?.name, players: playersList(cur.room) });
     app.querySelector('.filters').scrollLeft = x;
   });
-  app.querySelector('[data-qr]').onclick = () => sheet({ title: 'Zum Mitspielen scannen', html: `<div class="qr-big">${qrSvg(joinUrl(code))}</div>
+  app.querySelectorAll('[data-bot]').forEach((b) => b.onclick = () => {
+    b.disabled = true;
+    if (b.dataset.bot === '+') addBot(code, players); else kick(code, bots[bots.length - 1].id);
+  });
+  app.querySelectorAll('[data-level]').forEach((b) => b.onclick = () => setLevel(code, b.dataset.level));
+  if (!solo) app.querySelector('[data-qr]').onclick = () => sheet({ title: 'Zum Mitspielen scannen', html: `<div class="qr-big">${qrSvg(joinUrl(code))}</div>
     <div class="tiles" style="justify-content:center;margin:10px 0 12px">${[...code].map((c) => `<span class="tile" style="flex:0 0 50px">${c}</span>`).join('')}</div>`, ok: 'Fertig', cancel: '' });
   app.querySelectorAll('[data-kick]').forEach((b) => b.onclick = () => {
     const pl = players.find((x) => x.id === b.dataset.kick);
+    if (pl?.bot) return kick(code, pl.id);
     sheet({ title: `${pl?.name || 'Spieler'} entfernen?`, ok: 'Entfernen', danger: true }).then((y) => y && kick(code, b.dataset.kick));
   });
-  app.querySelector('[data-close]').onclick = async () => { if (await sheet({ title: 'Raum schließen?', text: 'Alle Mitspieler verlassen damit den Raum.', ok: 'Raum schließen', danger: true })) closeRoom(code); };
+  app.querySelector('[data-close]').onclick = async () => { if (solo || await sheet({ title: 'Raum schließen?', text: 'Alle Mitspieler verlassen damit den Raum.', ok: 'Raum schließen', danger: true })) closeRoom(code); };
+  if (solo) return;
   const plays = app.querySelector('#plays');
   plays.onchange = () => {
     if (plays.checked) {
@@ -389,6 +445,7 @@ function playerLobby({ code, room, players }) {
 // ------------------------------------------------------------
 function unmountGame() {
   if (!cur?.game) return;
+  cur.game.stopBots?.();
   try { cur.game.inst?.unmount(); } catch (e) { console.error(e); }
   cur.game = null;
   shown = '';
@@ -397,7 +454,11 @@ function unmountGame() {
   setTheme(null);
 }
 
-async function showGame({ code, room, isHost, isPlayer, players }) {
+// Computer sitzen nur bei Spielen mit am Tisch, die sie können
+const atTable = (room) => playersList(room).filter((p) => !p.bot || gameById(room.game)?.bots);
+
+async function showGame({ code, room, isHost, isPlayer }) {
+  const players = atTable(room);
   const roomView = { ...room, playersList: players };
   app.classList.toggle('in-setup', room.gameData?.phase === 'setup');
   if (cur.game && cur.game.id === room.game) {
@@ -425,7 +486,7 @@ async function showGame({ code, room, isHost, isPlayer, players }) {
   const root = app.querySelector('#game-root');
   app.querySelector('#gexit').onclick = async () => {
     if (isHost) {
-      if (await sheet({ title: 'Spiel beenden?', text: 'Alle kommen zurück in den Warteraum. Der Spielstand geht verloren.', ok: 'Spiel beenden', danger: true })) endGame(code);
+      if (await sheet({ title: 'Spiel beenden?', text: room.solo ? 'Der Spielstand geht verloren.' : 'Alle kommen zurück in den Warteraum. Der Spielstand geht verloren.', ok: 'Spiel beenden', danger: true })) endGame(code);
     } else if (await sheet({ title: 'Raum verlassen?', text: 'Du bist dann nicht mehr im Raum und musst neu beitreten.', ok: 'Verlassen', danger: true })) {
       await leaveRoom(code); showStart();
     }
@@ -445,7 +506,8 @@ async function showGame({ code, room, isHost, isPlayer, players }) {
       path: `rooms/${code}/gameData`,
       endGame: () => endGame(code)
     });
-    if (cur.room) cur.game.inst.update?.({ ...cur.room, playersList: playersList(cur.room) });
+    if (cur.room) cur.game.inst.update?.({ ...cur.room, playersList: atTable(cur.room) });
+    if (isHost && def.bots) cur.game.stopBots = driveBots(() => ({ inst: cur?.game?.inst, bots: cur?.room ? atTable(cur.room).filter((p) => p.bot) : [], level: levelOf(cur?.room) }));
   } catch (e) {
     console.error(e);
     root.innerHTML = '<div class="grow"></div><p class="muted" style="text-align:center">Das Spiel konnte nicht geladen werden.</p><div class="grow"></div>' +
@@ -465,7 +527,7 @@ async function showGame({ code, room, isHost, isPlayer, players }) {
     if (s?.code === joinCode) return enterRoom(joinCode);
     return showJoin(joinCode);
   }
-  if (s?.code) return enterRoom(s.code);
+  if (s?.code) { useLocal(!!s.solo); return enterRoom(s.code); }
   showStart();
   if (params.has('autocreate')) app.querySelector('[data-go="create"]').click(), app.querySelector('form button[type=submit]').click();
 })();

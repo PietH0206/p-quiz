@@ -14,6 +14,7 @@
 // Das Haupthandy entscheidet (wertet Schüsse aus, Zugwechsel, Zeitlimit).
 // Der Spieler am Zug schreibt nur sein Ziel (aim) und seinen Schuss (fire).
 // ------------------------------------------------------------
+import { between, humansDone } from '../js/bots.js';
 const N = 10;
 // Flotte: Standard 1×5, 1×4, 2×3, 1×1 – das Haupthandy kann Anzahl und Größen vor dem Spiel ändern
 const DEFAULT_FLEET = [5, 4, 3, 3, 1];
@@ -318,7 +319,7 @@ export function mount(ctx) {
 
   // ---------- Hilfen ----------
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
-  const avatar = (p, s = 30) => `<span class="avatar" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .45)}px">${esc((p.name || '?')[0])}</span>`;
+  const avatar = (p, s = 30) => `<span class="avatar ${p.bot ? 'bot' : ''}" style="background:${esc(p.color)};width:${s}px;height:${s}px;font-size:${Math.round(s * .45)}px">${esc((p.name || '?')[0])}</span>`;
   const order = () => (g?.order || []).filter((id) => players.some((p) => p.id === id));
   const isOut = (id) => !!g?.out?.[id] || !players.some((p) => p.id === id);
   const alive = () => order().filter((id) => !isOut(id));
@@ -576,6 +577,68 @@ export function mount(ctx) {
   }
 
   function finish() { write({ phase: 'final', winner: alive()[0] || null, aim: null, fire: null }); }
+
+  // ---------- Computer: kennt nur Schüsse und versenkte Schiffe, nie die fremden Flotten ----------
+  function botShot(id, lvl) {
+    const enemies = alive().filter((e) => e !== id);
+    const info = enemies.map((e) => {
+      const shots = shotsOn(e), sunk = sunkOf(e);
+      const dead = new Set(), left = [...FLEET];
+      for (const s of sunk) {
+        left.splice(left.indexOf(s[2]), 1);
+        for (const [x, y] of cellsOf(s)) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) dead.add(key(x + a, y + b));   // Schiffe berühren sich nie
+      }
+      const hits = [];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const s = shots[key(x, y)];
+        if (s && !s.hit) dead.add(key(x, y));
+        if (s?.hit && !dead.has(key(x, y))) hits.push([x, y]);
+      }
+      for (const [x, y] of hits) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) dead.add(key(x + a, y + b));
+      return { e, shots, dead, left, hits };
+    });
+    // Ziel: lieber dort weiter, wo schon etwas getroffen ist
+    const open = info.filter((x) => x.hits.length);
+    const list = open.length && (lvl > 0 || Math.random() < .7) ? open : info;
+    const T = lvl === 2 ? [...list].sort((a, b) => a.left.length - b.left.length)[0] : shuffle(list)[0];
+    const free = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!T.shots[key(x, y)]) free.push([x, y]);
+    const good = free.filter(([x, y]) => !T.dead.has(key(x, y)));
+    const any = () => shuffle(good.length && (lvl > 0 || Math.random() < .4) ? good : free)[0];   // Leicht übersieht oft, wo nichts mehr sein kann
+    const hunting = T.hits.length > 0;
+    let cell = null;
+    if (hunting ? lvl > 0 || Math.random() < .55 : lvl > 0) {
+      // Wie viele der übrigen Schiffe könnten auf jedem Feld liegen?
+      const isHit = new Set(T.hits.map(([x, y]) => key(x, y))), score = {};
+      for (const len of T.left) for (const v of [0, 1]) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if ((v ? y : x) + len > N) continue;
+        const cs = cellsOf([x, y, len, v]);
+        if (cs.some(([a, b]) => T.dead.has(key(a, b)))) continue;
+        const n = cs.filter(([a, b]) => isHit.has(key(a, b))).length;
+        if (hunting && !n) continue;
+        for (const [a, b] of cs) if (!isHit.has(key(a, b))) score[key(a, b)] = (score[key(a, b)] || 0) + 12 ** n;
+      }
+      const ranked = free.map((c) => [c, score[key(...c)] || 0]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]);
+      if (ranked.length) {
+        const take = lvl === 2 ? ranked.filter(([, s]) => s === ranked[0][1]) : hunting ? ranked.slice(0, lvl === 1 ? 3 : 4) : ranked.slice(0, Math.ceil(ranked.length * .6));
+        cell = shuffle(take)[0][0];
+      }
+    }
+    const [x, y] = cell || any();
+    return { target: T.e, x, y };
+  }
+  function bot(id, lvl) {
+    if (g?.phase === 'place') {
+      if (g.fleets?.[id]?.ready) return null;
+      return { key: 'place', wait: between(1500, 5000), hurry: humansDone(players, (p) => g.fleets?.[p.id]?.ready),
+        run: () => db.set(`${ctx.path}/fleets/${id}`, { ships: randomFleet(), ready: true }) };
+    }
+    const t = g?.turn;
+    if (g?.phase !== 'play' || t?.pid !== id || g.fire || alive().length < 2) return null;
+    const aimed = g.aim?.n === t.n && g.aim.x != null;   // erst zielen (sehen alle live), dann feuern
+    if (!aimed) return { key: `a${t.n}`, wait: Math.max(0, t.start - Date.now()) + between(700, 1500), run: () => db.set(`${ctx.path}/aim`, { ...botShot(id, lvl), n: g.turn.n }) };
+    return { key: `f${t.n}`, wait: between(700, 1100), run: () => db.set(`${ctx.path}/fire`, { by: id, target: g.aim.target, x: g.aim.x, y: g.aim.y, n: g.turn.n }) };
+  }
 
   // ---------- Klicks ----------
   async function onClick(e) {
@@ -872,6 +935,7 @@ export function mount(ctx) {
   });
 
   return {
+    bot,
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() {
       stop(); clearTimeout(timer); clearInterval(tick); clearTimeout(flashTimer); clearTimeout(msgTimer); clearTimeout(shakeTimer);

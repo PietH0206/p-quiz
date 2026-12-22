@@ -99,6 +99,10 @@ h2 { font-family: var(--display); font-size: 22px; font-weight: 700; margin: 0; 
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.42), inset 0 -3px 0 rgba(0,0,0,.17), 0 2px 0 rgba(0,0,0,.3);
 }
 .avatar.big { width: 76px; height: 76px; font-size: 34px; box-shadow: inset 0 0 0 4px rgba(255,255,255,.42), inset 0 -6px 0 rgba(0,0,0,.17), 0 5px 0 rgba(0,0,0,.32); }
+/* Computerspieler: eckiger Roboterkopf mit Antenne */
+.avatar.bot { border-radius: 27% !important; position: relative; }
+.avatar.bot::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: .5em; height: .62em; transform: translateX(-50%);
+  background: radial-gradient(circle at 50% .19em, var(--accent-2) 0 .18em, transparent .2em), linear-gradient(var(--text), var(--text)) 50% 100% / .11em .3em no-repeat; }
 .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .chip .avatar { width: 28px; height: 28px; font-size: 13px; }
 
@@ -177,6 +181,18 @@ h2 { font-family: var(--display); font-size: 22px; font-weight: 700; margin: 0; 
 .seat-free .nm { color: var(--dim); font-weight: 500; }
 .empty { color: var(--muted); font-size: 15px; margin: 0; }
 
+/* Computergegner einstellen */
+.cpu { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1.5px solid var(--line); }
+.stepper { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.stepper b { min-width: 34px; text-align: center; font-family: var(--display); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper button { width: 46px; height: 42px; border: 0; border-radius: 13px; background: var(--surface-hi); color: var(--text); font-family: var(--display); font-size: 26px; font-weight: 700; line-height: 1;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), 0 4px 0 rgba(0,0,0,.34); transition: transform .08s, box-shadow .08s; }
+.stepper button:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), 0 1px 0 rgba(0,0,0,.34); }
+.stepper button:disabled { opacity: .35; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 15px; background: var(--bg-2); box-shadow: inset 0 2px 0 rgba(0,0,0,.3); }
+.seg button { min-height: 42px; border: 0; border-radius: 11px; background: none; color: var(--muted); font-family: var(--display); font-weight: 600; font-size: 16px; }
+.seg button[aria-pressed="true"] { background: var(--sel); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+
 /* Spieleregal */
 .filters { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
@@ -208,7 +224,7 @@ h2 { font-family: var(--display); font-size: 22px; font-weight: 700; margin: 0; 
 .testlink b { font-family: var(--display); font-weight: 600; font-size: 16px; display: block; }
 
 /* Warteraum: Spieltisch von oben */
-.table { position: relative; width: 100%; aspect-ratio: 1/1.02; max-height: 420px; }
+.table { margin-top: 22px; position: relative; width: 100%; aspect-ratio: 1/1.02; max-height: 420px; }
 .table .felt { position: absolute; inset: 15% 13%; border-radius: 50%; background: radial-gradient(circle at 42% 34%, #2E8C6B, #17614A 72%); box-shadow: 0 0 0 11px #8A5532, 0 0 0 13px #A96F46, 0 14px 0 10px #4E2C1A, 0 28px 34px 6px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
 .table .deck { position: relative; width: 58%; aspect-ratio: 4/3; }
 .table .deck .cover { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 9px; border: 3.5px solid #FFF8EE; box-shadow: 0 4px 0 rgba(0,0,0,.25); }

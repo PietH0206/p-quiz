@@ -13,6 +13,7 @@
 // ------------------------------------------------------------
 import { css, shuffle, avatar, paint, hostTimer } from './kit.js';
 import { DEMO } from '../js/config.js';
+import { between, gauss } from '../js/bots.js';
 
 // ---------- Spielbrett ----------
 // 2–4 Spieler: klassisches Kreuz (11×11, 40 Felder, 10 pro Spieler).
@@ -400,6 +401,50 @@ export function mount(ctx) {
     setTimeout(() => (t.die === 6 ? againTurn() : nextTurn()), 900);
   }
 
+  // ---------- Computer: bewertet jeden Zug und nimmt den besten ----------
+  const threats = (id, abs, skipId) => {   // Gegner, die das Feld mit einem Wurf erreichen
+    let n = 0;
+    for (const o of g.seats || []) if (o !== id) pieces(o).forEach((s, i) => {
+      if (s < 0 || s >= B.L || `${o}${i}` === skipId) return;
+      const d = (abs - absOf(seatOf(o), s) + B.L) % B.L;
+      if (d >= 1 && d <= 6 && s + d < B.L) n++;
+    });
+    return n;
+  };
+  function moveScore(id, i, d) {
+    const st = seatOf(id), s = pieces(id)[i], ns = target(id, i, d);
+    let v = ns * .15;
+    if (s >= 0 && s < B.L) v += threats(id, absOf(st, s)) * (6 + s * .5);      // aus der Gefahr heraus
+    if (s === -1) v += 28;
+    if (ns >= B.L) return v + (s < B.L ? 45 : 4);
+    const abs = absOf(st, ns), occ = occupant(abs);
+    if (occ) v += 38 + pieces(occ.id)[occ.i] * .6;                             // schlagen
+    v -= threats(id, abs, occ ? `${occ.id}${occ.i}` : '') * (6 + ns * .5);     // dort bedroht?
+    if (g.traps?.[abs] != null) v -= 30;
+    if ((g.qs || []).includes(abs)) v += 6;
+    return v;
+  }
+  function bot(id, lvl) {
+    const t = g?.turn;
+    if (g?.phase !== 'play' || g.act || t?.pid !== id || !['roll', 'move', 'trap', 'swap'].includes(t.step)) return null;
+    if (t.step === 'move' && t.moves.length === 1) return null;                // zieht das Haupthandy von selbst
+    const act = (a) => db.set(`${ctx.path}/act`, { pid: id, n: g.turn.n, ...a });
+    const best = (list, score, noise) => list.map((x) => [x, score(x) + gauss() * noise]).sort((a, b) => b[1] - a[1])[0][0];
+    const noise = [40, 10, 0][lvl];
+    return { key: `${t.n}-${t.rollN}-${t.step}`, wait: t.step === 'roll' ? between(700, 1200) : between(1300, 2000),
+      run: () => {
+        if (t.step === 'roll') return act({ a: 'roll' });
+        if (t.step === 'move') return act({ a: 'move', i: best(t.moves, (i) => moveScore(id, i, t.die), noise) });
+        const st = seatOf(id);
+        if (t.step === 'trap') {   // vor die Nase der Gegner, nicht vor die eigenen Figuren
+          const own = (f) => pieces(id).filter((s) => s >= 0 && s < B.L && (f - absOf(st, s) + B.L) % B.L <= 6).length;
+          return act({ a: 'trap', f: best(freeFields(), (f) => threats(id, f) * 10 - own(f) * 15, 1 + noise / 4) });
+        }
+        const c = best(swapChoices(id), (x) => relOf(st, absOf(seatOf(x.id), pieces(x.id)[x.i])) + pieces(x.id)[x.i], noise);
+        return act({ a: 'swap', id: c.id, i: c.i });
+      } };
+  }
+
   // =========================================================
   // Eingaben
   // =========================================================
@@ -609,6 +654,7 @@ export function mount(ctx) {
   ctx.root.addEventListener('click', onClick);
   const stop = db.listen(ctx.path, (v) => { g = v; B = makeBoard(g?.seats?.length || Math.min(6, Math.max(2, players.length))); if (ctx.isHost) hostLogic(); draw(); });
   return {
+    bot,
     update(room) { players = room.playersList; if (ctx.isHost) hostLogic(); draw(); },
     unmount() { stop(); timer.clear(); clearTimeout(evTimer); clearTimeout(autoTimer); clearInterval(tick); ctx.root.removeEventListener('click', onClick); }
   };
