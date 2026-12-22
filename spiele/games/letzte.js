@@ -101,7 +101,7 @@ const sorted = (h) => [...h].sort((a, b) => 'rygbx'.indexOf(col(a)) - 'rygbx'.in
 export function mount(ctx) {
   css('lk-css', CSS);
   const { esc, db } = ctx;
-  let players = ctx.players, g = null, busy = false, gone = false;
+  let players = ctx.players, g = null, busy = false, gone = false, wrote = 0;
   const timer = hostTimer();
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-letzte')); } catch { return null; } })();
   const defaults = { cards: 7, secs: 25, until: false, rounds: 1, ...(saved || {}) };
@@ -121,7 +121,7 @@ export function mount(ctx) {
   // Haupthandy = Spielleitung
   // =========================================================
   function hostLogic() {
-    if (busy) return;
+    if (busy || (g?.no || 0) < wrote) return;               // eigener Schreibvorgang noch nicht zurück
     if (!g?.phase) { write({ phase: 'setup', settings: defaults }, true); return; }
     if (g.phase !== 'play') { timer.clear(); return; }
     const away = g.order.find((id) => !here(id));
@@ -147,7 +147,7 @@ export function mount(ctx) {
   }
   async function write(u, set = false) {
     busy = true;
-    try { await (set ? db.set(ctx.path, u) : db.update(ctx.path, u)); } finally { busy = false; if (ctx.isHost && !gone) hostLogic(); }
+    try { await (set ? db.set(ctx.path, u) : db.update(ctx.path, u)); if (set) wrote = 0; if (u.no) wrote = u.no; } finally { busy = false; if (ctx.isHost && !gone) hostLogic(); }
   }
   const FIELDS = ['order', 'turn', 'dir', 'deck', 'pile', 'color', 'pend', 'drawn', 'hands', 'said', 'open', 'last'];
   const only = (s) => Object.fromEntries(FIELDS.map((k) => [k, s[k] ?? null]));
