@@ -71,8 +71,8 @@ export function mount(ctx) {
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false, gone = false, wrote = 0;
   const timer = hostTimer();
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm3')); } catch { return null; } })();
-  const defaults = { secs: 70, rounds: 10, ...(saved || {}) };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm4')); } catch { return null; } })();
+  const defaults = { secs: 85, rounds: 10, ...(saved || {}) };
   let s = null, done = null, aim = null, movedAt = 0, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
   const A = (p, n) => avatar(esc, p, n);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
@@ -155,7 +155,7 @@ export function mount(ctx) {
   function pop(text, x, y, big, bad) { fx = [...fx.filter((f) => Date.now() - f.t < 1700).slice(-5), { id: ++fxN, text, x, y, big, bad, t: Date.now() }]; setTimeout(draw, 1750); }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
-    try { localStorage.setItem('ps-turm3', JSON.stringify(settings)); } catch { /* egal */ }
+    try { localStorage.setItem('ps-turm4', JSON.stringify(settings)); } catch { /* egal */ }
     db.update(ctx.path, { settings });
   }
   const move = (a, el) => { if (a === 'card') play(+el.dataset.i); if (a === 'pile' && live() && !over()) { aim = +el.dataset.p; draw(); } if (a === 'stock') play('d'); };
@@ -231,7 +231,7 @@ export function mount(ctx) {
       <li>Alle bekommen <b>dieselben Karten</b> und räumen gleichzeitig drei Türme ab.</li>
       <li>Weg darf jede freie Karte, die <b>genau eins höher oder tiefer</b> ist als deine offene. Farben sind egal, das Ass passt an die 2 und an den König.</li>
       <li><b>Lange Serien zählen:</b> Die erste Karte bringt ${num(PTS.card(1))} Punkte, jede weitere in Folge ${num(PTS.card(2) - PTS.card(1))} mehr. Eine <b>falsche Karte</b> kostet ${num(PTS.miss)}.</li>
-      <li>Ab <b>5 Karten in Folge</b> bekommst du eine zweite offene Karte aus dem Stapel dazu, <b>ab 7 eine dritte</b>, und darfst auf alle anlegen. Passt eine Karte auf mehrere, tippe vorher die Ablage an, die du willst. Musst du ziehen, ist die Serie vorbei und du hast wieder nur eine.</li>
+      <li>Ab <b>${EXTRA[0]} Karten in Folge</b> bekommst du eine zweite offene Karte aus dem Stapel dazu, <b>ab ${EXTRA[1]} eine dritte</b>, und darfst auf alle anlegen. Passt eine Karte auf mehrere, tippe vorher die Ablage an, die du willst. Musst du ziehen, ist die Serie vorbei und du hast wieder nur eine.</li>
       <li>Hast du alles abgeräumt, gibt es den größten Bonus: <b>${num(PTS.rest)} für jede Karte, die noch im Stapel liegt</b> (am Anfang ${STOCK}).</li>
       <li>Dazu kommen Punkte für <b>übrige Zeit</b> und für <b>Köpfchen</b>, also wie oft du den besten Zug gefunden hast. Beides zählt kaum, wenn viel liegen bleibt.</li>
       <li>Jede Runde ist etwas kürzer. Zum Schluss siehst du nur noch die freien Karten.</li></ul></div>`;

@@ -2,7 +2,7 @@
 // TURMZAUBER – reine Regeln (ohne Oberfläche, testbar)
 // 28 Karten als drei Türme (Reihen 3, 6, 9, 10), 1 offene Karte, 20 im Stapel (3 Karten bleiben draußen).
 // Karte = "Rang|Farbe" (Rang 1–13). Weg darf, was offen liegt und genau eins höher oder tiefer ist; Ass passt an 2 und König.
-// Ab der 5. Karte einer Serie kommt eine zweite offene Karte aus dem Stapel dazu, ab der 7. eine dritte.
+// Ab der 4. Karte einer Serie kommt eine zweite offene Karte aus dem Stapel dazu, ab der 6. eine dritte.
 // Angelegt wird auf jede davon. Wer eine neue Karte zieht, hat wieder nur eine.
 // Ein Spielverlauf ist eine Zeichenkette aus Zügen: 'A'… = Karte 0–27 (davor '2' oder '3', wenn sie auf den
 // zweiten oder dritten Ablagestapel geht), 'd' = Stapelkarte aufdecken, 'x' = falsche Karte angetippt.
@@ -10,7 +10,7 @@
 // ------------------------------------------------------------
 import { shuffle } from './kit.js';
 
-export const EXTRA = [5, 7];                                  // Serienlängen für den zweiten und dritten Ablagestapel
+export const EXTRA = [4, 6];                                  // Serienlängen für den zweiten und dritten Ablagestapel
 export const STOCK = 20, END = 29 + STOCK;
 export const POS = [];                                       // [Reihe, Spalte in Kartenbreiten 0–9]
 for (const t of [0, 3, 6]) POS.push([0, 1.5 + t]);
@@ -30,11 +30,11 @@ export const PTS = {
   tower: [40000, 60000, 100000],                             // erster, zweiter, dritter Turm
   miss: 25000,                                               // falsche Karte angetippt
   rest: 80000,                                               // je Karte im Stapel, nur wenn alles abgeräumt ist
-  sec: 5000,                                                 // je Sekunde, mal (Anteil abgeräumt)⁶
+  sec: 3500,                                                 // je Sekunde, mal (Anteil abgeräumt)⁶
   wit: 150000                                                // Köpfchen: Trefferquote⁴ mal Anteil²
 };
 // ---------- Runden: jede etwas kürzer, im letzten Drittel sieht man nur noch die freien Karten ----------
-export const roundSecs = (first, r, n) => Math.round(first * (1 - .5 * (n > 1 ? (r - 1) / (n - 1) : 0)));
+export const roundSecs = (first, r, n) => Math.round(first * (1 - 45 / 85 * (n > 1 ? (r - 1) / (n - 1) : 0)));
 export const sees = (r, n) => r <= Math.round(n * .6);
 
 export const fresh = (deck) => ({ deck, gone: Array(28).fill(false), left: 28, open: [deck[28]], cur: 0, next: 29, run: 0, best: 0, misses: 0, score: 0, towers: [], mv: '' });
