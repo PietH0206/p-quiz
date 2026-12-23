@@ -51,7 +51,7 @@ const CSS = `
 .tz-hit.act { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 2px var(--accent); }
 .tz-slot { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 2px dashed rgba(255,217,199,.3); color: rgba(255,217,199,.55); font-family: var(--display); font-weight: 700; font-size: 14px; pointer-events: none; }
 .tz-lab { position: absolute; z-index: 301; transform: translate(-50%, -50%); padding: 1px 9px 2px; border-radius: 10px; background: rgba(25,6,30,.85); color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; }
-.tz-top { position: absolute; left: 14px; right: 14px; top: 10px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .tz-top b { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(30,0,40,.6), 0 0 14px rgba(30,0,40,.5); font-variant-numeric: tabular-nums; } .tz-top small { display: block; font-size: 13px; font-weight: 600; color: #FFD9C7; text-shadow: 0 1px 2px rgba(30,0,40,.8); }
+.tz-top { position: absolute; left: 14px; right: 14px; top: 10px; z-index: 340; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .tz-top b { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(30,0,40,.6), 0 0 14px rgba(30,0,40,.5); font-variant-numeric: tabular-nums; } .tz-top small { display: block; font-size: 13px; font-weight: 600; color: #FFD9C7; text-shadow: 0 1px 2px rgba(30,0,40,.8); }
 .tz-clock { text-align: right; } .tz-clock.low b { color: #FFB3A6; }
 .tz-run { position: absolute; z-index: 301; transform: translate(-50%, -50%); text-align: center; pointer-events: none; } .tz-run b { display: block; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1; color: #FFE08A; text-shadow: 0 2px 0 rgba(30,0,40,.7); animation: tz-pop .3s cubic-bezier(.3,1.7,.5,1); } .tz-run small { font-size: 12px; font-weight: 600; color: #FFD9C7; }
 .tz-fx { position: absolute; left: var(--fx); top: var(--fy); z-index: 310; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: 21px; color: #fff; text-shadow: 0 2px 0 #5B1147, 0 0 9px #5B1147; animation: tz-fx .95s both; pointer-events: none; white-space: nowrap; } .tz-fx.bad { color: #FF9C8C; text-shadow: 0 2px 0 #4A0A14, 0 0 9px #4A0A14; } .tz-fx.big { font-size: 27px; color: #FFE08A; animation-duration: 1.7s; }
@@ -59,6 +59,14 @@ const CSS = `
 .tz-count { position: absolute; left: 0; right: 0; top: 18%; z-index: 320; text-align: center; font-family: var(--display); font-weight: 800; font-size: 96px; line-height: 1; color: #fff; text-shadow: 0 6px 0 #5B1147, 0 0 30px #5B1147; pointer-events: none; animation: tz-cd .9s both; } .tz-count.go { font-size: 64px; } @keyframes tz-cd { 0% { opacity: 0; scale: 2; } 25% { opacity: 1; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: .8; } }
 .tz-end { position: absolute; left: 50%; bottom: 16px; z-index: 320; transform: translateX(-50%); width: max-content; max-width: 88%; padding: 13px 22px 15px; border-radius: 22px; background: #FFFBF2; color: #2B0F33; text-align: center; box-shadow: 0 6px 0 rgba(30,0,40,.55); animation: tz-in .45s cubic-bezier(.3,1.5,.5,1); } .tz-end b { display: block; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1.1; } .tz-end span { font-size: 14px; line-height: 1.3; } @keyframes tz-in { from { scale: 0; } }
 .tz-bill { width: 100%; border-collapse: collapse; font-size: 15px; } .tz-bill td { padding: 5px 0; } .tz-bill td:last-child { text-align: right; font-family: var(--display); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; } .tz-bill .sum td { border-top: 2px solid var(--bg-2); padding-top: 9px; font-family: var(--display); font-weight: 800; font-size: 19px; color: var(--accent-2); }
+.tz-watch { position: absolute; inset: 0; z-index: 330; display: flex; flex-direction: column; gap: 7px; padding: 60px 8px 8px; background: rgba(25,6,30,.62); animation: tz-show .4s; } @keyframes tz-show { from { opacity: 0; } }
+.tz-mine { flex: none; padding: 5px 12px 7px; border-radius: 13px; background: #FFFBF2; color: #2B0F33; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; } .tz-mine b { font-family: var(--display); font-weight: 800; font-size: 16px; }
+.tz-grid { flex: 1; min-height: 0; display: grid; gap: 7px; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.tz-box { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 3px; padding: 5px 6px 5px; border-radius: 14px; background: linear-gradient(rgba(74,29,90,.94), rgba(38,14,52,.96)); box-shadow: inset 0 0 0 1.500px rgba(255,217,199,.2); overflow: hidden; }
+.tz-box header { flex: none; display: flex; align-items: center; gap: 5px; font-size: 12.500px; line-height: 20px; } .tz-box .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #FFD9C7; } .tz-box header b { font-family: var(--display); font-weight: 800; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; }
+.tz-box svg.fd { flex: 1; min-height: 0; width: 100%; display: block; } .tz-box .m { transition: transform .35s cubic-bezier(.3,.75,.35,1), opacity .25s .2s; } .tz-box .m.go { opacity: 0; }
+.tz-box.fin svg.fd { opacity: .4; } .tz-box .st { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); padding: 3px 12px 5px; border-radius: 11px; background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 800; font-size: 15px; white-space: nowrap; }
+.tz-box.oops { animation: tz-oops .5s; } @keyframes tz-oops { 30% { box-shadow: inset 0 0 0 3px #FF6B6B; transform: translateX(-4px); } 60% { transform: translateX(4px); } }
 .tz-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px; line-height: 1.38; } .tz-ex { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 2px 0 6px; } .tz-ex svg { width: 50px; filter: drop-shadow(0 4px 3px rgba(0,0,0,.35)); } .tz-ex svg:nth-child(even) { transform: translateY(-6px); }
 .tz-pills { display: grid; background: var(--bg-2); border-radius: 16px; padding: 4px; gap: 3px; box-shadow: inset 0 2px 0 rgba(0,0,0,.3); } .tz-pills button { min-height: 46px; border: 0; border-radius: 12px; background: none; font-family: var(--display); font-size: 16px; font-weight: 600; color: var(--muted); } .tz-pills button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.4), 0 3px 0 var(--accent-edge); }
 @media (max-height: 600px) { .tz-stage { min-height: 300px; } .tz-top b { font-size: 24px; } }
@@ -72,7 +80,7 @@ export function mount(ctx) {
   const timer = hostTimer();
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm5')); } catch { return null; } })();
   const defaults = { secs: 90, rounds: 10, ...(saved || {}) };
-  let s = null, done = null, aim = null, movedAt = 0, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
+  let s = null, done = null, aim = null, movedAt = 0, doneAt = 0, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
   const A = (p, n) => avatar(esc, p, n);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
   const here = (id) => players.some((p) => p.id === id);
@@ -148,7 +156,7 @@ export function mount(ctx) {
     if (i != null) { const [x, y] = at(i); pop(`+${num(n.gain)}`, x, y); try { navigator.vibrate?.(Math.min(25, 6 + n.run * 2)); } catch { /* egal */ } }
     if (n.up != null) { view?.burst(n.up); pop(n.left ? `${n.towers.length}. Turm!` : 'Alle Türme!', stage().w / 2, stage().h * .3, true); }
     if (n.added) pop(`${n.added}. Karte!`, stage().w / 2, stage().h * .3, true);
-    view?.set(progress(s)); if (ended(s)) done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw();
+    view?.set(progress(s)); if (ended(s)) { done = left(); doneAt = Date.now(); setTimeout(draw, 2250); } sentAt = Date.now(); save(ctx.me, s, done); draw();
   }
   function pop(text, x, y, big, bad) { fx = [...fx.filter((f) => Date.now() - f.t < 1700).slice(-5), { id: ++fxN, text, x, y, big, bad, t: Date.now() }]; setTimeout(draw, 1750); }
   function setSetting(k, v) {
@@ -205,6 +213,23 @@ export function mount(ctx) {
       ${pick}${rest ? `<span class="tz-lab" style="left:${px(P.stock[0])};top:${px(P.stock[1] - P.bh / 2 - 6)}">noch ${rest}</span>` : '<span></span>'}
       ${s.run > 1 && now ? `<div class="tz-run" data-key="r${s.run}" style="left:${px(P.side[0])};top:${px(P.side[1])}"><b>${s.run}er</b><small>Serie</small></div>` : '<div></div>'}</div>`;
   }
+  // ---------- Zuschauen: kleine Spielfelder der anderen ----------
+  const tiny = (c, up) => (up ? `<rect width="9.400" height="14" rx="1.300" fill="#FFFBF2"/><text x="4.700" y="7.700" text-anchor="middle" font-size="8" font-weight="800" fill="${/[HD]$/.test(c) ? '#C21A35' : '#231639'}" ${c.startsWith('10') ? 'textLength="7.600" lengthAdjust="spacingAndGlyphs"' : ''}>${RANKS[c.split('|')[0]]}</text><g transform="translate(4.700 11) scale(.2)" fill="${/[HD]$/.test(c) ? '#C21A35' : '#231639'}">${SHAPE[c.split('|')[1]]}</g>`
+    : '<rect width="9.400" height="14" rx="1.300" fill="#F2E2C4"/><rect x=".800" y=".800" width="7.800" height="12.400" rx=".800" fill="#5E2C96"/><path d="M4.700 3 7 7 4.700 11 2.400 7Z" fill="#D9A94A"/>');
+  function field(id) {
+    const st = stateOf(id), e = entry(id), fin = e?.fin != null, x = [27, 47, 67];
+    const tab = POS.map(([r, c], i) => { const g_ = st.gone[i], [px, py] = g_ ? [x[st.cur], 49] : [.3 + c * 10, r * 9.6]; return `<g class="m ${g_ ? 'go' : ''}" style="transform:translate(${px}px,${py}px)">${tiny(st.deck[i], g_ || isSeen(st, i, see()))}${g_ || isOpen(st, i) ? '' : '<rect width="9.400" height="14" rx="1.300" fill="#1B0A26" opacity=".34"/>'}</g>`; }).join('');
+    const open = [0, 1, 2].map((q) => (st.open[q] ? `<g transform="translate(${x[q]} 49)">${tiny(st.open[q], true)}</g>` : `<rect x="${x[q] + .4}" y="49.400" width="8.600" height="13.200" rx="1.200" fill="none" stroke="#FFD9C7" stroke-opacity=".25" stroke-width=".5" stroke-dasharray="1.500 1.200"/>`)).join('');
+    const rest = stock(st), last = st.mv.endsWith('x');
+    return `<div class="tz-box ${fin ? 'fin' : ''} ${last ? 'oops' : ''}" data-key="w${id}${last ? st.mv.length : ''}"><header>${A(byId(id), 20)}<span class="nm">${esc(byId(id).name)}</span><b>${mio(st.score)}</b></header>
+      <svg class="fd" viewBox="0 0 100 64" font-family="Gabarito, system-ui, sans-serif" role="img" aria-label="Spielfeld von ${esc(byId(id).name)}, noch ${st.left} Karten">${tab}${rest ? `<g transform="translate(3 49)">${tiny('', false)}</g><text x="15" y="58.500" font-size="6.500" font-weight="700" fill="#FFD9C7">${rest}</text>` : ''}${open}${st.run > 1 ? `<text x="98" y="58.500" text-anchor="end" font-size="8" font-weight="800" fill="#FFE08A">${st.run}er</text>` : ''}</svg>
+      ${fin ? `<span class="st">${st.left ? 'Fertig' : 'Alles frei!'}</span>` : ''}</div>`;
+  }
+  function watch(R) {
+    // höchstens sechs; wer noch spielt, geht vor
+    const all = g.order.filter((id) => id !== ctx.me && here(id)), ids = [...all.filter((id) => entry(id)?.fin == null), ...all.filter((id) => entry(id)?.fin != null)].slice(0, 6), keep = all.filter((id) => ids.includes(id));
+    return `<div class="tz-watch" data-key="watch"><div class="tz-mine"><b>${!s.left ? 'Alles abgeräumt!' : 'Fertig!'}</b> ${done ? `Noch ${done} s gespart. ` : ''}So spielen die anderen:</div><div class="tz-grid" style="--c:${keep.length > 3 ? 2 : 1}">${keep.map(field).join('')}</div></div>`;
+  }
   function chips() {
     const others = g.order.filter((id) => id !== ctx.me || !mine()); if (!others.length) return '';
     return `<div class="tz-chips">${others.map((id) => { const e = entry(id), tw = e?.tw || [0, 0, 0]; return `<div class="tz-chip ${e?.fin != null ? 'fin' : ''}">${A(byId(id), 26)}<span class="in"><span class="nm">${esc(byId(id).name)}</span><b>${mio(e?.score || 0)}</b></span><span class="tz-mini">${tw.map((v) => `<i style="--p:${v}%"></i>`).join('')}</span></div>`; }).join('')}</div>`;
@@ -215,11 +240,12 @@ export function mount(ctx) {
     const rest = g.order.filter((id) => here(id) && entry(id)?.fin == null).length;
     const R = end_ && wait <= 0 ? settle(g.deck, s.mv, see(), done || 0) : null;
     const box = R ? `<div class="tz-end" data-key="e"><b>${!s.left ? 'Alles abgeräumt!' : done != null ? `Fertig, noch ${done} s` : 'Zeit ist um'}</b><span>${num(R.total)} Punkte${R.stock ? `, ${R.stock} Karten im Stapel gespart` : ''}${rest && now < end() ? `<br>Warten auf ${rest} ${rest === 1 ? 'Spieler' : 'weitere'} …` : ''}</span></div>` : '<span data-key="e0"></span>';
+    const look = !!R && now < end() && g.order.some((id) => id !== ctx.me && here(id)) && (rest > 0 || !!ctx.root.querySelector('.tz-watch')) && now - doneAt > 2200;
     const fxs = fx.filter((f) => now - f.t < 1700).map((f) => `<span class="tz-fx ${f.big ? 'big' : ''} ${f.bad ? 'bad' : ''}" data-key="f${f.id}" style="--fx:${f.x.toFixed(0)}px;--fy:${f.y.toFixed(0)}px">${f.text}</span>`).join('');
-    return `${chips()}<div data-key="bar${g.round}${wait > 0 ? 'w' : ''}" data-keep>${wait > 0 ? '<div class="k-time"><span style="animation:none"></span></div>' : barHtml(g.start, secs())}</div>
+    return `${look && g.order.length <= 7 ? '' : chips()}<div data-key="bar${g.round}${wait > 0 ? 'w' : ''}" data-keep>${wait > 0 ? '<div class="k-time"><span style="animation:none"></span></div>' : barHtml(g.start, secs())}</div>
       <div class="tz-stage" data-key="stage"><div class="tz-sky" data-key="sky" data-keep></div>
-        <div class="tz-top"><div>${on ? `<b>${num(R ? R.total : s.score)}</b>` : ''}<small>Runde ${g.round} von ${g.settings.rounds}</small></div><div class="tz-clock ${wait <= 0 && end() - now < 10500 ? 'low' : ''}"><b>${wait > 0 ? secs() : done ?? secsLeft(g.start, secs())}</b><small>Sekunden</small></div></div>
-        ${on ? board() : '<div class="tz-end"><b>Alle räumen ab</b><span>Hier wachsen die Türme von dem, der gerade führt.</span></div>'}<div>${cd}${box}</div><div>${fxs}</div></div>`;
+        <div class="tz-top"><div>${on ? `<b>${num(R ? R.total : s.score)}</b>` : ''}<small>Runde ${g.round} von ${g.settings.rounds}</small></div><div class="tz-clock ${wait <= 0 && end() - now < 10500 ? 'low' : ''}"><b>${wait > 0 ? secs() : look ? secsLeft(g.start, secs()) : done ?? secsLeft(g.start, secs())}</b><small>Sekunden</small></div></div>
+        ${look ? watch(R) : on ? board() : '<div class="tz-end"><b>Alle räumen ab</b><span>Hier wachsen die Türme von dem, der gerade führt.</span></div>'}<div>${cd}${look ? '<span data-key="e0"></span>' : box}</div><div>${look ? '' : fxs}</div></div>`;
   }
   function vSetup() {
     const st = g.settings, n = players.length;
@@ -253,7 +279,7 @@ export function mount(ctx) {
   function track() {            // neue Runde: Stand holen, Karten austeilen, Uhr stellen
     const k = g?.phase === 'play' ? `${g.round}-${g.start}` : '';
     if (k === roundKey) return;
-    roundKey = k; ticks.forEach(clearTimeout); ticks = []; fx = []; miss = null; done = null; aim = null;
+    roundKey = k; ticks.forEach(clearTimeout); ticks = []; fx = []; miss = null; done = null; doneAt = 0; aim = null;
     if (!k) return;
     s = mine() ? replay(g.deck, entry(ctx.me)?.mv) : null; done = entry(ctx.me)?.fin ?? (s && ended(s) ? left() : null); const t = Date.now();
     dealt = t > g.start - 2600 || !!s?.mv; view?.set(shown(), !dealt);
