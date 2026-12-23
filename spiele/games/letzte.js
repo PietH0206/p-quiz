@@ -44,7 +44,8 @@ const CSS = `
 /* Farbring auf dem Filz: zeigt Farbe und Richtung */
 .lk-ring { position: absolute; left: -106px; top: -72px; width: 212px; height: 212px; color: var(--c); transform: translateZ(1px); }
 .lk-ring::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); opacity: .42; transition: background .3s; }
-.lk-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: lk-spin 16s linear infinite; } .lk-ring.back svg { animation-direction: reverse; }
+.lk-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: lk-spin 16s linear infinite; } .lk-ring > span { position: absolute; inset: 0; transform: scaleX(var(--m)); animation: lk-flip .6s cubic-bezier(.4,0,.3,1.2); }   /* gespiegelt dreht sich der Ring von selbst andersherum */
+@keyframes lk-flip { from { transform: scaleX(calc(var(--m) * -1)); } }
 @keyframes lk-spin { to { transform: rotate(360deg); } }
 .lk-on { position: absolute; inset: 0; border-radius: 12% / 8.500%; box-shadow: 0 3px 5px rgba(0,0,0,.4); }
 .lk-c { transform: translate3d(var(--x), var(--y), var(--z)) rotateZ(var(--r)); } .lk-c svg, .lk-fly svg { width: 100%; height: 100%; display: block; }
@@ -91,7 +92,11 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .lk-ring svg, .lk-c.lay, .lk-c.lay > .n, .lk-card.new, .lk-fly, .lk-call.catch { animation-duration: .01s; } }
 `;
 // Pfeile entlang des Rings (im Uhrzeigersinn), gespiegelt für die Gegenrichtung
-const RING = `<svg viewBox="-106 -106 212 212" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round">${[0, 90, 180, 270].map((a) => `<g transform="rotate(${a})"><path d="M-62.500 -72.500A96 96 0 0 1 44 -85.300"/><path d="M29 -96.500 46 -84.500 34 -67.500" stroke-linejoin="round"/></g>`).join('')}</g></svg>`;
+const RING = (() => {
+  const R = 94, at = (a, r = R) => [r * Math.sin(a), -r * Math.cos(a)].map((v) => v.toFixed(1)).join(' '), a0 = -.62, a1 = .42;      // Winkel ab oben, im Uhrzeigersinn
+  const one = `<path d="M${at(a0)}A${R} ${R} 0 0 1 ${at(a1)}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M${at(a1 - .03, R - 13)}L${at(a1 + .27)}L${at(a1 - .03, R + 9)}Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>`;
+  return `<svg viewBox="-106 -106 212 212" aria-hidden="true">${[0, 90, 180, 270].map((w) => `<g transform="rotate(${w})">${one}</g>`).join('')}</svg>`;
+})();
 const ink = (f) => (f === 'y' ? '#3A2000' : '#fff');
 const cvars = (f) => `--c:${HEX[f][0]};--ce:${HEX[f][1]};--ct:${ink(f)}`;
 const mini = (f) => `<svg viewBox="-13 -13 26 26" fill="${ink(f)}" aria-hidden="true">${FORM[f]}</svg>`;
@@ -275,7 +280,7 @@ export function mount(ctx) {
       : L.skip ? bubble(L.skip, 'Setzt aus', 1) : L.turned ? bubble(null, 'Richtung wechselt') : `<span data-key="x${g.no}"></span>`;
     const [px, py] = proj(0, 116), [qx, qy] = proj(82, 76);
     return `<div class="kk-table"><div class="kk-scene"><div class="kk-view"><div class="kk-plane">${TABLE}
-        <div class="lk-ring ${g.dir < 0 ? 'back' : ''}" style="--c:${HEX[g.color][0]}"><span data-key="r${g.dir}" style="position:absolute;inset:0;${g.dir < 0 ? 'transform:scaleX(-1)' : ''}">${RING}</span></div>
+        <div class="lk-ring" style="--c:${HEX[g.color][0]}"><span data-key="r${g.dir}" style="--m:${g.dir < 0 ? -1 : 1}">${RING}</span></div>
         <div>${(g.deck || []).length ? pileHtml(BACK, g.deck.length * .3, 58, -52, 34, -5) : ''}</div><div>${cards}</div><div data-key="f${g.no}">${fly}</div></div></div>
       ${seats}<button class="lk-deck ${live && myTurn() && !g.drawn && !g.took && !can().length && sent !== g.no ? 'can' : ''}" data-a="draw" aria-label="Karte ziehen" ${myTurn() && !g.drawn && !g.took ? '' : 'disabled'}></button>
       <span class="kk-pot lk-col" data-key="${g.color}" style="--px:${px.toFixed(1)}px;--py:${py.toFixed(1)}px;${cvars(g.color)}">${mini(g.color)}${COLOR[g.color]}</span>
