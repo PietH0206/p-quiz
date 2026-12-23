@@ -17,7 +17,7 @@ css('wf-css', `
 .wf-flat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; } .wf-flat div { display: flex; gap: 10px; padding: 26px 18px; border-radius: 22px; background: #8E2138; box-shadow: inset 0 0 0 7px #8A5532, inset 0 8px 20px rgba(0,0,0,.5); }
 .wf-flat button { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; background: none; transition: transform .25s; } .wf-flat button[aria-pressed="true"] { transform: translateY(16px); } .wf-flat button[aria-pressed="true"] svg { box-shadow: 0 0 0 3px var(--accent); } .wf-flat svg { width: 100%; height: 100%; display: block; border-radius: 12px; } .wf-flat .go svg { animation: wf-go .3s linear infinite; } @keyframes wf-go { to { transform: rotate(360deg); } }
 `);
-const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+export const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
 export const dieSvg = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#FFFAEF"/><path d="M0 28V31A9 9 0 0 0 9 40H31A9 9 0 0 0 40 31V28A9 9 0 0 1 31 37H9A9 9 0 0 1 0 28Z" fill="#D9C9AE"/><g fill="${n === 1 ? '#D8283C' : '#2A1A20'}">${(PIP[n] || []).map(([x, y]) => `<circle cx="${20 + x * 10}" cy="${19 + y * 10}" r="${n === 1 ? 5.5 : 4}"/>`).join('')}</g></svg>`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

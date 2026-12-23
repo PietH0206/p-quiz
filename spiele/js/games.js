@@ -24,6 +24,7 @@ export const GAMES = [
   { id: 'klau', group: 'tisch', name: 'Kartenklau', meta: 'Hoch legen oder opfern? Einer klaut alles', min: 2, max: 8, bots: true, hue: 212, sat: .95, accent: [42, .165, .77], module: '../games/klau.js' },
   { id: 'letzte', group: 'tisch', name: 'Letzte Karte', meta: 'Rot, Grün, Blau, Gelb und fiese +4', min: 2, max: 10, bots: true, hue: 275, sat: .95, accent: [88, .165, .85], module: '../games/letzte.js' },
   { id: 'pasch', group: 'tisch', name: 'Fünferpasch', meta: 'Drei Würfe, 13 Felder, 50 für fünf Gleiche', min: 1, max: 8, bots: true, hue: 2, sat: .95, accent: [80, .14, .85], module: '../games/pasch.js' },
+  { id: 'jule', group: 'tisch', name: 'Jule', meta: 'Kneipenwürfeln: Becher hoch, Deckel kassieren', min: 2, max: 8, bots: true, hue: 118, sat: .85, accent: [78, .16, .84], module: '../games/jule.js' },
   { id: 'turm', group: 'tisch', name: 'Turmzauber', meta: 'Drei Kartentürme, 10 Runden, immer schneller', min: 1, max: 12, bots: true, hue: 338, sat: 1.05, accent: [186, .125, .87], module: '../games/turm.js' },
   { id: 'walzen', group: 'tisch', name: 'Walzenduell', meta: 'Walzen ziehen, Bilder sichern', min: 1, max: 12, bots: true, hue: 62, sat: .85, accent: [82, .155, .84], module: '../games/slots.js' },
   { id: 'luegen', group: 'bluff', name: 'Lügenlabor', meta: 'Antworten erfinden, Lügen entlarven', min: 3, max: 12, hue: 315, sat: 1.15, accent: [138, .19, .85], module: '../games/luegen.js' },
