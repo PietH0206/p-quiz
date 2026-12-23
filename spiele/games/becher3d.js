@@ -3,7 +3,7 @@
 //
 //   const tisch = await createTable(host, { tap(i) })      ohne WebGL kommt ein einfacher Ersatz
 //   tisch.sync({ seats, stack, can })   gewünschten Zustand übergeben, die Wege dorthin animiert der Tisch selbst
-//     seat = { id, color, me, out, n: Würfe, d: Augen, k: [blieb beim letzten Wurf liegen], held: [will er behalten], show: Runde vorbei, up: Wurf ist zu sehen, caps, tag: HTML, win, lose }
+//     seat = { id, color, me, out, n: Würfe, d: Augen, k: [blieb beim letzten Wurf liegen], held: [will er behalten], show: Runde vorbei, up: Wurf ist zu sehen, one: nur ein Würfel (Auslosen), caps, tag: HTML, win, lose }
 //   Alle Würfel liegen offen, sobald der Becher hochgeht. tisch.dispose()
 // ------------------------------------------------------------
 import { css } from './kit.js';
@@ -27,8 +27,8 @@ function createFlat(host, opts) {
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-die]'); if (b && !b.disabled) opts.tap(+b.dataset.die); });
   return { flat: true, sync({ seats, stack, can }) {
     const me = seats.find((s) => s.me && !s.out);
-    el.innerHTML = `<div class="jt-grid">${seats.map((s) => `<div class="jt-box">${s.tag}<div>${s.out || !s.n ? '' : s.up ? s.d.map((x, i) => `<span class="${s.held?.[i] ? 'h' : ''}">${dieSvg(x)}</span>`).join('') : cup}</div></div>`).join('')}</div><div class="jt-pile">${stack} Deckel in der Mitte</div>
-      ${me?.n ? `<div class="jt-mine">${me.d.map((x, i) => `<button data-die="${i}" aria-label="Würfel ${x}" aria-pressed="${!!me.held?.[i]}" ${can ? '' : 'disabled'}>${dieSvg(x)}</button>`).join('')}</div>` : ''}`;
+    el.innerHTML = `<div class="jt-grid">${seats.map((s) => `<div class="jt-box">${s.tag}<div>${s.out || !s.n ? '' : s.up ? (s.one ? [s.d[0]] : s.d).map((x, i) => `<span class="${s.held?.[i] ? 'h' : ''}">${dieSvg(x)}</span>`).join('') : cup}</div></div>`).join('')}</div><div class="jt-pile">${stack} Deckel in der Mitte</div>
+      ${me?.n ? `<div class="jt-mine">${(me.one ? [me.d[0]] : me.d).map((x, i) => `<button data-die="${i}" aria-label="Würfel ${x}" aria-pressed="${!!me.held?.[i]}" ${can ? '' : 'disabled'}>${dieSvg(x)}</button>`).join('')}</div>` : ''}`;
   }, dispose() { el.remove(); } };
 }
 
@@ -140,19 +140,19 @@ export async function createTable(host, opts) {
     for (const s of st.seats) {
       const o = seats.get(s.id), w = o.was, held = (s.held || []).map(Number).join(''), dice = o.dice;
       const rolled = s.n > w.n && !s.show, changed = s.n !== w.n || !!s.show !== w.show || !!s.out !== w.out || held !== w.held; if (!changed && !first) continue;
-      const spot = (i) => (s.show ? o.show([0, 1, 2].sort((a, b) => s.d[b] - s.d[a]).indexOf(i)) : o.me ? o.at(i, s.held?.[i]) : o.show(i, s.held?.[i])), size = o.big || o.ds, tint = (i, m) => { m.material = s.held?.[i] && !s.show ? keepMats : dieMats; };
+      const spot = (i) => (s.show ? o.show([0, 1, 2].sort((a, b) => s.d[b] - s.d[a]).indexOf(i)) : o.me ? o.at(i, s.held?.[i]) : o.show(i, s.held?.[i])), full = o.big || o.ds, tint = (i, m) => { m.material = s.held?.[i] && !s.show ? keepMats : dieMats; };
       const away = (delay) => (o.me ? go(cup, delay, 330, { p: o.aside, s: o.as, r: Q(), hop: 1.2 }) : go(cup, delay, 360, { p: V(o.home.x * 1.05, 3.2, o.home.z - 1.2), s: 0 }));
-      const cup = o.cup;
+      const cup = o.cup, size = (i) => (s.one && i !== 1 ? 0 : full);
       if (rolled && !first) {                         // schütteln, auf den Tisch knallen, eigene Würfel zeigen
         const q0 = Q(), h = o.me ? 1.5 : 1.1, seed = rnd(0, 6), A = o.me ? 1 : .55; clear(cup);
-        dice.forEach((p, i) => { clear(p); if (s.k?.[i]) { go(p, 0, 240, { p: o.at(i, true), r: upright(s.d[i]), s: o.ds }); go(p, 1400, 260, { p: spot(i), s: size, end: () => tint(i, p.m) }); } else if (p.m.visible) go(p, i * 40, 230, { p: V(o.home.x, h * .8, o.home.z), s: 0, hop: .8 }); });
+        dice.forEach((p, i) => { clear(p); if (s.k?.[i]) { go(p, 0, 240, { p: o.at(i, true), r: upright(s.d[i]), s: o.ds }); go(p, 1400, 260, { p: spot(i), s: size(i), end: () => tint(i, p.m) }); } else if (p.m.visible) go(p, i * 40, 230, { p: V(o.home.x, h * .8, o.home.z), s: 0, hop: .8 }); });
         go(cup, 0, 230, { p: V(o.home.x, h, o.home.z), r: q0, s: o.cs });
         go(cup, 300, 650, { lin: true, fn: (x, m) => { const a = Math.sin(x * Math.PI) ** .5 * A, u = x * 40 + seed; m.position.set(o.home.x + Math.sin(u) * .42 * a, h + Math.abs(Math.cos(u * .9)) * .45 * a, o.home.z + Math.cos(u * .7) * .25 * a); m.rotation.set(Math.cos(u) * .2 * a, 0, Math.sin(u * 1.1) * .26 * a); } });
         go(cup, 960, 120, { p: o.home.clone(), r: q0, lin: true, end: () => { if (o.me) { thump = now(); opts.slam?.(); } } });
         away(1230);
-        dice.forEach((p, i) => { if (s.k?.[i]) return; const w = size * .85; go(p, 1180, 0, { p: V(o.home.x + (i - 1) * w, size * .5, o.home.z + (i === 1 ? -.4 : .32) * size), r: upright(s.d[i], rnd(-1.4, 1.4)), s: size, end: () => tint(i, p.m) }); go(p, 1400, 260, { p: spot(i), r: upright(s.d[i]), s: size }); });
+        dice.forEach((p, i) => { if (s.k?.[i]) return; const w = full * .85; go(p, 1180, 0, { p: V(o.home.x + (i - 1) * w, full * .5, o.home.z + (i === 1 ? -.4 : .32) * full), r: upright(s.d[i], rnd(-1.4, 1.4)), s: size(i), end: () => tint(i, p.m) }); go(p, 1400, 260, { p: spot(i), r: upright(s.d[i]), s: size(i) }); });
       } else {
-        clear(cup); dice.forEach((p, i) => { clear(p); if (!s.n || s.out) go(p, 0, 200, { s: 0 }); else { tint(i, p.m); if (!p.m.visible) p.m.position.copy(o.home); go(p, 0, 260, { p: spot(i), r: upright(s.d[i]), s: size, hop: .25 }); } });
+        clear(cup); dice.forEach((p, i) => { clear(p); if (!s.n || s.out) go(p, 0, 200, { s: 0 }); else { tint(i, p.m); if (!p.m.visible) p.m.position.copy(o.home); go(p, 0, 260, { p: spot(i), r: upright(s.d[i]), s: size(i), hop: .25 }); } });
         if (s.out) go(cup, 0, 300, { s: 0 });
         else if (s.n) { if (cup.m.scale.x > .02) away(0); }
         else go(cup, 0, 320, { p: o.home.clone(), r: Q(), s: o.cs });
@@ -168,7 +168,7 @@ export async function createTable(host, opts) {
     if (gone || !S) return; const w = host.clientWidth, h = host.clientHeight; if (!w) return;
     const html = S.seats.map((s) => { const o = seats.get(s.id), [x, y] = px(o.tag); return `<div class="jt-tag" data-id="${s.id}" style="left:${Math.max(38, Math.min(w - 38, x)).toFixed(0)}px;top:${Math.max(20, Math.min(h - 18, y)).toFixed(0)}px">${s.tag}</div>`; }).join('');
     if (tags._h !== html) { tags._h = html; tags.innerHTML = html; }
-    const me = S.seats.find((s) => s.me && !s.out && s.n && !s.show), o = me && seats.get(me.id);
+    const me = S.seats.find((s) => s.me && !s.out && s.n && !s.show && !s.one), o = me && seats.get(me.id);
     const t = o ? me.d.map((v, i) => { const [x, y] = px(o.at(i, me.held?.[i])); return `<button data-die="${i}" ${S.can ? '' : 'disabled'} aria-pressed="${!!me.held?.[i]}" aria-label="Würfel ${v}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"></button>`; }).join('') : '';
     if (taps._h !== t) { taps._h = t; taps.innerHTML = t; }
   }
