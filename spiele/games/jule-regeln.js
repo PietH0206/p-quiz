@@ -1,6 +1,6 @@
 // ------------------------------------------------------------
 // JULE (Schocken) – reine Regeln und Computerstrategie (ohne Oberfläche, testbar)
-// Ein Wurf sind drei Würfel. Reihenfolge von oben: Schock aus, Jule, Schock 6 … 2, General, Straße, Zahl.
+// Ein Wurf sind drei Würfel. Reihenfolge von oben: Schock aus, Jule, 6 … 2 Ärsche (zwei Einsen), Pasch, Straße, Zahl.
 // ------------------------------------------------------------
 export const DEFAULTS = { total: 13, jule: 7, general: 3, strasse: 2, seq: 0, secs: 40 };
 const desc = (d) => [...d].sort((a, b) => b - a);
@@ -10,8 +10,8 @@ export function rate(d, s = DEFAULTS) {
   const [a, b, c] = desc(d), num = a * 100 + b * 10 + c;
   if (a === 1) return { cat: 'aus', name: 'Schock aus', lids: s.total, v: 6000 };
   if (num === 421) return { cat: 'jule', name: 'Jule', lids: s.jule, v: 5000 };
-  if (b === 1) return { cat: 'schock', name: a === 2 ? 'Schock doof' : `Schock ${a}`, lids: a, v: 4000 + a };
-  if (a === c) return { cat: 'general', name: `General ${a}`, lids: s.general, v: 3000 + a };
+  if (b === 1) return { cat: 'schock', name: `${a} Ärsche`, lids: a, v: 4000 + a };
+  if (a === c) return { cat: 'general', name: `Pasch ${a}`, lids: s.general, v: 3000 + a };
   if (a === b + 1 && b === c + 1) return { cat: 'strasse', name: `Straße ${c}-${b}-${a}`, lids: s.strasse, v: 2000 + a };
   return { cat: 'zahl', name: `${a}-${b}-${c}`, lids: 1, v: num };
 }

@@ -177,7 +177,7 @@ export function mount(ctx) {
   // =========================================================
   function vSetup() {
     const s = g.settings, n = players.length;
-    const list = [[[1, 1, 1], 'Schock aus', 'alle'], [[4, 2, 1], 'Jule', s.jule], [[6, 1, 1], 'Schock 6 bis 2', '6 bis 2'], [[5, 5, 5], 'General', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
+    const list = [[[1, 1, 1], 'Schock aus', 'alle'], [[4, 2, 1], 'Jule', s.jule], [[6, 1, 1], '6 bis 2 Ärsche', '6 bis 2'], [[5, 5, 5], 'Pasch', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
     const rules = `<div class="card stack" style="gap:12px"><ul class="jl-rules">
       <li>Einer legt vor und hat <b>bis zu drei Würfe</b>. So viele, wie er braucht, haben danach auch die anderen.</li>
       <li>Gute Würfel darfst du liegen lassen. <b>Zwei Sechsen</b> darfst du in <b>eine Eins</b> drehen und weiterwürfeln.</li>
@@ -190,7 +190,7 @@ export function mount(ctx) {
     return `${rules}
       <div class="stack" style="gap:7px"><span class="label">Spiellänge</span>${pills('halves', [[1, 'Eine Hälfte'], [2, 'Zwei und Finale']])}</div>
       <div class="stack" style="gap:7px"><span class="label">Nach dem Vorleger würfeln</span>${pills('seq', [[0, 'Alle zugleich'], [1, 'Reihum']])}</div>
-      <div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit pro Zug', s.secs, 15, 90, 5, fmt.secs)}${slider(esc, 'total', 'Deckel im Spiel', s.total, 7, 20, 1)}${slider(esc, 'jule', 'Deckel für eine Jule', s.jule, 2, 10, 1)}${slider(esc, 'general', 'Deckel für einen General', s.general, 1, 6, 1)}${slider(esc, 'strasse', 'Deckel für eine Straße', s.strasse, 1, 6, 1)}</div>
+      <div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit pro Zug', s.secs, 15, 90, 5, fmt.secs)}${slider(esc, 'total', 'Deckel im Spiel', s.total, 7, 20, 1)}${slider(esc, 'jule', 'Deckel für eine Jule', s.jule, 2, 10, 1)}${slider(esc, 'general', 'Deckel für einen Pasch', s.general, 1, 6, 1)}${slider(esc, 'strasse', 'Deckel für eine Straße', s.strasse, 1, 6, 1)}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${n >= 2 && n <= 8 ? '' : 'disabled'}>${n < 2 ? 'Mindestens 2 Spieler' : n > 8 ? 'Höchstens 8 Spieler' : 'Losspielen'}</button>
       <button class="btn secondary" data-a="end">Zurück zum Menü</button>`;
@@ -249,7 +249,7 @@ export function mount(ctx) {
   function values() {
     const s = g.settings, x = row(ctx.me); if (free() && x.n && canSix(x.d)) return `<button class="jl-six" data-a="six">${dieSvg(6)}${dieSvg(6)} zu ${dieSvg(1)} drehen und weiterwürfeln</button>`;
     const c = x.n && Date.now() >= rollEnd ? rate(x.d, s).cat : '';
-    return `<div class="jl-val">${[['zahl', 'Zahl', 1], ['strasse', 'Straße', s.strasse], ['general', 'General', s.general], ['schock', 'Schock', '2–6'], ['jule', 'Jule', s.jule], ['aus', 'Aus', 'alle']].map(([k, t, v]) => `<span class="${c === k ? 'on' : ''}">${t}<b>${v}</b></span>`).join('')}</div>`;
+    return `<div class="jl-val">${[['zahl', 'Zahl', 1], ['strasse', 'Straße', s.strasse], ['general', 'Pasch', s.general], ['schock', 'Ärsche', '2–6'], ['jule', 'Jule', s.jule], ['aus', 'Aus', 'alle']].map(([k, t, v]) => `<span class="${c === k ? 'on' : ''}">${t}<b>${v}</b></span>`).join('')}</div>`;
   }
   const HALF = () => (g.settings.halves === 1 ? 'Eine Hälfte' : g.half === 3 ? 'Finale' : `${g.half}. Hälfte`);
   function vPlay() {
