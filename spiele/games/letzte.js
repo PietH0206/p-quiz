@@ -140,8 +140,8 @@ export function mount(ctx) {
     const off = players.find((p) => p.id === g.turn)?.online === false;         // Handy weg: nicht die ganze Bedenkzeit warten
     timer.arm(`z${g.since}${off}`, g.since + (off ? Math.min(4000, g.settings.secs * 1000) : g.settings.secs * 1000 + 700), () => {         // Zeit um: ziehen und weiter
       if (busy || g?.phase !== 'play') return;
-      let s = g.drawn ? pass(g, g.turn) : drawCards(g, g.turn, g.settings.until);
-      if (s?.drawn) s = { ...pass(s, s.turn), last: s.last };
+      let s = g.drawn || g.took ? pass(g, g.turn) : drawCards(g, g.turn, g.settings.until);
+      if (s?.drawn || s?.took) s = { ...pass(s, s.turn), last: s.last };
       if (s) commit(s);
     });
   }
@@ -149,7 +149,7 @@ export function mount(ctx) {
     busy = true;
     try { await (set ? db.set(ctx.path, u) : db.update(ctx.path, u)); if (set) wrote = 0; if (u.no) wrote = u.no; } finally { busy = false; if (ctx.isHost && !gone) hostLogic(); }
   }
-  const FIELDS = ['order', 'turn', 'dir', 'deck', 'pile', 'color', 'pend', 'drawn', 'hands', 'said', 'open', 'last'];
+  const FIELDS = ['order', 'turn', 'dir', 'deck', 'pile', 'color', 'pend', 'drawn', 'took', 'hands', 'said', 'open', 'last'];
   const only = (s) => Object.fromEntries(FIELDS.map((k) => [k, s[k] ?? null]));
   const commit = (s) => write({ ...only(s), no: (g.no || 0) + 1, since: Date.now(), act: null, call: null });
   function startRound(round, extra = {}) {
@@ -173,7 +173,7 @@ export function mount(ctx) {
       if (watch.get(k)) return { key: 'f' + g.no, wait: between(1800, 3400), run: () => db.set(`${ctx.path}/call/${id}`, { t: 'catch', who: g.open }) };
     }
     if (g.turn !== id) return null;
-    return { key: `z${g.no}`, wait: g.drawn ? between(700, 1300) : between(1300, 2700) + (g.open ? 1300 : 0) + Math.max(0, g.since - Date.now()), run: () => {
+    return { key: `z${g.no}`, wait: g.drawn ? between(700, 1300) : g.took ? between(1500, 2300) : between(1300, 2700) + (g.open ? 1300 : 0) + Math.max(0, g.since - Date.now()), run: () => {
       const a = botMove(g, id, lvl);
       return db.set(`${ctx.path}/act/${id}`, { no: g.no, ...a, wish: a.wish || null, say: hand(id).length === 2 && Math.random() < [.75, .9, .98][lvl] });
     } };
@@ -237,7 +237,7 @@ export function mount(ctx) {
     const s = g.settings, n = players.length;
     const rules = `<div class="card stack" style="gap:12px"><div class="lk-ex">${['r|7', 'g|t', 'b|+2', 'y|s', 'x|w4'].map((c) => face(c)).join('')}</div><ul class="lk-rules">
       <li>Lege reihum eine Karte mit <b>gleicher Farbe oder gleichem Zeichen</b>. Passt nichts, ziehst du eine. Passt die, darfst du sie gleich legen.</li>
-      <li><b>+2 auf +2</b> und <b>+4 auf +2 oder +4</b> gehen, <b>+2 auf +4 nicht</b>. Wer nichts drauflegen kann, nimmt alles und setzt aus.</li>
+      <li><b>+2 auf +2</b> und <b>+4 auf +2 oder +4</b> gehen, <b>+2 auf +4 nicht</b>. Wer nichts drauflegt, nimmt alles und darf danach noch eine passende Karte legen.</li>
       <li>Schwarze Karten passen immer, du wünschst dir die Farbe.</li>
       <li>Bevor du deine vorletzte Karte legst, drück <b>„Letzte Karte!“</b>. Wer es vergisst und erwischt wird, zieht 2.</li></ul></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
@@ -277,7 +277,7 @@ export function mount(ctx) {
     return `<div class="kk-table"><div class="kk-scene"><div class="kk-view"><div class="kk-plane">${TABLE}
         <div class="lk-ring ${g.dir < 0 ? 'back' : ''}" style="--c:${HEX[g.color][0]}"><span data-key="r${g.dir}" style="position:absolute;inset:0;${g.dir < 0 ? 'transform:scaleX(-1)' : ''}">${RING}</span></div>
         <div>${(g.deck || []).length ? pileHtml(BACK, g.deck.length * .3, 58, -52, 34, -5) : ''}</div><div>${cards}</div><div data-key="f${g.no}">${fly}</div></div></div>
-      ${seats}<button class="lk-deck ${live && myTurn() && !g.drawn && !can().length && sent !== g.no ? 'can' : ''}" data-a="draw" aria-label="Karte ziehen" ${myTurn() && !g.drawn ? '' : 'disabled'}></button>
+      ${seats}<button class="lk-deck ${live && myTurn() && !g.drawn && !g.took && !can().length && sent !== g.no ? 'can' : ''}" data-a="draw" aria-label="Karte ziehen" ${myTurn() && !g.drawn && !g.took ? '' : 'disabled'}></button>
       <span class="kk-pot lk-col" data-key="${g.color}" style="--px:${px.toFixed(1)}px;--py:${py.toFixed(1)}px;${cvars(g.color)}">${mini(g.color)}${COLOR[g.color]}</span>
       ${g.pend ? `<span class="lk-pend" data-key="p${g.pend}" style="--px:${qx.toFixed(1)}px;--py:${qy.toFixed(1)}px">+${g.pend}</span>` : '<span data-key="p0"></span>'}${pop}</div></div>`;
   }
@@ -287,7 +287,7 @@ export function mount(ctx) {
     if (L.t === 'play') return `${me(L.by, 'legst', 'legt')} ${nameOf(L.card)}${wild(L.card) ? `, gewünscht ist ${COLOR[g.color]}` : ''}${L.skip ? `, ${me(L.skip, 'setzt aus', 'setzt aus')}` : ''}`;
     if (L.t === 'draw') return `${me(L.by, 'ziehst', 'zieht')} ${plural(L.n)}`;
     if (L.t === 'take') return `${me(L.by, 'nimmst', 'nimmt')} ${plural(L.n)}`;
-    if (L.t === 'pass') return `${me(L.by, 'behältst', 'behält')} die Karte`;
+    if (L.t === 'pass') return `${me(L.by, 'legst', 'legt')} nichts mehr`;
     if (L.t === 'caught') return `${me(L.by, 'erwischst', 'erwischt')} ${L.who === ctx.me ? 'dich' : nm(L.who)}: Ansage vergessen`;
     return '';
   }
@@ -298,6 +298,7 @@ export function mount(ctx) {
     else if (my && sent !== g.no) {
       t = 'Du bist dran';
       if (g.pend) s = c.length ? `${val(top) === 'w4' ? '+4' : '+2 oder +4'} drauflegen oder ${g.pend} nehmen` : `Du musst ${plural(g.pend)} nehmen`;
+      else if (g.took) s = `${plural(g.last?.n || 0)} genommen. Du darfst noch eine legen`;
       else if (g.drawn) s = `${nameOf(g.drawn)} gezogen. Legen oder behalten?`;
       else if (!c.length) s = 'Nichts passt, zieh eine Karte';
     } else t = my ? 'Moment …' : g.turn === ctx.me ? 'Du bist dran' : `${nm(g.turn)} ist dran`;
@@ -322,7 +323,7 @@ export function mount(ctx) {
     if (!myTurn() || sent === g.no) return '<div class="lk-acts"></div>';
     const c = can();
     if (sel && wild(sel) && c.includes(sel)) return `<div class="lk-acts"><div class="lk-wish">${COLORS.map((f) => `<button data-a="wish" data-f="${f}" style="${cvars(f)}">${mini(f)}${COLOR[f]}</button>`).join('')}</div></div>`;
-    const left = g.drawn ? '<button class="btn secondary" data-a="pass">Behalten</button>' : `<button class="btn ${c.length ? 'secondary' : ''}" data-a="draw">${g.pend ? `${g.pend} nehmen` : 'Ziehen'}</button>`;
+    const left = g.took ? '<button class="btn secondary" data-a="pass">Nichts legen</button>' : g.drawn ? '<button class="btn secondary" data-a="pass">Behalten</button>' : `<button class="btn ${c.length ? 'secondary' : ''}" data-a="draw">${g.pend ? `${g.pend} nehmen` : 'Ziehen'}</button>`;
     return `<div class="lk-acts">${left}<button class="btn" data-a="lay" ${sel ? '' : 'disabled'}>${sel ? (SIGN[val(sel)] ? 'Karte legen' : `${nameOf(sel)} legen`) : c.length ? 'Karte wählen' : 'Nichts passt'}</button></div>`;
   }
   function vPlay() {
