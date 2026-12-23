@@ -10,7 +10,7 @@ import { css, avatar, slider, hostTimer, morph, barHtml, secsLeft, ranking, winn
 import { between, humansDone } from '../js/bots.js';
 import { createTowers } from './tuerme3d.js';
 import { SHAPE, FACE } from './karten.js';
-import { POS, TOWER, STOCK, END, EXTRA, PTS, fresh, makeDeck, roundSecs, sees, stock, isOpen, isSeen, piles, tokens, read, step, code, replay, settle, botMove } from './turm-regeln.js';
+import { POS, TOWER, STOCK, END, EXTRA, PTS, fresh, makeDeck, roundSecs, sees, stock, isOpen, isSeen, piles, tokens, read, ended, step, code, replay, settle, botMove } from './turm-regeln.js';
 
 const COUNT = 3600, NEXT = 12000;                                          // Austeilen und Countdown
 const num = (v) => Math.round(v).toLocaleString('de-DE'), mio = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace('.', ',') + ' Mio' : num(v));
@@ -54,7 +54,6 @@ const CSS = `
 .tz-top { position: absolute; left: 14px; right: 14px; top: 10px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .tz-top b { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(30,0,40,.6), 0 0 14px rgba(30,0,40,.5); font-variant-numeric: tabular-nums; } .tz-top small { display: block; font-size: 13px; font-weight: 600; color: #FFD9C7; text-shadow: 0 1px 2px rgba(30,0,40,.8); }
 .tz-clock { text-align: right; } .tz-clock.low b { color: #FFB3A6; }
 .tz-run { position: absolute; z-index: 301; transform: translate(-50%, -50%); text-align: center; pointer-events: none; } .tz-run b { display: block; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1; color: #FFE08A; text-shadow: 0 2px 0 rgba(30,0,40,.7); animation: tz-pop .3s cubic-bezier(.3,1.7,.5,1); } .tz-run small { font-size: 12px; font-weight: 600; color: #FFD9C7; }
-.tz-done { position: absolute; z-index: 302; transform: translate(-50%, -50%); min-width: 84px; min-height: 58px; padding: 4px 8px 6px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.1; box-shadow: inset 0 1.500px 0 rgba(255,255,255,.5), 0 4px 0 var(--accent-edge); } .tz-done:active { translate: 0 3px; } @keyframes tz-pop { from { transform: scale(1.7); } }
 .tz-fx { position: absolute; left: var(--fx); top: var(--fy); z-index: 310; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: 21px; color: #fff; text-shadow: 0 2px 0 #5B1147, 0 0 9px #5B1147; animation: tz-fx .95s both; pointer-events: none; white-space: nowrap; } .tz-fx.bad { color: #FF9C8C; text-shadow: 0 2px 0 #4A0A14, 0 0 9px #4A0A14; } .tz-fx.big { font-size: 27px; color: #FFE08A; animation-duration: 1.7s; }
 @keyframes tz-fx { 0% { opacity: 0; scale: .4; } 18% { opacity: 1; scale: 1.15; } 60% { opacity: 1; } 100% { opacity: 0; translate: 0 -48px; } }
 .tz-count { position: absolute; left: 0; right: 0; top: 18%; z-index: 320; text-align: center; font-family: var(--display); font-weight: 800; font-size: 96px; line-height: 1; color: #fff; text-shadow: 0 6px 0 #5B1147, 0 0 30px #5B1147; pointer-events: none; animation: tz-cd .9s both; } .tz-count.go { font-size: 64px; } @keyframes tz-cd { 0% { opacity: 0; scale: 2; } 25% { opacity: 1; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: .8; } }
@@ -71,8 +70,8 @@ export function mount(ctx) {
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false, gone = false, wrote = 0;
   const timer = hostTimer();
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm4')); } catch { return null; } })();
-  const defaults = { secs: 85, rounds: 10, ...(saved || {}) };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm5')); } catch { return null; } })();
+  const defaults = { secs: 90, rounds: 10, ...(saved || {}) };
   let s = null, done = null, aim = null, movedAt = 0, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
   const A = (p, n) => avatar(esc, p, n);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
@@ -118,7 +117,7 @@ export function mount(ctx) {
     const st = stateOf(id);
     const pace = secs() / roundSecs(g.settings.secs, 1, g.settings.rounds), [a, b] = [[1500, 2700], [1150, 2000], [850, 1500]][lvl];      // schneller mit jeder Runde
     return { key: `m${g.round}-${st.mv.length}`, wait: between(a, b) * pace + (st.mv ? 0 : 700), hurry: humansDone(players, (p) => !g.order.includes(p.id) || entry(p.id)?.fin != null),
-      run: () => { const m = st.left ? (Math.random() < [.04, .015, .003][lvl] ? 'x' : botMove(st, lvl, see())) : null, n = m && step(st, m); return n ? save(id, n, n.left ? null : left()) : save(id, st, left()); } };
+      run: () => { const m = st.left ? (Math.random() < [.04, .015, .003][lvl] ? 'x' : botMove(st, lvl, see())) : null, n = m && step(st, m); return n ? save(id, n, ended(n) ? left() : null) : save(id, st, left()); } };
   }
 
   // =========================================================
@@ -149,13 +148,12 @@ export function mount(ctx) {
     if (i != null) { const [x, y] = at(i); pop(`+${num(n.gain)}`, x, y); try { navigator.vibrate?.(Math.min(25, 6 + n.run * 2)); } catch { /* egal */ } }
     if (n.up != null) { view?.burst(n.up); pop(n.left ? `${n.towers.length}. Turm!` : 'Alle Türme!', stage().w / 2, stage().h * .3, true); }
     if (n.added) pop(`${n.added}. Karte!`, stage().w / 2, stage().h * .3, true);
-    view?.set(progress(s)); if (!s.left) done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw();
+    view?.set(progress(s)); if (ended(s)) done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw();
   }
-  function finish() { if (!live() || over() || stock(s)) return; done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw(); }
   function pop(text, x, y, big, bad) { fx = [...fx.filter((f) => Date.now() - f.t < 1700).slice(-5), { id: ++fxN, text, x, y, big, bad, t: Date.now() }]; setTimeout(draw, 1750); }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
-    try { localStorage.setItem('ps-turm4', JSON.stringify(settings)); } catch { /* egal */ }
+    try { localStorage.setItem('ps-turm5', JSON.stringify(settings)); } catch { /* egal */ }
     db.update(ctx.path, { settings });
   }
   const move = (a, el) => { if (a === 'card') play(+el.dataset.i); if (a === 'pile' && live() && !over()) { aim = +el.dataset.p; draw(); } if (a === 'stock') play('d'); };
@@ -163,7 +161,6 @@ export function mount(ctx) {
   function onClick(e) {
     const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const a = el.dataset.a;
     if (e.detail === 0) move(a, el);                         // Tastatur
-    if (a === 'done') finish();
     if (a === 'start') { el.disabled = true; startRound(1, { scores: null }); }
     if (a === 'next') { el.disabled = true; startRound(g.round + 1); }
     if (a === 'set' && ctx.isHost) setSetting(el.dataset.k, Number(el.dataset.v));
@@ -206,7 +203,6 @@ export function mount(ctx) {
     return `<div class="tz-board">${slots}${Array.from({ length: END }, (_, i) => card(i)).join('')}
       <button class="tz-hit" data-a="stock" aria-label="Nächste Karte, noch ${rest}" ${now && rest ? '' : 'disabled'} style="${box(P.stock, 8)}"></button>
       ${pick}${rest ? `<span class="tz-lab" style="left:${px(P.stock[0])};top:${px(P.stock[1] - P.bh / 2 - 6)}">noch ${rest}</span>` : '<span></span>'}
-      ${!rest && now ? `<button class="tz-done" data-a="done" style="left:${px(P.stock[0])};top:${px(P.stock[1])}">Fertig</button>` : '<span></span>'}
       ${s.run > 1 && now ? `<div class="tz-run" data-key="r${s.run}" style="left:${px(P.side[0])};top:${px(P.side[1])}"><b>${s.run}er</b><small>Serie</small></div>` : '<div></div>'}</div>`;
   }
   function chips() {
@@ -259,7 +255,7 @@ export function mount(ctx) {
     if (k === roundKey) return;
     roundKey = k; ticks.forEach(clearTimeout); ticks = []; fx = []; miss = null; done = null; aim = null;
     if (!k) return;
-    s = mine() ? replay(g.deck, entry(ctx.me)?.mv) : null; done = entry(ctx.me)?.fin ?? null; const t = Date.now();
+    s = mine() ? replay(g.deck, entry(ctx.me)?.mv) : null; done = entry(ctx.me)?.fin ?? (s && ended(s) ? left() : null); const t = Date.now();
     dealt = t > g.start - 2600 || !!s?.mv; view?.set(shown(), !dealt);
     const later = (at, f = draw) => { if (at > t) ticks.push(setTimeout(f, at - t)); };
     if (!dealt) later(g.start - 3300, () => { dealt = true; draw(); });

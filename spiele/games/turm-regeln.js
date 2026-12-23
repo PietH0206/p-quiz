@@ -34,7 +34,7 @@ export const PTS = {
   wit: 150000                                                // Köpfchen: Trefferquote⁴ mal Anteil²
 };
 // ---------- Runden: jede etwas kürzer, im letzten Drittel sieht man nur noch die freien Karten ----------
-export const roundSecs = (first, r, n) => Math.round(first * (1 - 45 / 85 * (n > 1 ? (r - 1) / (n - 1) : 0)));
+export const roundSecs = (first, r, n) => Math.round(first * (1 - 50 / 90 * (n > 1 ? (r - 1) / (n - 1) : 0)));
 export const sees = (r, n) => r <= Math.round(n * .6);
 
 export const fresh = (deck) => ({ deck, gone: Array(28).fill(false), left: 28, open: [deck[28]], cur: 0, next: 29, run: 0, best: 0, misses: 0, score: 0, towers: [], mv: '' });
@@ -48,6 +48,9 @@ export const code = (i, p = 0) => (p ? String(p + 1) : '') + String.fromCharCode
 export const read = (m) => ({ i: m.charCodeAt(m.length - 1) - 65, p: m.length > 1 ? +m[0] - 1 : 0 });
 export const tokens = (mv) => (mv || '').match(/[23]?[A-\\]|[dx]/g) || [];
 export const moves = (s) => s.gone.flatMap((g, i) => (g ? [] : piles(s, i).map((p) => code(i, p))));
+
+// Runde vorbei: alles frei, oder Stapel leer und nichts passt mehr
+export const ended = (s) => !s.left || (!stock(s) && !moves(s).length);
 
 // Zug ausführen → neuer Stand mit gain (Punkte), up (abgeräumter Turm), added (neuer Ablagestapel) oder null
 export function step(s, m, deal = true) {
