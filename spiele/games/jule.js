@@ -8,7 +8,7 @@ import { css, avatar, slider, hostTimer, morph, barHtml, shuffle } from './kit.j
 import { between } from '../js/bots.js';
 import { dieSvg } from './wuerfel3d.js';
 import { createTable, ROLL_MS } from './becher3d.js';
-import { DEFAULTS, rate, active, limit, settle, nextOrder, keepOf, throwDice, canSix, botMove } from './jule-regeln.js';
+import { DEFAULTS, rate, active, limit, dealing, settle, nextOrder, keepOf, throwDice, canSix, botMove } from './jule-regeln.js';
 
 const LIFT = 420, NO = [false, false, false];
 const CSS = `
@@ -179,10 +179,10 @@ export function mount(ctx) {
     const s = g.settings, n = players.length;
     const list = [[[1, 1, 1], 'Schock aus', 'alle'], [[4, 2, 1], 'Jule', s.jule], [[6, 1, 1], '6 bis 2 Ärsche', '6 bis 2'], [[5, 5, 5], 'Pasch', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
     const rules = `<div class="card stack" style="gap:12px"><ul class="jl-rules">
-      <li>Einer legt vor und hat <b>bis zu drei Würfe</b>. So viele, wie er braucht, haben danach auch die anderen.</li>
-      <li>Gute Würfel darfst du liegen lassen. <b>Zwei Sechsen</b> darfst du in <b>eine Eins</b> drehen und weiterwürfeln.</li>
-      <li>Dann gehen alle Becher hoch. Der <b>schlechteste Wurf</b> bekommt so viele Deckel, wie der beste wert ist. Bei gleichem Wurf ist besser, wer weniger Würfe gebraucht hat.</li>
-      <li>Ist der Stapel leer, spielen nur noch die mit Deckeln weiter, und der Beste gibt seine an den Schlechtesten ab.</li>
+      <li><b>Verteilen:</b> Jeder würfelt <b>genau einmal</b>. Der schlechteste Wurf bekommt so viele Deckel aus der Mitte, wie der beste wert ist. Das geht so lange, bis die Mitte leer ist.</li>
+      <li><b>Ausspielen:</b> Jetzt spielen nur noch die mit Deckeln. Der Beste gibt dem Schlechtesten so viele ab, wie sein Wurf wert ist.</li>
+      <li>Beim Ausspielen legt einer vor und hat <b>bis zu drei Würfe</b>. So viele, wie er braucht, haben danach auch die anderen. Bei gleichem Wurf ist besser, wer weniger gebraucht hat.</li>
+      <li>Gute Würfel darfst du dabei liegen lassen. <b>Zwei Sechsen</b> darfst du in <b>eine Eins</b> drehen und weiterwürfeln.</li>
       <li>Wer <b>alle ${s.total} Deckel</b> hat, verliert die Hälfte. ${s.halves === 1 ? '' : 'Verlieren zwei verschiedene je eine Hälfte, gibt es ein Finale.'}</li></ul></div>
       <div class="card stack" style="gap:10px"><span class="label">Was ein Wurf wert ist</span><div class="jl-list">${list.map(([d, t, v]) => `<span class="d">${d.map(dieSvg).join('')}</span><span>${t}</span><b>${v}</b>`).join('')}</div></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="jl-lose"><h1>Gleich geht’s los</h1><p class="muted">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
@@ -231,12 +231,12 @@ export function mount(ctx) {
       else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; s = R.from === 'stack' ? `Der beste Wurf war ${rate(row(R.best).d, g.settings).name} von ${R.best === ctx.me ? 'dir' : esc(byId(R.best).name)}` : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name} ab`; }
     } else if (my && !rolling) {
       const max = limit(g, ctx.me);
-      if (!x.n) { t = lead === ctx.me ? 'Du legst vor' : 'Du bist dran'; s = lead === ctx.me ? 'Bis zu drei Würfe. So viele haben dann alle' : `Du hast ${max === 1 ? 'einen Wurf' : `bis zu ${max === 2 ? 'zwei' : 'drei'} Würfe`}`; }
+      if (!x.n) { t = lead === ctx.me && !dealing(g) ? 'Du legst vor' : 'Du bist dran'; s = dealing(g) ? 'Beim Verteilen hat jeder genau einen Wurf' : lead === ctx.me ? 'Bis zu drei Würfe. So viele haben dann alle' : `Du hast ${max === 1 ? 'einen Wurf' : `bis zu ${max === 2 ? 'zwei' : 'drei'} Würfe`}`; }
       else { t = `${v.name}, ${v.cat === 'aus' ? 'alle Deckel' : lidsTxt(v.lids)}`; s = held.some(Boolean) ? 'Angetippte Würfel bleiben liegen' : 'Tippe Würfel an, die liegen bleiben sollen'; }
-    } else if (rolling) { t = 'Und …'; s = `Wurf ${x.n} von ${limit(g, ctx.me)}`; }
+    } else if (rolling) { t = 'Und …'; s = dealing(g) ? 'Dein einziger Wurf' : `Wurf ${x.n} von ${limit(g, ctx.me)}`; }
     else if (inRound() && x.done) { t = v.name; s = on.length ? `Wir warten auf ${on.length > 2 ? `${on.length} Spieler` : on.map((id) => esc(byId(id).name)).join(' und ')}` : 'Gleich gehen die Becher hoch'; }
-    else if (inRound()) { t = `${nm(on[0])} ${on[0] === lead ? 'legt vor' : 'ist dran'}`; s = g.r?.[on[0]]?.n ? `Wurf ${g.r[on[0]].n} liegt unter dem Becher` : 'Du kommst gleich dran'; }
-    else { t = on.length ? (on.length > 1 ? 'Alle würfeln' : `${nm(on[0])} ${on[0] === lead ? 'legt vor' : 'ist dran'}`) : 'Gleich gehen die Becher hoch'; s = g.all.includes(ctx.me) ? 'Du hast keine Deckel und bist in dieser Hälfte raus' : ''; }
+    else if (inRound()) { t = `${nm(on[0])} ${on[0] === lead && !dealing(g) ? 'legt vor' : 'ist dran'}`; s = g.r?.[on[0]]?.n ? `Wurf ${g.r[on[0]].n} liegt unter dem Becher` : 'Du kommst gleich dran'; }
+    else { t = on.length ? (on.length > 1 ? 'Alle würfeln' : `${nm(on[0])} ${on[0] === lead && !dealing(g) ? 'legt vor' : 'ist dran'}`) : 'Gleich gehen die Becher hoch'; s = g.all.includes(ctx.me) ? 'Du hast keine Deckel und bist in dieser Hälfte raus' : ''; }
     return `<div class="jl-say ${my ? 'me' : ''}"><b>${t}</b><small>${s}</small></div>`;
   }
   function acts() {
@@ -255,7 +255,7 @@ export function mount(ctx) {
   function vPlay() {
     const live = g.phase === 'roll' && active(g).length > 0, st = capsNow().stack || 0, x = row(ctx.me), c = x.n && Date.now() >= rollEnd ? rate(x.d, g.settings) : null;
     const big = g.phase === 'roll' && c && ['aus', 'jule'].includes(c.cat) ? `<div class="jl-fx" data-key="m${g.round}.${x.n}">${c.name}!</div>` : allUp() && ['aus', 'jule'].includes(rate(row(g.res.best).d, g.settings).cat) ? `<div class="jl-fx" data-key="w${g.round}">${rate(row(g.res.best).d, g.settings).name}!<small>${nm(g.res.best)}</small></div>` : '<span data-key="0"></span>';
-    return `<div class="jl-head"><b>${HALF()}</b><span>${st ? `Noch ${lidsTxt(st)} in der Mitte` : 'Mitte leer, der Beste gibt ab'}</span></div>
+    return `<div class="jl-head"><b>${HALF()}</b><span>${st ? `Verteilen, noch ${lidsTxt(st)}` : 'Ausspielen, bis zu 3 Würfe'}</span></div>
       <div data-key="bar${live ? g.since : 'x'}" data-keep>${live ? barHtml(g.since, g.settings.secs) : '<div class="k-time" style="opacity:0"></div>'}</div>
       <div class="jl-stage" data-key="stage"><div class="jl-view" data-key="view" data-keep></div>${big}</div>
       ${status()}<div class="jl-mid">${values()}</div>${acts()}`;
