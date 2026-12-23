@@ -1,14 +1,14 @@
 // ------------------------------------------------------------
 // JULE (Schocken) – reine Regeln und Computerstrategie (ohne Oberfläche, testbar)
-// Ein Wurf sind drei Würfel. Reihenfolge von oben: Schock aus, Jule, 6 … 2 Ärsche (zwei Einsen), Pasch, Straße, Zahl.
+// Ein Wurf sind drei Würfel. Reihenfolge von oben: 7 Ärsche (drei Einsen), Jule, 6 … 2 Ärsche (zwei Einsen), Pasch, Straße, Zahl.
 // ------------------------------------------------------------
-export const DEFAULTS = { total: 13, jule: 7, general: 3, strasse: 2, seq: 0, secs: 40 };
+export const DEFAULTS = { total: 13, jule: 7, general: 3, strasse: 2, reihum: 1, secs: 40 };
 const desc = (d) => [...d].sort((a, b) => b - a);
 
 // Was ist der Wurf wert? { cat, name, lids, v }   v vergleicht zwei Würfe, höher ist besser
 export function rate(d, s = DEFAULTS) {
   const [a, b, c] = desc(d), num = a * 100 + b * 10 + c;
-  if (a === 1) return { cat: 'aus', name: 'Schock aus', lids: s.total, v: 6000 };
+  if (a === 1) return { cat: 'schock', name: '7 Ärsche', lids: 7, v: 6000 };
   if (num === 421) return { cat: 'jule', name: 'Jule', lids: s.jule, v: 5000 };
   if (b === 1) return { cat: 'schock', name: `${a} Ärsche`, lids: a, v: 4000 + a };
   if (a === c) return { cat: 'general', name: `Pasch ${a}`, lids: s.general, v: 3000 + a };
@@ -29,20 +29,19 @@ export const throwDice = (keep, r = rnd) => keep.map((x) => x || r());
 
 // Verteilen (es liegen noch Deckel in der Mitte): jeder genau ein Wurf. Ausspielen: der Vorleger bestimmt mit 1 bis 3 Würfen, wie viele alle haben
 export const dealing = (g) => g.stack > 0;
-// Wer darf gerade würfeln? Beim Verteilen alle, beim Ausspielen erst der Vorleger, danach alle zusammen oder reihum
+// Wer darf gerade würfeln? Beim Verteilen alle zugleich, beim Ausspielen erst der Vorleger, danach alle zusammen oder reihum
 export function active(g) {
   const open = g.order.filter((id) => !g.r?.[id]?.done);
   if (!open.length) return [];
-  return g.settings.seq || (!dealing(g) && open[0] === g.order[0]) ? [open[0]] : open;
+  return !dealing(g) && (g.settings.reihum || open[0] === g.order[0]) ? [open[0]] : open;
 }
 export const limit = (g, id) => (dealing(g) ? 1 : id === g.order[0] ? 3 : g.r?.[g.order[0]]?.n || 3);
 
-// Runde auswerten. order beginnt beim Vorleger. Gleicher Wurf: weniger Würfe ist besser, dann wer früher dran war
+// Runde auswerten. order beginnt beim Vorleger. Gleicher Wurf: Wer ihn zuerst hatte (t), ist besser
 export function settle(g) {
-  const s = g.settings, info = (id) => ({ ...rate(g.r[id].d, s), n: g.r[id].n, at: g.order.indexOf(id) });
-  const rank = [...g.order].sort((x, y) => { const a = info(x), b = info(y); return b.v - a.v || a.n - b.n || a.at - b.at; });
+  const s = g.settings, info = (id) => ({ ...rate(g.r[id].d, s), t: g.r[id].t || 0, at: g.order.indexOf(id) });
+  const rank = [...g.order].sort((x, y) => { const a = info(x), b = info(y); return b.v - a.v || a.t - b.t || a.at - b.at; });
   const best = rank[0], worst = rank[rank.length - 1], w = rate(g.r[best].d, s), caps = { ...(g.caps || {}) };
-  if (w.cat === 'aus') return { rank, best, worst, n: s.total, from: 'aus', caps: { [worst]: s.total }, stack: 0, lost: true };
   const pile = g.stack > 0, n = Math.min(w.lids, pile ? g.stack : caps[best] || 0);
   caps[worst] = (caps[worst] || 0) + n; if (!pile) caps[best] = (caps[best] || 0) - n;
   return { rank, best, worst, n, from: pile ? 'stack' : best, caps, stack: pile ? g.stack - n : 0, lost: caps[worst] >= s.total };
@@ -92,7 +91,7 @@ function foes() {
 }
 const solved = new Map();
 // { t: 'roll', held, six } | { t: 'stay' }
-export function botMove({ d, n = 0, max = 3, lead = false, others = 1, empty = false }, lvl = 2, random = Math.random) {
+export function botMove({ d, n = 0, max = 3, lead = false, others = 1, empty = false, known = [] }, lvl = 2, random = Math.random) {
   if (!n) return { t: 'roll', held: [false, false, false] };
   if (n >= max) return { t: 'stay' };
   const r = rate(d);
@@ -100,8 +99,8 @@ export function botMove({ d, n = 0, max = 3, lead = false, others = 1, empty = f
     if (r.v >= 2000 || random() < .12) return { t: 'stay' };
     return { t: 'roll', held: d.map((x) => x === 1), six: lvl > 0 && canSix(d) && !d.includes(1) };
   }
-  const id = [max, lead, others, empty].join();
-  if (!solved.has(id)) { const F = foes(), w = empty ? .8 : .3; solved.set(id, solver((k, m) => { const p = F[lead ? m : max].get(k); return -((1 - p) ** others) + w * p ** others - (lead ? 0 : m * .0005); }, max)); }
+  const lo = Math.min(...known), hi = Math.max(...known), rest = others - known.length, id = [max, lead, rest, empty, lo, hi].join();      // known = Würfe, die schon feststehen (liegen offen)
+  if (!solved.has(id)) { const F = foes(), w = empty ? .8 : .3; solved.set(id, solver((k, m) => { const p = F[lead ? m : max].get(k); const v = rate(digits(k)).v; return -(v <= lo ? (1 - p) ** rest : 0) + (v > hi ? w * p ** rest : 0); }, max)); }
   const [mv] = solved.get(id)(d, n);
   return mv ? { t: 'roll', held: mv.held, six: !!mv.six } : { t: 'stay' };
 }

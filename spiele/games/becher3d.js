@@ -3,8 +3,8 @@
 //
 //   const tisch = await createTable(host, { tap(i) })      ohne WebGL kommt ein einfacher Ersatz
 //   tisch.sync({ seats, stack, can })   gewünschten Zustand übergeben, die Wege dorthin animiert der Tisch selbst
-//     seat = { id, color, me, out, n: Würfe, d: Augen, k: [liegt offen], held: [behalten], show, delay, caps, tag: HTML, win, lose }
-//   Fremde verdeckte Würfel werden nie gezeichnet. tisch.dispose()
+//     seat = { id, color, me, out, n: Würfe, d: Augen, k: [blieb beim letzten Wurf liegen], held: [will er behalten], show: Runde vorbei, up: Wurf ist zu sehen, caps, tag: HTML, win, lose }
+//   Alle Würfel liegen offen, sobald der Becher hochgeht. tisch.dispose()
 // ------------------------------------------------------------
 import { css } from './kit.js';
 import { PIP, dieSvg } from './wuerfel3d.js';
@@ -15,7 +15,7 @@ css('jt-css', `
 .jt-taps button { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0; border: 0; border-radius: 14px; background: none; pointer-events: auto; -webkit-tap-highlight-color: transparent; } .jt-taps button:disabled { pointer-events: none; }
 .jt-tag { position: absolute; transform: translate(-50%, -50%); }
 .jt-flat { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; justify-content: space-between; } .jt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
-.jt-box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; background: var(--surface); } .jt-box .jt-tag { position: static; transform: none; } .jt-box > div { display: flex; gap: 4px; min-height: 26px; } .jt-box svg { width: 26px; height: 26px; }
+.jt-box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; background: var(--surface); } .jt-box .jt-tag { position: static; transform: none; } .jt-box > div { display: flex; gap: 4px; min-height: 26px; } .jt-box .h svg { outline: 3px solid var(--accent); border-radius: 7px; } .jt-box svg { width: 26px; height: 26px; }
 .jt-mine { display: flex; justify-content: center; gap: 12px; padding: 22px 10px 14px; border-radius: 20px; background: #5B3520; } .jt-mine button { width: 56px; height: 56px; padding: 0; border: 0; background: none; transition: transform .2s; } .jt-mine button[aria-pressed="true"] { transform: translateY(12px); } .jt-mine button:disabled { opacity: 1; } .jt-mine svg { width: 100%; height: 100%; }
 .jt-pile { text-align: center; font-weight: 600; }
 `);
@@ -27,7 +27,7 @@ function createFlat(host, opts) {
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-die]'); if (b && !b.disabled) opts.tap(+b.dataset.die); });
   return { flat: true, sync({ seats, stack, can }) {
     const me = seats.find((s) => s.me && !s.out);
-    el.innerHTML = `<div class="jt-grid">${seats.map((s) => `<div class="jt-box">${s.tag}<div>${s.out || !s.n ? '' : s.show ? s.d.map(dieSvg).join('') : cup + s.d.map((x, i) => (s.k?.[i] ? dieSvg(x) : '')).join('')}</div></div>`).join('')}</div><div class="jt-pile">${stack} Deckel in der Mitte</div>
+    el.innerHTML = `<div class="jt-grid">${seats.map((s) => `<div class="jt-box">${s.tag}<div>${s.out || !s.n ? '' : s.up ? s.d.map((x, i) => `<span class="${s.held?.[i] ? 'h' : ''}">${dieSvg(x)}</span>`).join('') : cup}</div></div>`).join('')}</div><div class="jt-pile">${stack} Deckel in der Mitte</div>
       ${me?.n ? `<div class="jt-mine">${me.d.map((x, i) => `<button data-die="${i}" aria-label="Würfel ${x}" aria-pressed="${!!me.held?.[i]}" ${can ? '' : 'disabled'}>${dieSvg(x)}</button>`).join('')}</div>` : ''}`;
   }, dispose() { el.remove(); } };
 }
@@ -75,7 +75,7 @@ export async function createTable(host, opts) {
     for (const [a, b] of PIP[n]) { x.fillStyle = n === 1 ? '#D8283C' : '#1E1016'; x.beginPath(); x.arc(64 + a * 31, 64 + b * 31, n === 1 ? 20 : 13, 0, 7); x.fill(); }
   });
   const AX = { 3: V(1, 0, 0), 4: V(-1, 0, 0), 1: V(0, 1, 0), 6: V(0, -1, 0), 2: V(0, 0, 1), 5: V(0, 0, -1) };
-  const dieMats = [3, 4, 1, 6, 2, 5].map((n) => new T.MeshStandardMaterial({ map: pips(n), roughness: .26 })), dieGeo = new T.RoundedBoxGeometry(1, 1, 1, 4, .15);
+  const dieMats = [3, 4, 1, 6, 2, 5].map((n) => new T.MeshStandardMaterial({ map: pips(n), roughness: .26 })), keepMats = dieMats.map((m) => { const c = m.clone(); c.color = new T.Color('#FFD069'); return c; }), dieGeo = new T.RoundedBoxGeometry(1, 1, 1, 4, .15);
   const upright = (val, yaw = 0) => Q().setFromAxisAngle(UP, yaw).multiply(Q().setFromUnitVectors(AX[val] || AX[1], UP));
   const leather = tex(256, 128, (x) => { x.fillStyle = '#5A2D1B'; x.fillRect(0, 0, 256, 128); for (let i = 0; i < 1500; i++) { x.globalAlpha = rnd(.05, .25); x.fillStyle = Math.random() < .5 ? '#8E5236' : '#241009'; x.beginPath(); x.arc(rnd(0, 256), rnd(0, 128), rnd(.6, 2.6), 0, 7); x.fill(); } x.globalAlpha = .8; x.strokeStyle = '#E2B878'; x.lineWidth = 2; x.setLineDash([7, 6]); for (const y of [16, 112]) { x.beginPath(); x.moveTo(0, y); x.lineTo(256, y); x.stroke(); } }); leather.repeat.set(3, 1);
   const cupGeo = new T.LatheGeometry([[.92, .08], [1, 0], [1.03, .12], [.86, 1.72], [.78, 1.82], [0, 1.84]].map(([a, b]) => new T.Vector2(a, b)), 40), cupMat = new T.MeshStandardMaterial({ map: leather, roughness: .6, side: T.DoubleSide });
@@ -118,7 +118,7 @@ export async function createTable(host, opts) {
       const a = me ? Math.PI * (n === 1 ? .5 : -.1 + 1.2 * i / (n - 1)) : Math.PI * (1.5 + 2 * i / Math.max(1, n)) * -1, c = me ? V(0, 0, -1.05) : V(0, 0, .5), rx = 4.05, rz = me ? 3.55 : 4.3;      // Bogen von links über hinten nach rechts
       const dx = me ? -Math.cos(a) : Math.cos(a), dz = me ? -Math.sin(a) : Math.sin(a), home = V(c.x + dx * rx, 0, c.z + dz * rz), side = V(-dz, 0, dx), inn = V(-dx, 0, -dz), big = ds * (n > 5 ? 1.25 : 1.42);
       const lid = home.clone().addScaledVector(inn, .1).addScaledVector(side, (dx > .25 ? -1 : 1) * (cs + .52)); if (n > 5) lid.copy(home).addScaledVector(inn, cs + .75).addScaledVector(side, .75);
-      mk(s, { home, cs, ds, lid, tag: dz < -.4 ? V(home.x + dx * .3, 2.3 * cs, home.z - 1) : V(home.x + dx * .35, 0, home.z + 1.3), tilt: dz, at: (k) => home.clone().addScaledVector(inn, cs + .5).add(V((k - 1) * ds * 1.2, ds / 2, 0)), show: (k) => home.clone().addScaledVector(inn, .25).add(V((k - 1) * big * 1.12, big / 2, 0)), big });
+      mk(s, { home, cs, ds, lid, tag: dz < -.4 ? V(home.x + dx * .3, 2.3 * cs, home.z - 1) : V(home.x + dx * .35, 0, home.z + 1.3), tilt: dz, at: (k) => home.clone().addScaledVector(inn, cs + .5).add(V((k - 1) * ds * 1.2, ds / 2, 0)), show: (k, h) => home.clone().addScaledVector(inn, .25).add(V((k - 1) * big * 1.12, big / 2, h ? big * (dz < -.4 ? .42 : -.42) : 0)), big });
     });
   }
   const mid = V(0, 0, -.85);
@@ -140,28 +140,21 @@ export async function createTable(host, opts) {
     for (const s of st.seats) {
       const o = seats.get(s.id), w = o.was, held = (s.held || []).map(Number).join(''), dice = o.dice;
       const rolled = s.n > w.n && !s.show, changed = s.n !== w.n || !!s.show !== w.show || !!s.out !== w.out || held !== w.held; if (!changed && !first) continue;
-      const lay = (delay, ms, hop) => dice.forEach((p, i) => { clear(p); const open = s.k?.[i];
-        if (!s.n || s.out) go(p, delay, 200, { s: 0 });
-        else if (s.show) { const pos = [0, 1, 2].sort((a, b) => s.d[b] - s.d[a]).indexOf(i); if (!o.me && !open) p.m.position.copy(o.home).add(V((i - 1) * .3, o.ds / 2, 0)); go(p, delay, 320, { p: o.show(pos), r: upright(s.d[i]), s: o.big || o.ds, hop: .5 }); }
-        else if (o.me) go(p, delay, ms, { p: o.at(i, s.held?.[i]), r: upright(s.d[i]), s: o.ds, hop });
-        else if (open) { if (!p.m.visible) p.m.position.copy(o.home); go(p, delay, 260, { p: o.at(i), r: upright(s.d[i]), s: o.ds, hop: .5 }); }
-        else go(p, delay, 1, { s: 0 }); });
+      const spot = (i) => (s.show ? o.show([0, 1, 2].sort((a, b) => s.d[b] - s.d[a]).indexOf(i)) : o.me ? o.at(i, s.held?.[i]) : o.show(i, s.held?.[i])), size = o.big || o.ds, tint = (i, m) => { m.material = s.held?.[i] && !s.show ? keepMats : dieMats; };
+      const away = (delay) => (o.me ? go(cup, delay, 330, { p: o.aside, s: o.as, r: Q(), hop: 1.2 }) : go(cup, delay, 360, { p: V(o.home.x * 1.05, 3.2, o.home.z - 1.2), s: 0 }));
       const cup = o.cup;
       if (rolled && !first) {                         // schütteln, auf den Tisch knallen, eigene Würfel zeigen
         const q0 = Q(), h = o.me ? 1.5 : 1.1, seed = rnd(0, 6), A = o.me ? 1 : .55; clear(cup);
-        dice.forEach((p, i) => { clear(p); const stay = o.me && s.k?.[i]; if (stay) go(p, 0, 240, { p: o.at(i, true), r: upright(s.d[i]) }); else if (p.m.visible) go(p, i * 40, 230, { p: V(o.home.x, h * .8, o.home.z), s: 0, hop: .8 }); });
+        dice.forEach((p, i) => { clear(p); if (s.k?.[i]) { go(p, 0, 240, { p: o.at(i, true), r: upright(s.d[i]), s: o.ds }); go(p, 1400, 260, { p: spot(i), s: size, end: () => tint(i, p.m) }); } else if (p.m.visible) go(p, i * 40, 230, { p: V(o.home.x, h * .8, o.home.z), s: 0, hop: .8 }); });
         go(cup, 0, 230, { p: V(o.home.x, h, o.home.z), r: q0, s: o.cs });
         go(cup, 300, 650, { lin: true, fn: (x, m) => { const a = Math.sin(x * Math.PI) ** .5 * A, u = x * 40 + seed; m.position.set(o.home.x + Math.sin(u) * .42 * a, h + Math.abs(Math.cos(u * .9)) * .45 * a, o.home.z + Math.cos(u * .7) * .25 * a); m.rotation.set(Math.cos(u) * .2 * a, 0, Math.sin(u * 1.1) * .26 * a); } });
         go(cup, 960, 120, { p: o.home.clone(), r: q0, lin: true, end: () => { if (o.me) { thump = now(); opts.slam?.(); } } });
-        if (o.me) {
-          go(cup, 1230, 330, { p: o.aside, s: o.as, hop: 1.5 });
-          dice.forEach((p, i) => { if (s.k?.[i]) return; const yaw = rnd(-1.4, 1.4); go(p, 1180, 0, { p: V(o.home.x + (i - 1) * 1.02, o.ds * .5, o.home.z + (i === 1 ? -.45 : .4)), r: upright(s.d[i], yaw), s: o.ds }); go(p, 1400, 260, { p: o.at(i, s.held?.[i]), r: upright(s.d[i]), s: o.ds }); });
-        } else dice.forEach((p, i) => { if (s.k?.[i]) { p.m.position.copy(o.home); go(p, 1080, 260, { p: o.at(i), r: upright(s.d[i]), s: o.ds, hop: .5 }); } });
+        away(1230);
+        dice.forEach((p, i) => { if (s.k?.[i]) return; const w = size * .85; go(p, 1180, 0, { p: V(o.home.x + (i - 1) * w, size * .5, o.home.z + (i === 1 ? -.4 : .32) * size), r: upright(s.d[i], rnd(-1.4, 1.4)), s: size, end: () => tint(i, p.m) }); go(p, 1400, 260, { p: spot(i), r: upright(s.d[i]), s: size }); });
       } else {
-        lay(s.show ? (s.delay || 0) + 120 : 0, 240, .25); clear(cup);
+        clear(cup); dice.forEach((p, i) => { clear(p); if (!s.n || s.out) go(p, 0, 200, { s: 0 }); else { tint(i, p.m); if (!p.m.visible) p.m.position.copy(o.home); go(p, 0, 260, { p: spot(i), r: upright(s.d[i]), s: size, hop: .25 }); } });
         if (s.out) go(cup, 0, 300, { s: 0 });
-        else if (s.show) { if (o.me) go(cup, 0, 260, { p: o.aside, s: o.as }); else go(cup, s.delay || 0, 420, { p: V(o.home.x * 1.05, 3.2, o.home.z - 1.2), s: 0 }); }
-        else if (o.me && s.n) go(cup, 0, 260, { p: o.aside, r: Q(), s: o.as });
+        else if (s.n) { if (cup.m.scale.x > .02) away(0); }
         else go(cup, 0, 320, { p: o.home.clone(), r: Q(), s: o.cs });
       }
       Object.assign(w, { n: s.n, show: !!s.show, out: !!s.out, held });

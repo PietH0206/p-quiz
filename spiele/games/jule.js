@@ -10,7 +10,7 @@ import { dieSvg } from './wuerfel3d.js';
 import { createTable, ROLL_MS } from './becher3d.js';
 import { DEFAULTS, rate, active, limit, dealing, settle, nextOrder, keepOf, throwDice, canSix, botMove } from './jule-regeln.js';
 
-const LIFT = 420, NO = [false, false, false];
+const NO = [false, false, false];
 const CSS = `
 .jl { display: flex; flex-direction: column; gap: 9px; flex: 1; padding-bottom: calc(env(safe-area-inset-bottom) + 4px); }
 .jl-head { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; color: var(--muted); } .jl-head b { color: var(--text); }
@@ -25,7 +25,7 @@ const CSS = `
 .jl-six { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 44px; border: 0; border-radius: 14px; background: var(--surface-hi); color: var(--text); font-family: var(--body); font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 var(--edge); } .jl-six svg { width: 24px; height: 24px; }
 .jl-mid { display: grid; min-height: 51px; }
 .jl-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 58px; } .jl-acts .btn { margin: 0; padding: 0 6px; line-height: 1.1; } .jl-acts .one { grid-column: 1 / -1; }
-.jl-val { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 4px; padding: 7px 10px; border-radius: 14px; background: var(--bg-2); } .jl-val span { padding: 3px 6px; border-radius: 9px; font-size: 12.500px; line-height: 1.15; font-weight: 600; text-align: center; color: var(--muted); } .jl-val b { display: block; font-family: var(--display); font-weight: 800; font-size: 16px; color: var(--text); } .jl-val .on { background: var(--accent); color: var(--on-accent); } .jl-val .on b { color: inherit; }
+.jl-val { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 4px; padding: 7px 10px; border-radius: 14px; background: var(--bg-2); } .jl-val span { padding: 3px 6px; border-radius: 9px; font-size: 12.500px; line-height: 1.15; font-weight: 600; text-align: center; color: var(--muted); } .jl-val b { display: block; font-family: var(--display); font-weight: 800; font-size: 16px; color: var(--text); } .jl-val .on { background: var(--accent); color: var(--on-accent); } .jl-val .on b { color: inherit; }
 .jl-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px; line-height: 1.38; }
 .jl-list { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 7px 12px; font-size: 15px; } .jl-list .d { display: flex; gap: 4px; } .jl-list svg { width: 26px; height: 26px; display: block; } .jl-list b { font-family: var(--display); font-weight: 800; font-size: 17px; text-align: right; }
 .jl-pills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .jl-pills button { min-height: 48px; border: 0; border-radius: 14px; background: var(--surface); color: var(--text); font-family: var(--display); font-weight: 600; font-size: 16px; box-shadow: 0 3px 0 var(--edge); } .jl-pills [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
@@ -39,7 +39,7 @@ export function mount(ctx) {
   css('jl-css', CSS);
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false, gone = false, wrote = 0, table = null, making = false;
-  const timer = hostTimer(), late = new Set();
+  const timer = hostTimer(), late = new Set(), rollEnds = {}, seenN = {};
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-jule')); } catch { return null; } })();
   const defaults = { ...DEFAULTS, halves: 2, ...(saved || {}) };
   let held = [...NO], sent = '', turnKey = '', rollEnd = 0, showAt = 0, showNo = null;
@@ -54,7 +54,7 @@ export function mount(ctx) {
   const myGo = () => g?.phase === 'roll' && inRound() && active(g).includes(ctx.me);
   const stepOf = (id) => `${g.round}.${row(id).n || 0}`;
   const free = () => myGo() && sent !== stepOf(ctx.me) && Date.now() >= rollEnd;
-  const showLen = () => g.order.length * LIFT + 700;             // bis alle Becher oben sind
+  const showLen = () => 500;             // kurz schauen, dann wandern die Deckel
 
   // =========================================================
   // Haupthandy = Spielleitung
@@ -64,7 +64,7 @@ export function mount(ctx) {
     if (!g?.phase) { write({ phase: 'setup', settings: defaults }, true); return; }
     if (g.phase === 'setup' || g.phase === 'final') { timer.clear(); return; }
     if (g.all.some((id) => !here(id))) { leave(); return; }
-    if (g.phase === 'show') { timer.arm(`s${g.no}`, g.since + showLen() + (g.res.lost ? 4300 : 4000), next); return; }
+    if (g.phase === 'show') { timer.arm(`s${g.no}`, g.since + showLen() + 4000, next); return; }
     if (g.phase === 'reveal') { timer.clear(); return; }
     const on = active(g);
     if (!on.length) { timer.arm(`e${g.no}`, g.ready || 0, reveal); return; }
@@ -83,7 +83,7 @@ export function mount(ctx) {
   }
   function thrown(id, h, six) {
     const x = row(id), keep = x.n ? keepOf(x.d, h, six) : [0, 0, 0], n = (x.n || 0) + 1;
-    return { d: throwDice(keep), k: keep.map(Boolean), n, done: n >= limit(g, id) };
+    return { t: Date.now(), d: throwDice(keep), k: keep.map(Boolean), n, done: n >= limit(g, id) };
   }
   function commit(r) {
     const before = active(g).join(), rolled = Object.keys(r).some((id) => r[id].n !== row(id).n), after = active({ ...g, r });
@@ -96,7 +96,7 @@ export function mount(ctx) {
     busy = true;
     try { await (set ? db.set(ctx.path, u) : db.update(ctx.path, u)); if (set) wrote = 0; if (u.no) wrote = u.no; } finally { busy = false; if (ctx.isHost && !gone) hostLogic(); }
   }
-  const round = (all, caps, stack, lead) => ({ phase: 'roll', all, caps, stack, order: nextOrder(all, caps, stack, lead), r: null, act: null, res: null, round: (g.round || 0) + 1, no: (g.no || 0) + 1, since: Date.now() + 700, ready: 0 });
+  const round = (all, caps, stack, lead) => ({ phase: 'roll', all, caps, stack, order: nextOrder(all, caps, stack, lead), r: null, act: null, hold: null, res: null, round: (g.round || 0) + 1, no: (g.no || 0) + 1, since: Date.now() + 700, ready: 0 });
   function start() {
     const all = shuffle(players.map((p) => p.id)).slice(0, 8);
     write({ settings: g.settings, names: Object.fromEntries(players.map((p) => [p.id, p.name])), everyone: all, half: 1, losers: null, stats: null, ...round(all, {}, g.settings.total, all[0]) }, true);
@@ -134,7 +134,11 @@ export function mount(ctx) {
   function bot(id, lvl) {
     if (g?.phase !== 'roll' || !active(g).includes(id)) return null;
     const x = row(id), n = x.n || 0;
-    return { key: stepOf(id), wait: n ? ROLL_MS + between(500, 1500) : Math.max(0, g.since - Date.now()) + between(200, 1300), run: () => db.set(`${ctx.path}/act/${id}`, { at: stepOf(id), ...botMove({ d: x.d, n, max: limit(g, id), lead: id === g.order[0], others: g.order.length - 1, empty: !g.stack }, lvl) }) };
+    return { key: stepOf(id), wait: n ? ROLL_MS + between(500, 1500) : Math.max(0, g.since - Date.now()) + between(200, 1300), run: async () => {
+      const at = stepOf(id), known = g.order.filter((p) => p !== id && row(p).done).map((p) => rate(row(p).d, g.settings).v), a = botMove({ d: x.d, n, max: limit(g, id), lead: id === g.order[0], others: g.order.length - 1, empty: !g.stack, known }, lvl);
+      if (n && a.t === 'roll' && !a.six && a.held.some(Boolean)) { await db.set(`${ctx.path}/hold/${id}`, { at, h: a.held }); await new Promise((ok) => setTimeout(ok, 1000)); }      // erst zeigen, was liegen bleibt
+      if (!gone && g?.phase === 'roll' && stepOf(id) === at) await db.set(`${ctx.path}/act/${id}`, { at, ...a });
+    } };
   }
 
   // =========================================================
@@ -148,7 +152,7 @@ export function mount(ctx) {
   }
   function tapDie(i) {
     if (!free() || !row(ctx.me).n) return;
-    held = held.map((h, k) => (k === i ? !h : h)); try { navigator.vibrate?.(8); } catch { /* egal */ } draw();
+    held = held.map((h, k) => (k === i ? !h : h)); db.set(`${ctx.path}/hold/${ctx.me}`, { at: stepOf(ctx.me), h: held }); try { navigator.vibrate?.(8); } catch { /* egal */ } draw();
   }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
@@ -177,11 +181,12 @@ export function mount(ctx) {
   // =========================================================
   function vSetup() {
     const s = g.settings, n = players.length;
-    const list = [[[1, 1, 1], 'Schock aus', 'alle'], [[4, 2, 1], 'Jule', s.jule], [[6, 1, 1], '6 bis 2 Ärsche', '6 bis 2'], [[5, 5, 5], 'Pasch', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
+    const list = [[[1, 1, 1], '7 Ärsche', 7], [[4, 2, 1], 'Jule', s.jule], [[6, 1, 1], '6 bis 2 Ärsche', '6 bis 2'], [[5, 5, 5], 'Pasch', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
     const rules = `<div class="card stack" style="gap:12px"><ul class="jl-rules">
       <li><b>Verteilen:</b> Jeder würfelt <b>genau einmal</b>. Der schlechteste Wurf bekommt so viele Deckel aus der Mitte, wie der beste wert ist. Das geht so lange, bis die Mitte leer ist.</li>
       <li><b>Ausspielen:</b> Jetzt spielen nur noch die mit Deckeln. Der Beste gibt dem Schlechtesten so viele ab, wie sein Wurf wert ist.</li>
-      <li>Beim Ausspielen legt einer vor und hat <b>bis zu drei Würfe</b>. So viele, wie er braucht, haben danach auch die anderen. Bei gleichem Wurf ist besser, wer weniger gebraucht hat.</li>
+      <li>Beim Ausspielen legt einer vor und hat <b>bis zu drei Würfe</b>. So viele, wie er braucht, haben danach auch die anderen. </li>
+      <li>Haben zwei das Gleiche, ist sicher, wer es <b>zuerst gewürfelt</b> hat.</li>
       <li>Gute Würfel darfst du dabei liegen lassen. <b>Zwei Sechsen</b> darfst du in <b>eine Eins</b> drehen und weiterwürfeln.</li>
       <li>Wer <b>alle ${s.total} Deckel</b> hat, verliert die Hälfte. ${s.halves === 1 ? '' : 'Verlieren zwei verschiedene je eine Hälfte, gibt es ein Finale.'}</li></ul></div>
       <div class="card stack" style="gap:10px"><span class="label">Was ein Wurf wert ist</span><div class="jl-list">${list.map(([d, t, v]) => `<span class="d">${d.map(dieSvg).join('')}</span><span>${t}</span><b>${v}</b>`).join('')}</div></div>`;
@@ -189,7 +194,7 @@ export function mount(ctx) {
     const pills = (k, o) => `<div class="jl-pills">${o.map(([v, t]) => `<button data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${t}</button>`).join('')}</div>`;
     return `${rules}
       <div class="stack" style="gap:7px"><span class="label">Spiellänge</span>${pills('halves', [[1, 'Eine Hälfte'], [2, 'Zwei und Finale']])}</div>
-      <div class="stack" style="gap:7px"><span class="label">Nach dem Vorleger würfeln</span>${pills('seq', [[0, 'Alle zugleich'], [1, 'Reihum']])}</div>
+      <div class="stack" style="gap:7px"><span class="label">Beim Ausspielen würfeln</span>${pills('reihum', [[1, 'Reihum'], [0, 'Nach dem Vorleger alle']])}</div>
       <div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit pro Zug', s.secs, 15, 90, 5, fmt.secs)}${slider(esc, 'total', 'Deckel im Spiel', s.total, 7, 20, 1)}${slider(esc, 'jule', 'Deckel für eine Jule', s.jule, 2, 10, 1)}${slider(esc, 'general', 'Deckel für einen Pasch', s.general, 1, 6, 1)}${slider(esc, 'strasse', 'Deckel für eine Straße', s.strasse, 1, 6, 1)}</div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${n >= 2 && n <= 8 ? '' : 'disabled'}>${n < 2 ? 'Mindestens 2 Spieler' : n > 8 ? 'Höchstens 8 Spieler' : 'Losspielen'}</button>
@@ -198,13 +203,13 @@ export function mount(ctx) {
   const since = () => (g.phase === 'show' ? Date.now() - showAt : 0);
   const allUp = () => g.phase === 'show' && since() >= showLen() - 60;
   const capsNow = () => (allUp() ? g.res : g);
-  const isUp = (id) => g.phase === 'show' && g.order.includes(id) && since() >= g.order.indexOf(id) * LIFT + 360;
+  const isUp = (id) => g.order.includes(id) && row(id).n > 0 && (g.phase === 'show' || Date.now() >= (rollEnds[id] || 0));      // Wurf liegt offen
   // Sitzordnung: ich vorne, die anderen im Uhrzeigersinn
   const around = () => { const a = g.all, k = Math.max(0, a.indexOf(ctx.me)); return [...a.slice(k), ...a.slice(0, k)]; };
   function tag(id) {
     const c = capsNow().caps?.[id] || 0, out = !g.order.includes(id), x = row(id), me = id === ctx.me && ctx.isPlayer, up = isUp(id), now = g.phase === 'roll' && active(g).includes(id), R = g.res;
     const res = up ? `<span class="jl-res ${allUp() && id === R.best ? 'best' : allUp() && id === R.worst ? 'worst' : ''}">${rate(x.d, g.settings).name.replace(/^(Straße).*/, '$1')}</span>` : '';
-    return `<div class="jl-t ${now ? 'now' : ''} ${out ? 'out' : ''}"><span class="r">${A(byId(id), 28)}<span class="c ${c ? '' : 'z'}">${c}</span></span>${res || `<span class="nm">${me ? 'Du' : esc(byId(id).name)}</span>`}${!up && x.n && !me ? `<span class="w" aria-label="${x.n} Würfe">${'<i></i>'.repeat(x.n)}</span>` : ''}</div>`;
+    return `<div class="jl-t ${now ? 'now' : ''} ${out ? 'out' : ''}"><span class="r">${A(byId(id), 28)}<span class="c ${c ? '' : 'z'}">${c}</span></span>${res || `<span class="nm">${me ? 'Du' : esc(byId(id).name)}</span>`}${g.phase === 'roll' && !dealing(g) && x.n && !me ? `<span class="w" aria-label="${x.n} Würfe">${'<i></i>'.repeat(x.n)}</span>` : ''}</div>`;
   }
   async function stage() {
     const host = ctx.root.querySelector('.jl-view');
@@ -219,24 +224,25 @@ export function mount(ctx) {
     const cur = capsNow(), show = g.phase === 'show';
     table.sync({ stack: cur.stack || 0, can: free() && row(ctx.me).n > 0, seats: around().map((id) => {
       const x = row(id), me = id === ctx.me && ctx.isPlayer, i = g.order.indexOf(id);
-      return { id, me, color: byId(id).color, out: i < 0, n: x.n || 0, d: x.d || [1, 1, 1], k: x.k || NO, held: me && free() ? held : me ? x.k : null, show: show && i >= 0 && (table.flat ? isUp(id) : true), delay: Math.max(0, i * LIFT - since()), caps: cur.caps?.[id] || 0, tag: tag(id) };
+      return { id, me, color: byId(id).color, out: i < 0, n: x.n || 0, d: x.d || [1, 1, 1], k: x.k || NO, held: show || x.done ? null : me ? (free() ? held : x.k) : g.hold?.[id]?.at === stepOf(id) ? g.hold[id].h : x.k, show: show && i >= 0, up: isUp(id), caps: cur.caps?.[id] || 0, tag: tag(id) };
     }) });
   }
   function status() {
     let t, s = ''; const x = row(ctx.me), my = myGo(), lead = g.order[0], on = active(g), rolling = Date.now() < rollEnd, v = x.n ? rate(x.d, g.settings) : null;
     if (g.phase === 'show') {
       const R = g.res;
-      if (!allUp()) { t = 'Becher hoch!'; s = 'Wer hat den schlechtesten Wurf?'; }
-      else if (R.from === 'aus') { t = 'Schock aus!'; s = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} sofort alle Deckel`; }
-      else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; s = R.from === 'stack' ? `Der beste Wurf war ${rate(row(R.best).d, g.settings).name} von ${R.best === ctx.me ? 'dir' : esc(byId(R.best).name)}` : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name} ab`; }
+      if (!allUp()) { t = 'Alle haben gewürfelt'; s = 'Wer hat den schlechtesten Wurf?'; }
+      else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; s = R.from === 'stack' ? `Der beste Wurf war ${rate(row(R.best).d, g.settings).name} von ${R.best === ctx.me ? 'dir' : esc(byId(R.best).name)}` : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name.replace('Ärsche', 'Ärschen')} ab`;
+        const w2 = R.rank[R.rank.length - 2]; if (w2 && rate(row(w2).d, g.settings).v === rate(row(R.worst).d, g.settings).v) s = `Gleicher Wurf, aber ${w2 === ctx.me ? 'du hattest' : `${esc(byId(w2).name)} hatte`} ihn zuerst`; }
     } else if (my && !rolling) {
       const max = limit(g, ctx.me);
       if (!x.n) { t = lead === ctx.me && !dealing(g) ? 'Du legst vor' : 'Du bist dran'; s = dealing(g) ? 'Beim Verteilen hat jeder genau einen Wurf' : lead === ctx.me ? 'Bis zu drei Würfe. So viele haben dann alle' : `Du hast ${max === 1 ? 'einen Wurf' : `bis zu ${max === 2 ? 'zwei' : 'drei'} Würfe`}`; }
-      else { t = `${v.name}, ${v.cat === 'aus' ? 'alle Deckel' : lidsTxt(v.lids)}`; s = held.some(Boolean) ? 'Angetippte Würfel bleiben liegen' : 'Tippe Würfel an, die liegen bleiben sollen'; }
+      else { t = `${v.name}, ${lidsTxt(v.lids)}`; s = held.some(Boolean) ? 'Angetippte Würfel bleiben liegen' : 'Tippe Würfel an, die liegen bleiben sollen'; }
     } else if (rolling) { t = 'Und …'; s = dealing(g) ? 'Dein einziger Wurf' : `Wurf ${x.n} von ${limit(g, ctx.me)}`; }
-    else if (inRound() && x.done) { t = v.name; s = on.length ? `Wir warten auf ${on.length > 2 ? `${on.length} Spieler` : on.map((id) => esc(byId(id).name)).join(' und ')}` : 'Gleich gehen die Becher hoch'; }
-    else if (inRound()) { t = `${nm(on[0])} ${on[0] === lead && !dealing(g) ? 'legt vor' : 'ist dran'}`; s = g.r?.[on[0]]?.n ? `Wurf ${g.r[on[0]].n} liegt unter dem Becher` : 'Du kommst gleich dran'; }
-    else { t = on.length ? (on.length > 1 ? 'Alle würfeln' : `${nm(on[0])} ${on[0] === lead && !dealing(g) ? 'legt vor' : 'ist dran'}`) : 'Gleich gehen die Becher hoch'; s = g.all.includes(ctx.me) ? 'Du hast keine Deckel und bist in dieser Hälfte raus' : ''; }
+    else if (on.length === 1 && row(on[0]).n) { const o = row(on[0]), up = isUp(on[0]); t = up ? `${nm(on[0])} hat ${rate(o.d, g.settings).name}` : `${nm(on[0])} würfelt`; s = `Wurf ${o.n} von ${limit(g, on[0])}${up ? ', überlegt noch' : ''}`; }
+    else if (inRound() && x.done) { t = v.name; s = on.length ? `Wir warten auf ${on.length > 2 ? `${on.length} Spieler` : on.map((id) => esc(byId(id).name)).join(' und ')}` : 'Alle haben gewürfelt'; }
+    else if (inRound()) { t = `${nm(on[0])} ${on[0] === lead && !dealing(g) ? 'legt vor' : 'ist dran'}`; s = 'Du kommst noch dran'; }
+    else { t = on.length ? (on.length > 1 ? 'Alle würfeln' : `${nm(on[0])} ${on[0] === lead && !dealing(g) ? 'legt vor' : 'ist dran'}`) : 'Alle haben gewürfelt'; s = g.all.includes(ctx.me) ? 'Du hast keine Deckel und bist in dieser Hälfte raus' : ''; }
     return `<div class="jl-say ${my ? 'me' : ''}"><b>${t}</b><small>${s}</small></div>`;
   }
   function acts() {
@@ -249,12 +255,12 @@ export function mount(ctx) {
   function values() {
     const s = g.settings, x = row(ctx.me); if (free() && x.n && canSix(x.d)) return `<button class="jl-six" data-a="six">${dieSvg(6)}${dieSvg(6)} zu ${dieSvg(1)} drehen und weiterwürfeln</button>`;
     const c = x.n && Date.now() >= rollEnd ? rate(x.d, s).cat : '';
-    return `<div class="jl-val">${[['zahl', 'Zahl', 1], ['strasse', 'Straße', s.strasse], ['general', 'Pasch', s.general], ['schock', 'Ärsche', '2–6'], ['jule', 'Jule', s.jule], ['aus', 'Aus', 'alle']].map(([k, t, v]) => `<span class="${c === k ? 'on' : ''}">${t}<b>${v}</b></span>`).join('')}</div>`;
+    return `<div class="jl-val">${[['zahl', 'Zahl', 1], ['strasse', 'Straße', s.strasse], ['general', 'Pasch', s.general], ['schock', 'Ärsche', '2–7'], ['jule', 'Jule', s.jule]].map(([k, t, v]) => `<span class="${c === k ? 'on' : ''}">${t}<b>${v}</b></span>`).join('')}</div>`;
   }
   const HALF = () => (g.settings.halves === 1 ? 'Eine Hälfte' : g.half === 3 ? 'Finale' : `${g.half}. Hälfte`);
   function vPlay() {
     const live = g.phase === 'roll' && active(g).length > 0, st = capsNow().stack || 0, x = row(ctx.me), c = x.n && Date.now() >= rollEnd ? rate(x.d, g.settings) : null;
-    const big = g.phase === 'roll' && c && ['aus', 'jule'].includes(c.cat) ? `<div class="jl-fx" data-key="m${g.round}.${x.n}">${c.name}!</div>` : allUp() && ['aus', 'jule'].includes(rate(row(g.res.best).d, g.settings).cat) ? `<div class="jl-fx" data-key="w${g.round}">${rate(row(g.res.best).d, g.settings).name}!<small>${nm(g.res.best)}</small></div>` : '<span data-key="0"></span>';
+    const big = g.phase === 'roll' && c && c.v >= 5000 ? `<div class="jl-fx" data-key="m${g.round}.${x.n}">${c.name}!</div>` : allUp() && rate(row(g.res.best).d, g.settings).v >= 5000 ? `<div class="jl-fx" data-key="w${g.round}">${rate(row(g.res.best).d, g.settings).name}!<small>${nm(g.res.best)}</small></div>` : '<span data-key="0"></span>';
     return `<div class="jl-head"><b>${HALF()}</b><span>${st ? `Verteilen, noch ${lidsTxt(st)}` : 'Ausspielen, bis zu 3 Würfe'}</span></div>
       <div data-key="bar${live ? g.since : 'x'}" data-keep>${live ? barHtml(g.since, g.settings.secs) : '<div class="k-time" style="opacity:0"></div>'}</div>
       <div class="jl-stage" data-key="stage"><div class="jl-view" data-key="view" data-keep></div>${big}</div>
@@ -275,8 +281,9 @@ export function mount(ctx) {
       ${ctx.isHost ? '<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>' : '<p class="muted small" style="text-align:center;margin:0">Das Haupthandy entscheidet, wie es weitergeht.</p>'}`;
   }
   function track() {
-    if (g?.phase === 'show' && showNo !== g.round) { showNo = g.round; showAt = Date.now(); g.order.forEach((_, i) => later(i * LIFT + 380)); later(showLen()); }
+    if (g?.phase === 'show' && showNo !== g.round) { showNo = g.round; showAt = Date.now(); later(showLen()); }
     if (g?.phase !== 'roll') return;
+    for (const id of g.order) { const n = row(id).n || 0, k = `${g.round}.${n}`; if (seenN[id] && seenN[id] !== k && n) { rollEnds[id] = Date.now() + ROLL_MS - 150; later(ROLL_MS - 130); } seenN[id] = k; }
     const k = stepOf(ctx.me); if (k === turnKey) return;
     const fresh = turnKey !== '' && row(ctx.me).n > 0; turnKey = k; held = [0, 1, 2].map((i) => !!row(ctx.me).k?.[i]);
     if (fresh) { rollEnd = Date.now() + ROLL_MS; later(ROLL_MS + 20); } else rollEnd = 0;
