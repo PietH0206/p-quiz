@@ -76,7 +76,7 @@ export async function createTowers(host) {
   }
   function place() {
     const gy = wy(L.ground); hills[0].position.y = gy + 2.6; hills[1].position.y = gy + 1.1; hills[2].position.y = gy + .05;
-    moon.position.set(4.3, half * 1.6 * .78, -14); disc.position.set(4.3, half * 1.6 * .78, -13.5); stars.position.y = half - 8;
+    moon.position.set(-1.9, half * 1.6 * .78, -14); disc.position.set(-1.9, half * 1.6 * .78, -13.5); stars.position.y = half - 8;
     towers.forEach((t, i) => { t.k = Math.min(1.02, Math.max(.5, (wy(L.top) - gy) / 10.6)); t.g.scale.set(Math.min(1, t.k * 1.12), t.k, Math.min(1, t.k * 1.12)); t.g.position.x = wx(L.xs[i]); t.base = gy - .15; });
   }
   function update(now, dt) {
