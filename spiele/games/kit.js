@@ -68,7 +68,7 @@ export const barHtml = (start, secs) =>
   `<div class="k-time"><span style="animation-duration:${secs * 1000}ms;animation-delay:-${Math.max(0, Date.now() - (start || Date.now()))}ms"></span></div>`;
 
 // Rangliste
-export function ranking(esc, players, scores, { me, gains, note } = {}) {
+export function ranking(esc, players, scores, { me, gains, note, fmt = (v) => v } = {}) {
   const list = [...players].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
   let pos = 0, last = null;
   return `<div class="card k-rank">${list.map((p, i) => {
@@ -77,7 +77,7 @@ export function ranking(esc, players, scores, { me, gains, note } = {}) {
     const gain = gains?.[p.id];
     return `<div class="k-row ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}.</span>${avatar(esc, p)}
       <span class="nm">${esc(p.name)}${p.id === me ? ' <span class="muted small">(du)</span>' : ''}${note?.[p.id] ? `<br><span class="muted small">${note[p.id]}</span>` : ''}</span>
-      ${gain != null ? `<span class="gain">${gain > 0 ? '+' + gain : ''}</span>` : ''}<b class="pts">${s}</b></div>`;
+      ${gain != null ? `<span class="gain">${gain > 0 ? '+' + fmt(gain) : ''}</span>` : ''}<b class="pts">${fmt(s)}</b></div>`;
   }).join('')}</div>`;
 }
 

@@ -10,9 +10,10 @@ import { css, avatar, slider, hostTimer, morph, barHtml, secsLeft, ranking, winn
 import { between, humansDone } from '../js/bots.js';
 import { createTowers } from './tuerme3d.js';
 import { SHAPE, FACE } from './karten.js';
-import { POS, TOWER, STOCK, END, EXTRA, fresh, makeDeck, roundSecs, sees, stock, isOpen, isSeen, piles, tokens, read, step, code, replay, settle, botMove } from './turm-regeln.js';
+import { POS, TOWER, STOCK, END, EXTRA, PTS, fresh, makeDeck, roundSecs, sees, stock, isOpen, isSeen, piles, tokens, read, step, code, replay, settle, botMove } from './turm-regeln.js';
 
 const COUNT = 3600, NEXT = 12000;                                          // Austeilen und Countdown
+const num = (v) => Math.round(v).toLocaleString('de-DE'), mio = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace('.', ',') + ' Mio' : num(v));
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'], LONG = { 1: 'Ass', 11: 'Bube', 12: 'Dame', 13: 'König' }, SUITS = { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' };
 // Karten: elfenbeinfarben mit Goldrand, Rang und Zeichen oben (bleibt auch überdeckt lesbar), darunter großes Zeichen oder Figur
 const DEFS = '<svg id="tz-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tzp" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#FFFEFA"/><stop offset="1" stop-color="#F3E6CF"/></linearGradient><linearGradient id="tzr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F0455A"/><stop offset="1" stop-color="#A50E2C"/></linearGradient><linearGradient id="tzk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4C3B73"/><stop offset="1" stop-color="#150C26"/></linearGradient><linearGradient id="tzg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F6D98B"/><stop offset=".5" stop-color="#C08A2C"/><stop offset="1" stop-color="#F1CC74"/></linearGradient><linearGradient id="tzv" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6E35A8"/><stop offset="1" stop-color="#2F1257"/></linearGradient></defs></svg>';
@@ -50,11 +51,11 @@ const CSS = `
 .tz-hit.act { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 2px var(--accent); }
 .tz-slot { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 2px dashed rgba(255,217,199,.3); color: rgba(255,217,199,.55); font-family: var(--display); font-weight: 700; font-size: 14px; pointer-events: none; }
 .tz-lab { position: absolute; z-index: 301; transform: translate(-50%, -50%); padding: 1px 9px 2px; border-radius: 10px; background: rgba(25,6,30,.85); color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; }
-.tz-top { position: absolute; left: 14px; right: 14px; top: 10px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .tz-top b { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(30,0,40,.6), 0 0 14px rgba(30,0,40,.5); font-variant-numeric: tabular-nums; } .tz-top small { display: block; font-size: 13px; font-weight: 600; color: #FFD9C7; text-shadow: 0 1px 2px rgba(30,0,40,.8); }
+.tz-top { position: absolute; left: 14px; right: 14px; top: 10px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .tz-top b { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(30,0,40,.6), 0 0 14px rgba(30,0,40,.5); font-variant-numeric: tabular-nums; } .tz-top small { display: block; font-size: 13px; font-weight: 600; color: #FFD9C7; text-shadow: 0 1px 2px rgba(30,0,40,.8); }
 .tz-clock { text-align: right; } .tz-clock.low b { color: #FFB3A6; }
 .tz-run { position: absolute; z-index: 301; transform: translate(-50%, -50%); text-align: center; pointer-events: none; } .tz-run b { display: block; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1; color: #FFE08A; text-shadow: 0 2px 0 rgba(30,0,40,.7); animation: tz-pop .3s cubic-bezier(.3,1.7,.5,1); } .tz-run small { font-size: 12px; font-weight: 600; color: #FFD9C7; }
 .tz-done { position: absolute; z-index: 302; transform: translate(-50%, -50%); min-width: 84px; min-height: 58px; padding: 4px 8px 6px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.1; box-shadow: inset 0 1.500px 0 rgba(255,255,255,.5), 0 4px 0 var(--accent-edge); } .tz-done:active { translate: 0 3px; } @keyframes tz-pop { from { transform: scale(1.7); } }
-.tz-fx { position: absolute; left: var(--fx); top: var(--fy); z-index: 310; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: 21px; color: #fff; text-shadow: 0 2px 0 #5B1147, 0 0 9px #5B1147; animation: tz-fx .95s both; pointer-events: none; white-space: nowrap; } .tz-fx.big { font-size: 27px; color: #FFE08A; animation-duration: 1.7s; }
+.tz-fx { position: absolute; left: var(--fx); top: var(--fy); z-index: 310; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: 21px; color: #fff; text-shadow: 0 2px 0 #5B1147, 0 0 9px #5B1147; animation: tz-fx .95s both; pointer-events: none; white-space: nowrap; } .tz-fx.bad { color: #FF9C8C; text-shadow: 0 2px 0 #4A0A14, 0 0 9px #4A0A14; } .tz-fx.big { font-size: 27px; color: #FFE08A; animation-duration: 1.7s; }
 @keyframes tz-fx { 0% { opacity: 0; scale: .4; } 18% { opacity: 1; scale: 1.15; } 60% { opacity: 1; } 100% { opacity: 0; translate: 0 -48px; } }
 .tz-count { position: absolute; left: 0; right: 0; top: 18%; z-index: 320; text-align: center; font-family: var(--display); font-weight: 800; font-size: 96px; line-height: 1; color: #fff; text-shadow: 0 6px 0 #5B1147, 0 0 30px #5B1147; pointer-events: none; animation: tz-cd .9s both; } .tz-count.go { font-size: 64px; } @keyframes tz-cd { 0% { opacity: 0; scale: 2; } 25% { opacity: 1; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: .8; } }
 .tz-end { position: absolute; left: 50%; bottom: 16px; z-index: 320; transform: translateX(-50%); width: max-content; max-width: 88%; padding: 13px 22px 15px; border-radius: 22px; background: #FFFBF2; color: #2B0F33; text-align: center; box-shadow: 0 6px 0 rgba(30,0,40,.55); animation: tz-in .45s cubic-bezier(.3,1.5,.5,1); } .tz-end b { display: block; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1.1; } .tz-end span { font-size: 14px; line-height: 1.3; } @keyframes tz-in { from { scale: 0; } }
@@ -72,7 +73,7 @@ export function mount(ctx) {
   const timer = hostTimer();
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm3')); } catch { return null; } })();
   const defaults = { secs: 70, rounds: 10, ...(saved || {}) };
-  let s = null, done = null, aim = null, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
+  let s = null, done = null, aim = null, movedAt = 0, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
   const A = (p, n) => avatar(esc, p, n);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
   const here = (id) => players.some((p) => p.id === id);
@@ -117,7 +118,7 @@ export function mount(ctx) {
     const st = stateOf(id);
     const pace = secs() / roundSecs(g.settings.secs, 1, g.settings.rounds), [a, b] = [[1500, 2700], [1150, 2000], [850, 1500]][lvl];      // schneller mit jeder Runde
     return { key: `m${g.round}-${st.mv.length}`, wait: between(a, b) * pace + (st.mv ? 0 : 700), hurry: humansDone(players, (p) => !g.order.includes(p.id) || entry(p.id)?.fin != null),
-      run: () => { const m = st.left ? botMove(st, lvl, see()) : null, n = m && step(st, m); return n ? save(id, n, n.left ? null : left()) : save(id, st, left()); } };
+      run: () => { const m = st.left ? (Math.random() < [.04, .015, .003][lvl] ? 'x' : botMove(st, lvl, see())) : null, n = m && step(st, m); return n ? save(id, n, n.left ? null : left()) : save(id, st, left()); } };
   }
 
   // =========================================================
@@ -136,18 +137,22 @@ export function mount(ctx) {
     if (!live() || over()) return;
     if (m !== 'd') {               // passt die Karte auf mehrere Ablagen, gilt die angetippte, sonst die zuletzt benutzte
       const i = m, can = piles(s, i);
-      if (!can.length) { miss = { i, t: Date.now() }; draw(); setTimeout(() => { miss = null; draw(); }, 320); return; }
+      if (!can.length) {           // falsche Karte: Minuspunkte (außer direkt nach einem Zug, das ist nur ein Doppeltipp)
+        if (Date.now() - movedAt < 350) return;
+        const [x, y] = at(i); miss = { i }; s = step(s, 'x'); movedAt = Date.now(); pop(`−${num(PTS.miss)}`, x, y, false, true); try { navigator.vibrate?.([30, 40, 30]); } catch { /* egal */ }
+        sentAt = Date.now(); save(ctx.me, s, done); draw(); setTimeout(() => { miss = null; draw(); }, 320); return;
+      }
       m = code(i, can.includes(aim) ? aim : can.includes(s.cur) ? s.cur : can[0]);
     }
     const n = step(s, m); if (!n) return;
-    const i = m === 'd' ? null : read(m).i; s = n; aim = null;
-    if (i != null) { const [x, y] = at(i); pop(`+${n.gain}`, x, y); try { navigator.vibrate?.(Math.min(25, 6 + n.run * 2)); } catch { /* egal */ } }
+    const i = m === 'd' ? null : read(m).i; s = n; aim = null; movedAt = Date.now();
+    if (i != null) { const [x, y] = at(i); pop(`+${num(n.gain)}`, x, y); try { navigator.vibrate?.(Math.min(25, 6 + n.run * 2)); } catch { /* egal */ } }
     if (n.up != null) { view?.burst(n.up); pop(n.left ? `${n.towers.length}. Turm!` : 'Alle Türme!', stage().w / 2, stage().h * .3, true); }
     if (n.added) pop(`${n.added}. Karte!`, stage().w / 2, stage().h * .3, true);
     view?.set(progress(s)); if (!s.left) done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw();
   }
   function finish() { if (!live() || over() || stock(s)) return; done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw(); }
-  function pop(text, x, y, big) { fx = [...fx.filter((f) => Date.now() - f.t < 1700).slice(-5), { id: ++fxN, text, x, y, big, t: Date.now() }]; setTimeout(draw, 1750); }
+  function pop(text, x, y, big, bad) { fx = [...fx.filter((f) => Date.now() - f.t < 1700).slice(-5), { id: ++fxN, text, x, y, big, bad, t: Date.now() }]; setTimeout(draw, 1750); }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
     try { localStorage.setItem('ps-turm3', JSON.stringify(settings)); } catch { /* egal */ }
@@ -206,18 +211,18 @@ export function mount(ctx) {
   }
   function chips() {
     const others = g.order.filter((id) => id !== ctx.me || !mine()); if (!others.length) return '';
-    return `<div class="tz-chips">${others.map((id) => { const e = entry(id), tw = e?.tw || [0, 0, 0]; return `<div class="tz-chip ${e?.fin != null ? 'fin' : ''}">${A(byId(id), 26)}<span class="in"><span class="nm">${esc(byId(id).name)}</span><b>${e?.score || 0}</b></span><span class="tz-mini">${tw.map((v) => `<i style="--p:${v}%"></i>`).join('')}</span></div>`; }).join('')}</div>`;
+    return `<div class="tz-chips">${others.map((id) => { const e = entry(id), tw = e?.tw || [0, 0, 0]; return `<div class="tz-chip ${e?.fin != null ? 'fin' : ''}">${A(byId(id), 26)}<span class="in"><span class="nm">${esc(byId(id).name)}</span><b>${mio(e?.score || 0)}</b></span><span class="tz-mini">${tw.map((v) => `<i style="--p:${v}%"></i>`).join('')}</span></div>`; }).join('')}</div>`;
   }
   function vPlay() {
     const now = Date.now(), wait = g.start - now, on = mine() && s, end_ = on && over();
     const cd = wait > 0 ? (wait < 3000 ? `<div class="tz-count" data-key="c${Math.ceil(wait / 1000)}">${Math.ceil(wait / 1000)}</div>` : '<span data-key="c"></span>') : now - g.start < 800 ? '<div class="tz-count go" data-key="cgo">Los!</div>' : '<span data-key="c"></span>';
     const rest = g.order.filter((id) => here(id) && entry(id)?.fin == null).length;
     const R = end_ && wait <= 0 ? settle(g.deck, s.mv, see(), done || 0) : null;
-    const box = R ? `<div class="tz-end" data-key="e"><b>${!s.left ? 'Alles abgeräumt!' : done != null ? `Fertig, noch ${done} s` : 'Zeit ist um'}</b><span>Karten ${R.cards}, Zeit +${R.time}, Köpfchen +${R.wit}${R.all ? `, Türme +${R.all}` : ''}${rest && now < end() ? `<br>Warten auf ${rest} ${rest === 1 ? 'Spieler' : 'weitere'} …` : ''}</span></div>` : '<span data-key="e0"></span>';
-    const fxs = fx.filter((f) => now - f.t < 1700).map((f) => `<span class="tz-fx ${f.big ? 'big' : ''}" data-key="f${f.id}" style="--fx:${f.x.toFixed(0)}px;--fy:${f.y.toFixed(0)}px">${f.text}</span>`).join('');
+    const box = R ? `<div class="tz-end" data-key="e"><b>${!s.left ? 'Alles abgeräumt!' : done != null ? `Fertig, noch ${done} s` : 'Zeit ist um'}</b><span>${num(R.total)} Punkte${R.stock ? `, ${R.stock} Karten im Stapel gespart` : ''}${rest && now < end() ? `<br>Warten auf ${rest} ${rest === 1 ? 'Spieler' : 'weitere'} …` : ''}</span></div>` : '<span data-key="e0"></span>';
+    const fxs = fx.filter((f) => now - f.t < 1700).map((f) => `<span class="tz-fx ${f.big ? 'big' : ''} ${f.bad ? 'bad' : ''}" data-key="f${f.id}" style="--fx:${f.x.toFixed(0)}px;--fy:${f.y.toFixed(0)}px">${f.text}</span>`).join('');
     return `${chips()}<div data-key="bar${g.round}${wait > 0 ? 'w' : ''}" data-keep>${wait > 0 ? '<div class="k-time"><span style="animation:none"></span></div>' : barHtml(g.start, secs())}</div>
       <div class="tz-stage" data-key="stage"><div class="tz-sky" data-key="sky" data-keep></div>
-        <div class="tz-top"><div>${on ? `<b>${R ? R.total : s.score}</b>` : ''}<small>Runde ${g.round} von ${g.settings.rounds}</small></div><div class="tz-clock ${wait <= 0 && end() - now < 10500 ? 'low' : ''}"><b>${wait > 0 ? secs() : done ?? secsLeft(g.start, secs())}</b><small>Sekunden</small></div></div>
+        <div class="tz-top"><div>${on ? `<b>${num(R ? R.total : s.score)}</b>` : ''}<small>Runde ${g.round} von ${g.settings.rounds}</small></div><div class="tz-clock ${wait <= 0 && end() - now < 10500 ? 'low' : ''}"><b>${wait > 0 ? secs() : done ?? secsLeft(g.start, secs())}</b><small>Sekunden</small></div></div>
         ${on ? board() : '<div class="tz-end"><b>Alle räumen ab</b><span>Hier wachsen die Türme von dem, der gerade führt.</span></div>'}<div>${cd}${box}</div><div>${fxs}</div></div>`;
   }
   function vSetup() {
@@ -225,9 +230,10 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:11px"><div class="tz-ex">${['11|H', '12|S', '13|D', '1|S', '2|H'].map(face).join('')}</div><ul class="tz-rules">
       <li>Alle bekommen <b>dieselben Karten</b> und räumen gleichzeitig drei Türme ab.</li>
       <li>Weg darf jede freie Karte, die <b>genau eins höher oder tiefer</b> ist als deine offene. Farben sind egal, das Ass passt an die 2 und an den König.</li>
-      <li><b>Lange Serien zählen:</b> 10 Punkte für die erste Karte, 20 für die zweite, 30 für die dritte und so weiter. Im Stapel sind immer ${STOCK} Karten.</li>
+      <li><b>Lange Serien zählen:</b> Die erste Karte bringt ${num(PTS.card(1))} Punkte, jede weitere in Folge ${num(PTS.card(2) - PTS.card(1))} mehr. Eine <b>falsche Karte</b> kostet ${num(PTS.miss)}.</li>
       <li>Ab <b>5 Karten in Folge</b> bekommst du eine zweite offene Karte aus dem Stapel dazu, <b>ab 7 eine dritte</b>, und darfst auf alle anlegen. Passt eine Karte auf mehrere, tippe vorher die Ablage an, die du willst. Musst du ziehen, ist die Serie vorbei und du hast wieder nur eine.</li>
-      <li>Am Rundenende gibt es Punkte für <b>übrige Zeit</b> und für <b>Köpfchen</b>, also dafür, wie oft du den besten Zug gefunden hast. Beides zählt mehr, je mehr du abräumst.</li>
+      <li>Hast du alles abgeräumt, gibt es den größten Bonus: <b>${num(PTS.rest)} für jede Karte, die noch im Stapel liegt</b> (am Anfang ${STOCK}).</li>
+      <li>Dazu kommen Punkte für <b>übrige Zeit</b> und für <b>Köpfchen</b>, also wie oft du den besten Zug gefunden hast. Beides zählt kaum, wenn viel liegen bleibt.</li>
       <li>Jede Runde ist etwas kürzer. Zum Schluss siehst du nur noch die freien Karten.</li></ul></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
     return `${rules}<div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit in Runde 1', st.secs, 40, 120, 5, fmt)}<span class="muted small" style="margin-top:-8px">Letzte Runde: ${roundSecs(st.secs, st.rounds, st.rounds)} s</span></div>
@@ -238,11 +244,11 @@ export function mount(ctx) {
   }
   function vEnd() {
     const fin = g.phase === 'final', list = g.order.filter(here).map(byId), alone = list.length === 1, top = [...list].sort((a, b) => (g.gains?.[b.id] || 0) - (g.gains?.[a.id] || 0))[0];
-    const note = Object.fromEntries(list.map((p) => { const i = g.info?.[p.id] || {}; return [p.id, `${i.left ? `${i.left} übrig` : 'abgeräumt'}, ${i.q || 0}\u00a0%\u00a0clever`]; }));
-    const m = g.info?.[ctx.me], bill = m ? `<div class="card"><table class="tz-bill"><tr><td>Karten und Serien (beste ${m.best}er)</td><td>${m.cards}</td></tr><tr><td>Zeit, ${m.secs} s übrig</td><td>+${m.time}</td></tr><tr><td>Köpfchen, ${m.q} % beste Züge</td><td>+${m.wit}</td></tr>${m.all ? `<tr><td>Alle Türme abgeräumt</td><td>+${m.all}</td></tr>` : ''}<tr class="sum"><td>Deine Runde ${g.round}</td><td>${m.total}</td></tr></table></div>` : '';
+    const note = Object.fromEntries(list.map((p) => { const i = g.info?.[p.id] || {}; return [p.id, `+${num(g.gains?.[p.id] || 0)}, ${i.left ? `${i.left}\u00a0übrig` : 'alles\u00a0frei'}`]; }));
+    const m = g.info?.[ctx.me], bill = m ? `<div class="card"><table class="tz-bill"><tr><td>Karten und Serien (beste ${m.best}er)</td><td>${num(m.cards)}</td></tr>${m.misses ? `<tr><td>${m.misses} ${m.misses === 1 ? 'Fehlgriff' : 'Fehlgriffe'}</td><td>−${num(m.minus)}</td></tr>` : ''}<tr><td>${m.left ? 'Reststapel, nicht alles frei' : `Reststapel, ${m.stock} ${m.stock === 1 ? 'Karte' : 'Karten'}`}</td><td>+${num(m.rest)}</td></tr><tr><td>Zeit, ${m.secs} s übrig</td><td>+${num(m.time)}</td></tr><tr><td>Köpfchen, ${m.q} % beste Züge</td><td>+${num(m.wit)}</td></tr><tr class="sum"><td>Deine Runde ${g.round}</td><td>${num(m.total)}</td></tr></table></div>` : '';
     const nr = g.round + 1, warn = !fin && sees(g.round, g.settings.rounds) && !sees(nr, g.settings.rounds);
-    return `<div class="k-center" style="padding:10px 0">${CROWN}<h1>${alone ? `${g.scores?.[list[0].id] || 0} Punkte` : fin ? winnersTitle(esc, list, g.scores || {}) : `Runde ${g.round}: ${top ? esc(top.name) : ''}`}</h1>${fin ? '' : `<p class="muted" style="margin:0">Runde ${nr} hat ${roundSecs(g.settings.secs, nr, g.settings.rounds)} Sekunden${warn ? '. Ab jetzt siehst du nur noch die freien Karten!' : ''}</p>`}</div>
-      ${ranking(esc, list, g.scores || {}, { me: ctx.me, gains: g.gains, note })}
+    return `<div class="k-center" style="padding:10px 0">${CROWN}<h1>${alone ? `${num(g.scores?.[list[0].id] || 0)} Punkte` : fin ? winnersTitle(esc, list, g.scores || {}) : `Runde ${g.round}: ${top ? esc(top.name) : ''}`}</h1>${fin ? '' : `<p class="muted" style="margin:0">Runde ${nr} hat ${roundSecs(g.settings.secs, nr, g.settings.rounds)} Sekunden${warn ? '. Ab jetzt siehst du nur noch die freien Karten!' : ''}</p>`}</div>
+      ${ranking(esc, list, g.scores || {}, { me: ctx.me, note, fmt: num })}
       ${fin ? '' : `<div data-key="nx${g.round}" data-keep>${barHtml(g.revealAt, NEXT / 1000)}</div>`}${bill}
       <div class="grow"></div>
       ${ctx.isHost ? (fin ? '<button class="btn" data-a="again">Nochmal spielen</button><button class="btn secondary" data-a="end">Zurück zum Menü</button>' : '<button class="btn" data-a="next">Nächste Runde</button>') : `<p class="muted small" style="text-align:center;margin:0">${fin ? 'Das Haupthandy entscheidet, wie es weitergeht.' : 'Gleich geht es weiter.'}</p>`}`;
