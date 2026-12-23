@@ -10,7 +10,7 @@ import { css, avatar, slider, hostTimer, morph, barHtml, secsLeft, ranking, winn
 import { between, humansDone } from '../js/bots.js';
 import { createTowers } from './tuerme3d.js';
 import { SHAPE, FACE } from './karten.js';
-import { POS, TOWER, STOCK, END, makeDeck, roundSecs, sees, stock, isOpen, isSeen, step, code, replay, settle, botMove } from './turm-regeln.js';
+import { POS, TOWER, STOCK, END, EXTRA, fresh, makeDeck, roundSecs, sees, stock, isOpen, isSeen, piles, tokens, read, step, code, replay, settle, botMove } from './turm-regeln.js';
 
 const COUNT = 3600, NEXT = 12000;                                          // Austeilen und Countdown
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'], LONG = { 1: 'Ass', 11: 'Bube', 12: 'Dame', 13: 'König' }, SUITS = { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' };
@@ -47,11 +47,13 @@ const CSS = `
 .tz-c.gone .in { animation: tz-hop .38s; } @keyframes tz-hop { 45% { transform: translateZ(90px) rotateX(24deg) rotateY(-14deg); } }
 .tz-c.no { animation: tz-no .3s; } @keyframes tz-no { 25% { translate: -5px 0; } 60% { translate: 5px 0; } }
 .tz-hit { position: absolute; border: 0; background: none; padding: 0; opacity: 1; z-index: 300; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.tz-hit.act { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 2px var(--accent); }
+.tz-slot { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 2px dashed rgba(255,217,199,.3); color: rgba(255,217,199,.55); font-family: var(--display); font-weight: 700; font-size: 14px; pointer-events: none; }
 .tz-lab { position: absolute; z-index: 301; transform: translate(-50%, -50%); padding: 1px 9px 2px; border-radius: 10px; background: rgba(25,6,30,.85); color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; }
 .tz-top { position: absolute; left: 14px; right: 14px; top: 10px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .tz-top b { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(30,0,40,.6), 0 0 14px rgba(30,0,40,.5); font-variant-numeric: tabular-nums; } .tz-top small { display: block; font-size: 13px; font-weight: 600; color: #FFD9C7; text-shadow: 0 1px 2px rgba(30,0,40,.8); }
 .tz-clock { text-align: right; } .tz-clock.low b { color: #FFB3A6; }
-.tz-run { position: absolute; z-index: 301; transform: translate(-50%, -50%); text-align: center; pointer-events: none; } .tz-run b { display: block; font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; color: #FFE08A; text-shadow: 0 2px 0 rgba(30,0,40,.7); animation: tz-pop .3s cubic-bezier(.3,1.7,.5,1); } .tz-run small { font-size: 13px; font-weight: 600; color: #FFD9C7; }
-.tz-done { position: absolute; z-index: 302; transform: translate(-50%, -50%); min-width: 96px; min-height: 58px; padding: 4px 12px 6px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.1; box-shadow: inset 0 1.500px 0 rgba(255,255,255,.5), 0 4px 0 var(--accent-edge); } .tz-done:active { translate: 0 3px; } @keyframes tz-pop { from { transform: scale(1.7); } }
+.tz-run { position: absolute; z-index: 301; transform: translate(-50%, -50%); text-align: center; pointer-events: none; } .tz-run b { display: block; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1; color: #FFE08A; text-shadow: 0 2px 0 rgba(30,0,40,.7); animation: tz-pop .3s cubic-bezier(.3,1.7,.5,1); } .tz-run small { font-size: 12px; font-weight: 600; color: #FFD9C7; }
+.tz-done { position: absolute; z-index: 302; transform: translate(-50%, -50%); min-width: 84px; min-height: 58px; padding: 4px 8px 6px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.1; box-shadow: inset 0 1.500px 0 rgba(255,255,255,.5), 0 4px 0 var(--accent-edge); } .tz-done:active { translate: 0 3px; } @keyframes tz-pop { from { transform: scale(1.7); } }
 .tz-fx { position: absolute; left: var(--fx); top: var(--fy); z-index: 310; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: 21px; color: #fff; text-shadow: 0 2px 0 #5B1147, 0 0 9px #5B1147; animation: tz-fx .95s both; pointer-events: none; white-space: nowrap; } .tz-fx.big { font-size: 27px; color: #FFE08A; animation-duration: 1.7s; }
 @keyframes tz-fx { 0% { opacity: 0; scale: .4; } 18% { opacity: 1; scale: 1.15; } 60% { opacity: 1; } 100% { opacity: 0; translate: 0 -48px; } }
 .tz-count { position: absolute; left: 0; right: 0; top: 18%; z-index: 320; text-align: center; font-family: var(--display); font-weight: 800; font-size: 96px; line-height: 1; color: #fff; text-shadow: 0 6px 0 #5B1147, 0 0 30px #5B1147; pointer-events: none; animation: tz-cd .9s both; } .tz-count.go { font-size: 64px; } @keyframes tz-cd { 0% { opacity: 0; scale: 2; } 25% { opacity: 1; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: .8; } }
@@ -70,7 +72,7 @@ export function mount(ctx) {
   const timer = hostTimer();
   const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm2')); } catch { return null; } })();
   const defaults = { secs: 80, rounds: 10, ...(saved || {}) };
-  let s = null, done = null, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
+  let s = null, done = null, aim = null, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
   const A = (p, n) => avatar(esc, p, n);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
   const here = (id) => players.some((p) => p.id === id);
@@ -132,11 +134,16 @@ export function mount(ctx) {
   const at = (i) => pos().card[i];
   function play(m) {
     if (!live() || over()) return;
-    const n = step(s, m);
-    if (!n) { if (m !== 'd') { miss = { i: m.charCodeAt(0) - 65, t: Date.now() }; draw(); setTimeout(() => { miss = null; draw(); }, 320); } return; }
-    const i = m === 'd' ? null : m.charCodeAt(0) - 65; s = n;
+    if (m !== 'd') {               // passt die Karte auf mehrere Ablagen, gilt die angetippte, sonst die zuletzt benutzte
+      const i = m, can = piles(s, i);
+      if (!can.length) { miss = { i, t: Date.now() }; draw(); setTimeout(() => { miss = null; draw(); }, 320); return; }
+      m = code(i, can.includes(aim) ? aim : can.includes(s.cur) ? s.cur : can[0]);
+    }
+    const n = step(s, m); if (!n) return;
+    const i = m === 'd' ? null : read(m).i; s = n; aim = null;
     if (i != null) { const [x, y] = at(i); pop(`+${n.gain}`, x, y); try { navigator.vibrate?.(Math.min(25, 6 + n.run * 2)); } catch { /* egal */ } }
     if (n.up != null) { view?.burst(n.up); pop(n.left ? `${n.towers.length}. Turm!` : 'Alle Türme!', stage().w / 2, stage().h * .3, true); }
+    if (n.added) pop(`${n.added}. Karte!`, stage().w / 2, stage().h * .3, true);
     view?.set(progress(s)); if (!s.left) done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw();
   }
   function finish() { if (!live() || over() || stock(s)) return; done = left(); sentAt = Date.now(); save(ctx.me, s, done); draw(); }
@@ -146,8 +153,8 @@ export function mount(ctx) {
     try { localStorage.setItem('ps-turm2', JSON.stringify(settings)); } catch { /* egal */ }
     db.update(ctx.path, { settings });
   }
-  const move = (a, el) => { if (a === 'card') play(code(+el.dataset.i)); if (a === 'stock') play('d'); };
-  function onDown(e) { const el = e.target.closest('[data-a]'); if (el && !el.disabled && ['card', 'stock'].includes(el.dataset.a)) { e.preventDefault(); move(el.dataset.a, el); } }
+  const move = (a, el) => { if (a === 'card') play(+el.dataset.i); if (a === 'pile' && live() && !over()) { aim = +el.dataset.p; draw(); } if (a === 'stock') play('d'); };
+  function onDown(e) { const el = e.target.closest('[data-a]'); if (el && !el.disabled && ['card', 'stock', 'pile'].includes(el.dataset.a)) { e.preventDefault(); move(el.dataset.a, el); } }
   function onClick(e) {
     const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const a = el.dataset.a;
     if (e.detail === 0) move(a, el);                         // Tastatur
@@ -169,24 +176,31 @@ export function mount(ctx) {
   function pos() {              // Plätze in Bildpunkten
     const { w, h } = stage(), W = Math.min(w - 10, 620), x0 = (w - W) / 2, cw = W / 9.1, dx = cw * .9, big = Math.min(1.62, Math.max(1.35, (h - 230) / 150)), bh = cw * 1.5 * big;
     const base = h - bh - 38 - Math.max(0, (h - 470) * .22), rs = Math.max(cw * .74, Math.min(cw * 1.18, (base - 105) / 4)), y3 = base - cw * .75;
-    return { cw, big, y3, base, card: POS.map(([r, c]) => [x0 + cw / 2 + c * dx, y3 - (3 - r) * rs]), stock: [w * .19, h - 12 - bh / 2], open: [w * .5, h - 12 - bh / 2], side: [w * .81, h - 12 - bh / 2], bh, top: y3 - 3 * rs - cw * .75 };
+    return { cw, big, y3, base, card: POS.map(([r, c]) => [x0 + cw / 2 + c * dx, y3 - (3 - r) * rs]), stock: [w * .14, h - 12 - bh / 2], open: [.37, .57, .77].map((x) => [w * x, h - 12 - bh / 2]), side: [w * .925, h - 12 - bh / 2], bh, top: y3 - 3 * rs - cw * .75 };
   }
   function board() {
     const P = pos(), px = (v) => v.toFixed(1) + 'px', order = new Map(), now = live() && !over(); let n = 0, nx = 29;
-    order.set(28, n++);
-    for (const m of s.mv) order.set(m === 'd' ? nx++ : m.charCodeAt(0) - 65, n++);
+    let st = fresh(s.deck); const on = new Map([[28, 0]]), top = [[28], [], []]; order.set(28, n++);         // on: auf welcher Ablage liegt die Karte
+    for (const m of tokens(s.mv)) {
+      if (m === 'd') { st = step(st, m) || st; for (const k of on.keys()) on.set(k, 0); top[0] = [nx]; top[1] = []; top[2] = []; on.set(nx, 0); order.set(nx++, n++); continue; }
+      const { i, p } = read(m); on.set(i, p); top[p].push(i); order.set(i, n++); st = step(st, m) || st;
+      if (st.added) { const q = st.added - 1; on.set(nx, q); top[q].push(nx); order.set(nx++, n++); }
+    }
     const card = (i) => {
-      const o = order.get(i), out = dealt && o != null, tab = i < 28, c = s.deck[i]; let cls = '', x, y, k = 1, z, d = 0, r = 0, up = false, free = false;
-      if (out) { [x, y] = P.open; z = 100 + o; r = ((i * 37) % 13) - 6; up = true; cls = 'gone'; if (o < n - 3) cls += ' off'; }
+      const o = order.get(i), out = dealt && o != null, tab = i < 28, c = s.deck[i]; let cls = '', x, y, k = 1, z, d = 0, r = 0, up = false, free = false, hide = false;
+      if (out) { const p = on.get(i), old = !top[p].slice(-3).includes(i); [x, y] = P.open[p]; hide = old; z = 100 + o; r = ((i * 37) % 13) - 6; up = true; cls = 'gone'; if (old) cls += ' off'; }
       else if (tab && dealt) { [x, y] = P.card[i]; k = 1 / P.big; z = POS[i][0] * 10; free = isOpen(s, i); up = isSeen(s, i, see()); cls = `${up ? '' : 'dn'} ${free ? '' : 'cov'}`; if (!s.mv) d = i * 38; }
       else { [x, y] = P.stock; z = 80 - i; const deep = Math.max(0, Math.min(7, i - s.next)); y -= deep ? -deep * .9 + 6 : 0; x += deep * .7; cls = 'st dn'; if (dealt && i >= s.next + 8) cls += ' off'; }
       const name = up ? `${SUITS[c.split('|')[1]]} ${LONG[c.split('|')[0]] || c.split('|')[0]}` : 'verdeckte Karte';
-      return `<button class="tz-c ${cls} ${miss?.i === i ? 'no' : ''}" tabindex="${free ? 0 : -1}" ${tab && dealt && !out ? `data-a="card" data-i="${i}"` : ''} ${free && now ? '' : 'disabled'} aria-label="${name}" style="--cw:${px(P.cw * P.big)};--x:${px(x)};--y:${px(y)};--k:${k.toFixed(3)};--r:${r}deg;z-index:${z}${d ? `;--d:${d}ms;--fd:${d + 260}ms` : ''}${out && o < n - 3 ? ';--vd:.4s' : ''}"><span class="in"><span class="f">${up || i === s.next ? face(c) : ''}</span><span class="b">${BACK}</span></span></button>`;
+      return `<button class="tz-c ${cls} ${miss?.i === i ? 'no' : ''}" tabindex="${free ? 0 : -1}" ${tab && dealt && !out ? `data-a="card" data-i="${i}"` : ''} ${free && now ? '' : 'disabled'} aria-label="${name}" style="--cw:${px(P.cw * P.big)};--x:${px(x)};--y:${px(y)};--k:${k.toFixed(3)};--r:${r}deg;z-index:${z}${d ? `;--d:${d}ms;--fd:${d + 260}ms` : ''}${hide ? ';--vd:.4s' : ''}"><span class="in"><span class="f">${up || i === s.next ? face(c) : ''}</span><span class="b">${BACK}</span></span></button>`;
     };
     const rest = stock(s), w = P.cw * P.big;
-    return `<div class="tz-board">${Array.from({ length: END }, (_, i) => card(i)).join('')}
-      <button class="tz-hit" data-a="stock" aria-label="Nächste Karte, noch ${rest}" ${now && rest ? '' : 'disabled'} style="left:${px(P.stock[0] - w / 2 - 8)};top:${px(P.stock[1] - P.bh / 2 - 8)};width:${px(w + 16)};height:${px(P.bh + 16)}"></button>
-      ${rest ? `<span class="tz-lab" style="left:${px(P.stock[0])};top:${px(P.stock[1] - P.bh / 2 - 6)}">noch ${rest}</span>` : '<span></span>'}
+    const box = ([x, y], pad = 0) => `left:${px(x - w / 2 - pad)};top:${px(y - P.bh / 2 - pad)};width:${px(w + pad * 2)};height:${px(P.bh + pad * 2)}`, act = aim ?? s.cur, many = s.open.length > 1;
+    const slots = [1, 2].map((q) => (q < s.open.length ? '<span></span>' : `<span class="tz-slot" style="${box(P.open[q])}">ab ${EXTRA[q - 1]}</span>`)).join('');
+    const pick = [0, 1, 2].map((q) => (many && now && q < s.open.length ? `<button class="tz-hit ${act === q ? 'act' : ''}" data-a="pile" data-p="${q}" aria-label="Auf Ablage ${q + 1} anlegen" aria-pressed="${act === q}" style="${box(P.open[q], 4)}"></button>` : '<span></span>')).join('');
+    return `<div class="tz-board">${slots}${Array.from({ length: END }, (_, i) => card(i)).join('')}
+      <button class="tz-hit" data-a="stock" aria-label="Nächste Karte, noch ${rest}" ${now && rest ? '' : 'disabled'} style="${box(P.stock, 8)}"></button>
+      ${pick}${rest ? `<span class="tz-lab" style="left:${px(P.stock[0])};top:${px(P.stock[1] - P.bh / 2 - 6)}">noch ${rest}</span>` : '<span></span>'}
       ${!rest && now ? `<button class="tz-done" data-a="done" style="left:${px(P.stock[0])};top:${px(P.stock[1])}">Fertig</button>` : '<span></span>'}
       ${s.run > 1 && now ? `<div class="tz-run" data-key="r${s.run}" style="left:${px(P.side[0])};top:${px(P.side[1])}"><b>${s.run}er</b><small>Serie</small></div>` : '<div></div>'}</div>`;
   }
@@ -211,7 +225,8 @@ export function mount(ctx) {
     const rules = `<div class="card stack" style="gap:11px"><div class="tz-ex">${['11|H', '12|S', '13|D', '1|S', '2|H'].map(face).join('')}</div><ul class="tz-rules">
       <li>Alle bekommen <b>dieselben Karten</b> und räumen gleichzeitig drei Türme ab.</li>
       <li>Weg darf jede freie Karte, die <b>genau eins höher oder tiefer</b> ist als deine offene. Farben sind egal, das Ass passt an die 2 und an den König.</li>
-      <li><b>Lange Serien zählen:</b> 10 Punkte für die erste Karte, 20 für die zweite, 30 für die dritte und so weiter. Eine neue Karte vom Stapel beendet die Serie. Im Stapel sind immer ${STOCK} Karten.</li>
+      <li><b>Lange Serien zählen:</b> 10 Punkte für die erste Karte, 20 für die zweite, 30 für die dritte und so weiter. Im Stapel sind immer ${STOCK} Karten.</li>
+      <li>Ab <b>5 Karten in Folge</b> bekommst du eine zweite offene Karte aus dem Stapel dazu, <b>ab 7 eine dritte</b>, und darfst auf alle anlegen. Passt eine Karte auf mehrere, tippe vorher die Ablage an, die du willst. Musst du ziehen, ist die Serie vorbei und du hast wieder nur eine.</li>
       <li>Am Rundenende gibt es Punkte für <b>übrige Zeit</b> und für <b>Köpfchen</b>, also dafür, wie oft du den besten Zug gefunden hast. Beides zählt mehr, je mehr du abräumst.</li>
       <li>Jede Runde ist etwas kürzer. Zum Schluss siehst du nur noch die freien Karten.</li></ul></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
@@ -236,7 +251,7 @@ export function mount(ctx) {
   function track() {            // neue Runde: Stand holen, Karten austeilen, Uhr stellen
     const k = g?.phase === 'play' ? `${g.round}-${g.start}` : '';
     if (k === roundKey) return;
-    roundKey = k; ticks.forEach(clearTimeout); ticks = []; fx = []; miss = null; done = null;
+    roundKey = k; ticks.forEach(clearTimeout); ticks = []; fx = []; miss = null; done = null; aim = null;
     if (!k) return;
     s = mine() ? replay(g.deck, entry(ctx.me)?.mv) : null; done = entry(ctx.me)?.fin ?? null; const t = Date.now();
     dealt = t > g.start - 2600 || !!s?.mv; view?.set(shown(), !dealt);
