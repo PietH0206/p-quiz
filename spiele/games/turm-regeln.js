@@ -25,7 +25,7 @@ export const rank = (c) => +c.split('|')[0];
 export const near = (a, b) => { const d = Math.abs(a - b); return d === 1 || d === 12; };
 
 // ---------- Runden: jede etwas kürzer, im letzten Drittel sieht man nur noch die freien Karten ----------
-export const roundSecs = (first, r, n) => Math.round(first * (1 - .45 * (n > 1 ? (r - 1) / (n - 1) : 0)));
+export const roundSecs = (first, r, n) => Math.round(first * (1 - .5 * (n > 1 ? (r - 1) / (n - 1) : 0)));
 export const sees = (r, n) => r <= Math.round(n * .6);
 
 export const fresh = (deck) => ({ deck, gone: Array(28).fill(false), left: 28, open: [deck[28]], cur: 0, next: 29, run: 0, best: 0, score: 0, towers: [], mv: '' });

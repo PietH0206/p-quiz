@@ -70,8 +70,8 @@ export function mount(ctx) {
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false, gone = false, wrote = 0;
   const timer = hostTimer();
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm2')); } catch { return null; } })();
-  const defaults = { secs: 80, rounds: 10, ...(saved || {}) };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-turm3')); } catch { return null; } })();
+  const defaults = { secs: 70, rounds: 10, ...(saved || {}) };
   let s = null, done = null, aim = null, roundKey = '', dealt = true, fx = [], fxN = 0, miss = null, ticks = [], view = null, making = false, layKey = '', sentAt = 0;
   const A = (p, n) => avatar(esc, p, n);
   const byId = (id) => players.find((p) => p.id === id) || { id, name: '?', color: '#5C5C64' };
@@ -150,7 +150,7 @@ export function mount(ctx) {
   function pop(text, x, y, big) { fx = [...fx.filter((f) => Date.now() - f.t < 1700).slice(-5), { id: ++fxN, text, x, y, big, t: Date.now() }]; setTimeout(draw, 1750); }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
-    try { localStorage.setItem('ps-turm2', JSON.stringify(settings)); } catch { /* egal */ }
+    try { localStorage.setItem('ps-turm3', JSON.stringify(settings)); } catch { /* egal */ }
     db.update(ctx.path, { settings });
   }
   const move = (a, el) => { if (a === 'card') play(+el.dataset.i); if (a === 'pile' && live() && !over()) { aim = +el.dataset.p; draw(); } if (a === 'stock') play('d'); };
@@ -230,7 +230,7 @@ export function mount(ctx) {
       <li>Am Rundenende gibt es Punkte für <b>übrige Zeit</b> und für <b>Köpfchen</b>, also dafür, wie oft du den besten Zug gefunden hast. Beides zählt mehr, je mehr du abräumst.</li>
       <li>Jede Runde ist etwas kürzer. Zum Schluss siehst du nur noch die freien Karten.</li></ul></div>`;
     if (!ctx.isHost) return `<div class="grow"></div><div class="k-center"><h1>Gleich geht’s los</h1><p class="muted" style="margin:0">Das Haupthandy stellt das Spiel ein.</p></div><div class="grow"></div>${rules}`;
-    return `${rules}<div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit in Runde 1', st.secs, 50, 120, 5, fmt)}<span class="muted small" style="margin-top:-8px">Letzte Runde: ${roundSecs(st.secs, st.rounds, st.rounds)} s</span></div>
+    return `${rules}<div class="card stack" style="gap:16px">${slider(esc, 'secs', 'Zeit in Runde 1', st.secs, 40, 120, 5, fmt)}<span class="muted small" style="margin-top:-8px">Letzte Runde: ${roundSecs(st.secs, st.rounds, st.rounds)} s</span></div>
       <div class="stack" style="gap:7px"><span class="label">Runden</span><div class="tz-pills" style="grid-template-columns:repeat(2,1fr)">${[5, 10].map((v) => `<button data-a="set" data-k="rounds" data-v="${v}" aria-pressed="${st.rounds === v}">${v}</button>`).join('')}</div></div>
       <div class="grow"></div>
       <button class="btn" data-a="start" ${n >= 1 && n <= 12 ? '' : 'disabled'}>${n < 1 ? 'Mindestens 1 Spieler' : 'Losspielen'}</button>
