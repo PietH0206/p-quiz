@@ -27,13 +27,13 @@ export function keepOf(d, held, six) {      // → [Augen oder 0 = rollt neu]
 }
 export const throwDice = (keep, r = rnd) => keep.map((x) => x || r());
 
-// Verteilen (es liegen noch Deckel in der Mitte): jeder genau ein Wurf. Ausspielen: der Vorleger bestimmt mit 1 bis 3 Würfen, wie viele alle haben
+// Verteilen (es liegen noch Deckel in der Mitte): jeder genau ein Wurf. Ausspielen: jeder bis zu drei Würfe
 export const dealing = (g) => g.stack > 0;
 // Wer darf gerade würfeln? Immer einer nach dem anderen
 export const active = (g) => g.order.filter((id) => !g.r?.[id]?.done).slice(0, 1);
-export const limit = (g, id) => (dealing(g) ? 1 : id === g.order[0] ? 3 : g.r?.[g.order[0]]?.n || 3);
+export const limit = (g) => (dealing(g) ? 1 : 3);
 
-// Runde auswerten. order beginnt beim Vorleger. Gleicher Wurf: Wer ihn zuerst hatte (t), ist besser
+// Runde auswerten. Gleicher Wurf: Wer ihn zuerst hatte (t), ist besser
 export function settle(g) {
   const s = g.settings, info = (id) => ({ ...rate(g.r[id].d, s), t: g.r[id].t || 0, at: g.order.indexOf(id) });
   const rank = [...g.order].sort((x, y) => { const a = info(x), b = info(y); return b.v - a.v || a.t - b.t || a.at - b.at; });
