@@ -193,7 +193,7 @@ export function mount(ctx) {
     const list = [[[4, 2, 1], 'Jule', `${s.jule}, später alle`], [[1, 1, 1], '7 Ärsche', 7], [[6, 1, 1], '6 bis 2 Ärsche', '6 bis 2'], [[5, 5, 5], 'Pasch', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
     const rules = `<div class="card stack" style="gap:12px"><ul class="jl-rules">
       <li><b>Start:</b> Jeder würfelt mit einem Würfel, die höchste Zahl fängt an. Danach geht es immer der Reihe nach, und alle sehen jeden Wurf.</li>
-      <li><b>Verteilen:</b> Jeder würfelt <b>genau einmal</b>. Alle Würfe werden <b>zusammengezählt</b>, und der schlechteste bekommt so viele Deckel aus der Mitte. Bei zwei Straßen und einer Zahl sind das 2 + 2 + 1, also 5. Das geht, bis die Mitte leer ist.</li>
+      <li><b>Verteilen:</b> Jeder würfelt <b>genau einmal</b>. Alle Straßen, Pasche, Ärsche und Julen werden <b>zusammengezählt</b>, und der schlechteste Wurf bekommt so viele Deckel aus der Mitte. Zahlen zählen nicht mit. Haben alle nur Zahlen, gibt es einen Deckel.</li>
       <li><b>Ausspielen:</b> Jetzt spielen nur noch die mit Deckeln. Der Beste gibt dem Schlechtesten so viele ab, wie sein Wurf wert ist. Mit einer <b>Jule</b> wird er <b>alle</b> los.</li>
       <li>Beim Ausspielen hat der Erste <b>bis zu drei Würfe</b>. Die anderen dürfen <b>höchstens so oft</b> würfeln wie er.</li>
       <li>Wer eine Runde <b>verliert</b>, fängt die nächste an.</li>
@@ -242,7 +242,8 @@ export function mount(ctx) {
     if (g.phase === 'show') {
       const R = g.res;
       if (!allUp()) { t = 'Alle haben gewürfelt'; s = 'Wer hat den schlechtesten Wurf?'; }
-      else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; s = R.from === 'stack' ? `Zusammen ${R.rank.map((id) => rate(row(id).d, g.settings).lids).join(' + ')}${R.sum > R.n ? `, es waren nur noch ${R.n} da` : ''}` : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name.replace('Ärsche', 'Ärschen').replace('Jule', 'einer Jule')} ab`;
+      else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; const W = R.rank.filter((id) => rate(row(id).d, g.settings).cat !== 'zahl'), lids = W.map((id) => rate(row(id).d, g.settings).lids);
+        s = R.from === 'stack' ? (!W.length ? 'Alle hatten nur Zahlen' : W.length === 1 ? `Für ${rate(row(W[0]).d, g.settings).name.replace('Jule', 'die Jule')} von ${W[0] === ctx.me ? 'dir' : esc(byId(W[0]).name)}` : `Zusammen ${lids.join(' + ')}`) + (R.sum > R.n ? `, es ${R.n === 1 ? 'war nur noch 1' : `waren nur noch ${R.n}`} da` : '') : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name.replace('Ärsche', 'Ärschen').replace('Jule', 'einer Jule')} ab`;
         const w2 = R.rank[R.rank.length - 2]; if (w2 && rate(row(w2).d, g.settings).v === rate(row(R.worst).d, g.settings).v) s = `Gleicher Wurf, aber ${w2 === ctx.me ? 'du hattest' : `${esc(byId(w2).name)} hatte`} ihn zuerst`; }
     } else if (first()) {
       const b = on.length ? [] : best(), up = !on.length && still();
