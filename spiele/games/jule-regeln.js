@@ -2,7 +2,7 @@
 // JULE (Schocken) – reine Regeln und Computerstrategie (ohne Oberfläche, testbar)
 // Ein Wurf sind drei Würfel. Reihenfolge von oben: Jule (4-2-1), 7 Ärsche (drei Einsen), 6 … 2 Ärsche (zwei Einsen), Pasch, Straße, Zahl.
 // ------------------------------------------------------------
-export const DEFAULTS = { total: 13, jule: 7, general: 3, strasse: 2, secs: 40 };
+export const DEFAULTS = { total: 11, jule: 7, general: 3, strasse: 2, secs: 40 };
 const desc = (d) => [...d].sort((a, b) => b - a);
 
 // Was ist der Wurf wert? { cat, name, lids, v }   v vergleicht zwei Würfe, höher ist besser

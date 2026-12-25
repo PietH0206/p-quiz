@@ -1,5 +1,5 @@
 // ------------------------------------------------------------
-// JULE (2–8 Spieler): Kneipenspiel mit drei Würfeln, Becher und 13 Deckeln, auch Schocken genannt
+// JULE (2–8 Spieler): Kneipenspiel mit drei Würfeln, Becher und 11 Deckeln, auch Schocken genannt
 // Regeln und Computer: jule-regeln.js · 3D-Tisch: becher3d.js
 // Das Haupthandy würfelt und führt die Deckel. Spieler schicken act/<id> = { at, t: 'roll', held, six } | { at, t: 'stay' }
 // Ablauf: setup → first (ein Würfel: wer beginnt?) → roll → show → roll … → reveal (Hälfte vorbei) → … → final
@@ -40,7 +40,7 @@ export function mount(ctx) {
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false, gone = false, wrote = 0, table = null, making = false;
   const timer = hostTimer(), late = new Set(), rollEnds = {}, seenN = {};
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-jule')); } catch { return null; } })();
+  const saved = (() => { try { const neu = JSON.parse(localStorage.getItem('ps-jule2')); if (neu) return neu; const { total, ...alt } = JSON.parse(localStorage.getItem('ps-jule')) || {}; return alt; } catch { return null; } })();
   const defaults = { ...DEFAULTS, halves: 2, ...(saved || {}) };
   let held = [...NO], sent = '', turnKey = '', rollEnd = 0, showAt = 0, showNo = null;
   const A = (p, s) => avatar(esc, p, s);
@@ -165,7 +165,7 @@ export function mount(ctx) {
   }
   function setSetting(k, v) {
     const settings = { ...g.settings, [k]: v };
-    try { localStorage.setItem('ps-jule', JSON.stringify(settings)); } catch { /* egal */ }
+    try { localStorage.setItem('ps-jule2', JSON.stringify(settings)); } catch { /* egal */ }
     db.update(ctx.path, { settings });
   }
   function onClick(e) {
