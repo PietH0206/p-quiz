@@ -38,9 +38,9 @@ export function settle(g) {
   const s = g.settings, info = (id) => ({ ...rate(g.r[id].d, s), t: g.r[id].t || 0, at: g.order.indexOf(id) });
   const rank = [...g.order].sort((x, y) => { const a = info(x), b = info(y); return b.v - a.v || a.t - b.t || a.at - b.at; });
   const best = rank[0], worst = rank[rank.length - 1], w = rate(g.r[best].d, s), caps = { ...(g.caps || {}) };
-  const pile = g.stack > 0, n = pile ? Math.min(w.lids, g.stack) : w.cat === 'jule' ? caps[best] || 0 : Math.min(w.lids, caps[best] || 0);      // Jule beim Ausspielen: alle eigenen Deckel weg
+  const pile = g.stack > 0, sum = g.order.reduce((a, id) => a + rate(g.r[id].d, s).lids, 0), n = pile ? Math.min(sum, g.stack) : w.cat === 'jule' ? caps[best] || 0 : Math.min(w.lids, caps[best] || 0);      // Verteilen: die Werte aller Würfe zusammen. Jule beim Ausspielen: alle eigenen Deckel weg
   caps[worst] = (caps[worst] || 0) + n; if (!pile) caps[best] = (caps[best] || 0) - n;
-  return { rank, best, worst, n, from: pile ? 'stack' : best, caps, stack: pile ? g.stack - n : 0, lost: caps[worst] >= s.total };
+  return { rank, best, worst, n, sum, from: pile ? 'stack' : best, caps, stack: pile ? g.stack - n : 0, lost: caps[worst] >= s.total };
 }
 // Reihenfolge der nächsten Runde ab lead. Ist die Mitte leer, nur noch wer Deckel hat; hat lead keine, beginnt der Nächste
 export function nextOrder(all, caps, stack, lead) {

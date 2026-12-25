@@ -193,7 +193,7 @@ export function mount(ctx) {
     const list = [[[4, 2, 1], 'Jule', `${s.jule}, später alle`], [[1, 1, 1], '7 Ärsche', 7], [[6, 1, 1], '6 bis 2 Ärsche', '6 bis 2'], [[5, 5, 5], 'Pasch', s.general], [[4, 5, 6], 'Straße', s.strasse], [[6, 5, 3], 'Alles andere', 1]];
     const rules = `<div class="card stack" style="gap:12px"><ul class="jl-rules">
       <li><b>Start:</b> Jeder würfelt mit einem Würfel, die höchste Zahl fängt an. Danach geht es immer der Reihe nach, und alle sehen jeden Wurf.</li>
-      <li><b>Verteilen:</b> Jeder würfelt <b>genau einmal</b>. Der schlechteste Wurf bekommt so viele Deckel aus der Mitte, wie der beste wert ist, bis die Mitte leer ist.</li>
+      <li><b>Verteilen:</b> Jeder würfelt <b>genau einmal</b>. Alle Würfe werden <b>zusammengezählt</b>, und der schlechteste bekommt so viele Deckel aus der Mitte. Bei zwei Straßen und einer Zahl sind das 2 + 2 + 1, also 5. Das geht, bis die Mitte leer ist.</li>
       <li><b>Ausspielen:</b> Jetzt spielen nur noch die mit Deckeln. Der Beste gibt dem Schlechtesten so viele ab, wie sein Wurf wert ist. Mit einer <b>Jule</b> wird er <b>alle</b> los.</li>
       <li>Beim Ausspielen hat der Erste <b>bis zu drei Würfe</b>. Die anderen dürfen <b>höchstens so oft</b> würfeln wie er.</li>
       <li>Wer eine Runde <b>verliert</b>, fängt die nächste an.</li>
@@ -218,7 +218,7 @@ export function mount(ctx) {
   const around = () => { const a = g.all, k = Math.max(0, a.indexOf(ctx.me)); return [...a.slice(k), ...a.slice(0, k)]; };
   function tag(id) {
     const c = capsNow().caps?.[id] || 0, out = !g.order.includes(id), x = row(id), me = id === ctx.me && ctx.isPlayer, up = isUp(id), now = live() && active(g).includes(id), R = g.res;
-    const res = up ? `<span class="jl-res ${allUp() && id === R.best ? 'best' : allUp() && id === R.worst ? 'worst' : ''}">${first() ? x.d[0] : rate(x.d, g.settings).name.replace(/^(Straße).*/, '$1')}</span>` : '';
+    const res = up ? `<span class="jl-res ${allUp() && id === R.best && R.from !== 'stack' ? 'best' : allUp() && id === R.worst ? 'worst' : ''}">${first() ? x.d[0] : rate(x.d, g.settings).name.replace(/^(Straße).*/, '$1')}</span>` : '';
     return `<div class="jl-t ${now ? 'now' : ''} ${out ? 'out' : ''}"><span class="r">${A(byId(id), 28)}<span class="c ${c ? '' : 'z'}">${c}</span></span>${res || `<span class="nm">${me ? 'Du' : esc(byId(id).name)}</span>`}${g.phase === 'roll' && !dealing(g) && x.n && !me ? `<span class="w" aria-label="${x.n} Würfe">${'<i></i>'.repeat(x.n)}</span>` : ''}</div>`;
   }
   async function stage() {
@@ -242,7 +242,7 @@ export function mount(ctx) {
     if (g.phase === 'show') {
       const R = g.res;
       if (!allUp()) { t = 'Alle haben gewürfelt'; s = 'Wer hat den schlechtesten Wurf?'; }
-      else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; s = R.from === 'stack' ? `Der beste Wurf war ${rate(row(R.best).d, g.settings).name} von ${R.best === ctx.me ? 'dir' : esc(byId(R.best).name)}` : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name.replace('Ärsche', 'Ärschen').replace('Jule', 'einer Jule')} ab`;
+      else { t = `${nm(R.worst)} ${R.worst === ctx.me ? 'bekommst' : 'bekommt'} ${lidsTxt(R.n)}`; s = R.from === 'stack' ? `Zusammen ${R.rank.map((id) => rate(row(id).d, g.settings).lids).join(' + ')}${R.sum > R.n ? `, es waren nur noch ${R.n} da` : ''}` : `${nm(R.best)} ${R.best === ctx.me ? 'gibst' : 'gibt'} sie mit ${rate(row(R.best).d, g.settings).name.replace('Ärsche', 'Ärschen').replace('Jule', 'einer Jule')} ab`;
         const w2 = R.rank[R.rank.length - 2]; if (w2 && rate(row(w2).d, g.settings).v === rate(row(R.worst).d, g.settings).v) s = `Gleicher Wurf, aber ${w2 === ctx.me ? 'du hattest' : `${esc(byId(w2).name)} hatte`} ihn zuerst`; }
     } else if (first()) {
       const b = on.length ? [] : best(), up = !on.length && still();
@@ -274,7 +274,7 @@ export function mount(ctx) {
   function vPlay() {
     const go = live() && active(g).length > 0, st = capsNow().stack || 0, x = row(ctx.me), c = x.n && Date.now() >= rollEnd ? rate(x.d, g.settings) : null;
     const big = g.phase === 'roll' && c && c.v >= 5000 ? `<div class="jl-fx" data-key="m${g.round}.${x.n}">${c.name}!</div>` : allUp() && rate(row(g.res.best).d, g.settings).v >= 5000 ? `<div class="jl-fx" data-key="w${g.round}">${rate(row(g.res.best).d, g.settings).name}!<small>${nm(g.res.best)}</small></div>` : '<span data-key="0"></span>';
-    return `<div class="jl-head"><b>${HALF()}</b><span>${first() ? 'Auslosen' : st ? `Verteilen, noch ${lidsTxt(st)}` : `Ausspielen, ${!row(g.order[0]).done ? 'bis zu 3 Würfe' : row(g.order[0]).n === 1 ? 'nur 1 Wurf' : `höchstens ${row(g.order[0]).n} Würfe`}`}</span></div>
+    return `<div class="jl-head"><b>${HALF()}</b><span>${first() ? 'Auslosen' : st ? `Verteilen, noch ${lidsTxt(st)}` : dealing(g) ? 'Die Mitte ist leer' : `Ausspielen, ${!row(g.order[0]).done ? 'bis zu 3 Würfe' : row(g.order[0]).n === 1 ? 'nur 1 Wurf' : `höchstens ${row(g.order[0]).n} Würfe`}`}</span></div>
       <div data-key="bar${go ? g.since : 'x'}" data-keep>${go ? barHtml(g.since, g.settings.secs) : '<div class="k-time" style="opacity:0"></div>'}</div>
       <div class="jl-stage" data-key="stage"><div class="jl-view" data-key="view" data-keep></div>${big}</div>
       ${status()}<div class="jl-mid">${values()}</div>${acts()}`;
