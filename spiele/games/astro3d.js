@@ -9,10 +9,10 @@
 // Kamera: Übersicht übers ganze Brett; zieht eine Figur, fliegt die Kamera hinter ihr her.
 // ------------------------------------------------------------
 const K = 0.2;                       // Brettprozent → Weltmaß (Brett ist 20 Einheiten breit)
-const STEP = 230, ZOOM = 420;        // ms pro Feld bzw. für den Kameraschwenk
+const STEP = 340, ZOOM = 700;        // ms pro Feld bzw. für den Kameraschwenk
 // Wie lange dauert ein Zug auf dem Bildschirm? (Das Haupthandy wartet so lange mit dem nächsten.)
-export const moveMs = (from, to, hit) => ZOOM + (from < 0 ? 1050 : (to - from) * STEP) + 800 + (hit ? 650 : 0);
-export const WARP_MS = 2100, SWAP_MS = 2300, DICE_MS = 2050;   // Rollen, liegen bleiben, in die Leiste fliegen
+export const moveMs = (from, to, hit) => ZOOM + (from < 0 ? 1400 : (to - from) * STEP) + 1100 + (hit ? 980 : 0);
+export const WARP_MS = 3700, SWAP_MS = 3050, DICE_MS = 2350;   // Rollen, liegen bleiben, in die Leiste fliegen
 
 export async function createSpace(host) {
   let T;
@@ -213,7 +213,7 @@ export async function createSpace(host) {
 
   // ---------- Kamera ----------
   let W = 1, H = 1, inset = { top: 0, bottom: 0 }, mode = 'orbit', time = 0;
-  const over = { pos: V(0, 24, 14), dist: 26, look: V(0, 0, 0) }, chase = { w: 0, p: V(0, 0, 0), dir: V(0, 0, 1), far: 1 };
+  const over = { pos: V(0, 24, 14), dist: 26, look: V(0, 0, 0) }, chase = { s: V(0, 0, 0), w: 0, p: V(0, 0, 0), dir: V(0, 0, 1), far: 1 };
   let drag = 0, dragV = 0, dragging = null, shake = 0;
   const elev = () => (mode === 'play' ? 1.2 : .6);                 // Blickwinkel von oben (Bogenmaß)
   const homeYaw = () => { if (mode !== 'play' || my < 0 || !B) return 0; const p = B.pad[my].map(at).reduce((a, q) => a.add(q), V(0, 0, 0)); const a = Math.atan2(p.x, p.z), st = B.shape === 'cross' ? Math.PI / 2 : Math.PI / 3; return B.shape === 'cross' ? Math.round((a + Math.PI / 4) / st) * st : Math.round(a / st) * st; };
@@ -245,25 +245,27 @@ export async function createSpace(host) {
   const tween = (ms, fn = () => {}) => new Promise((done) => { if (dead) return; tweens.add({ t: 0, ms, fn, done }); });
   const enqueue = (fn) => { waiting++; chain = chain.then(() => (dead ? null : fn())).catch((e) => console.error('3D', e)).then(() => { waiting--; }); return chain; };
   const place = (r) => { const u = r.userData; if (u.s === null) return; const k = spotIdx(u.seat, u.s, u.i); r.position.copy(spotPos(k)); r.position.y += .1 + (calm ? 0 : Math.sin(time * 2 + u.i + u.seat) * .035); };
-  const zoomIn = (r) => { chase.p.copy(r.position); return calm ? null : tween(ZOOM, (k) => { chase.w = Math.max(chase.w, ease(k)); }); };
-  const zoomOut = () => (calm ? null : tween(520, (k) => { chase.w = Math.min(chase.w, 1 - ease(k)); }));
+  const zoomIn = (r) => { chase.p.copy(r.position); if (chase.w < .03) chase.s.copy(chase.p); return calm ? null : tween(ZOOM, (k) => { chase.w = Math.max(chase.w, k * nah(r)); }); };
+  const blick = (v, own) => (own ? v.normalize() : V(-Math.sin(homeYaw()), 0, -Math.cos(homeYaw())));   // nur beim eigenen Zug dreht sich die Kamera mit
+  const nah = (r) => (r.userData.seat === my ? .95 : .55);      // fremde Züge zeigt die Kamera aus mehr Abstand
+  const zoomOut = () => { if (calm) return null; const w0 = chase.w; return tween(800, (k) => { chase.w = w0 * (1 - k); }); };
 
   async function hop(r, from, to, ms, high) {   // von Punkt zu Punkt mit Bogen
     const u = r.userData, d = to.clone().sub(from), yaw = Math.atan2(d.x, d.z), y0 = u.yaw; let dy = yaw - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    if (d.lengthSq() > .01) chase.goal = V(d.x, 0, d.z).normalize();
+    if (d.lengthSq() > .01) chase.goal = blick(V(d.x, 0, d.z), u.seat === my);
     u.flame.visible = true;
-    await tween(ms, (k) => { r.position.lerpVectors(from, to, k); r.position.y = from.y + (to.y - from.y) * k + Math.sin(k * Math.PI) * high; u.yaw = y0 + dy * Math.min(1, k * 2.2); u.lean = Math.sin(k * Math.PI) * .55; if (Math.random() < .6) burst(r.position, '#FFB45C', 1, .6, .4); chase.p.copy(r.position); });
+    await tween(ms, (k) => { r.position.lerpVectors(from, to, k); chase.p.copy(r.position); r.position.y += (1 - Math.cos(k * 2 * Math.PI)) / 2 * high; u.yaw = y0 + dy * ease(Math.min(1, k * 1.5)); u.lean += (.42 - u.lean) * .12; if (Math.random() < .45) burst(r.position, '#FFB45C', 1, .6, .4); });
   }
   function boom(p, color) { burst(p, color, 70, 7, 1); burst(p, '#FFE9B0', 40, 4.5, .7); wave(p, '#FFD27A', 4.5, 700); wave(p, color, 3, 520); shake = calm ? 0 : 1; }
   async function fly(ch) {      // normaler Zug, Start aus der Basis, Schlagen
     const r = ch.r, u = r.userData, col = colors[u.seat]; u.free = true; chase.far = 1;
     const out = ch.from < 0, path = []; if (out) path.push(0); else for (let s = ch.from + 1; s <= ch.to; s++) path.push(s);
-    const first = spotPos(spotIdx(u.seat, path[0], u.i)).sub(r.position); chase.goal = V(first.x, 0, first.z).normalize(); if (chase.w < .05) chase.dir.copy(chase.goal);
+    const first = spotPos(spotIdx(u.seat, path[0], u.i)).sub(r.position); chase.goal = blick(V(first.x, 0, first.z), u.seat === my); if (chase.w < .05) chase.dir.copy(chase.goal);
     if (out) { zoomIn(r); wave(r.position, col, 2, 600); u.flame.visible = true; const a = r.position.clone(); await tween(ZOOM + 250, (k) => { r.position.y = a.y + ease(k) * 1.5; if (Math.random() < .8) burst(a, '#FFB45C', 1, 1.6, .5); chase.p.copy(r.position); }); }
     else await zoomIn(r);
     for (let n = 0; n < path.length; n++) {
       const k = spotIdx(u.seat, path[n], u.i), end = spotPos(k); end.y += .1;
-      await hop(r, r.position.clone(), end, out ? 800 : STEP, out ? 1.1 : .75);
+      await hop(r, r.position.clone(), end, out ? 1100 : STEP, out ? 1 : .5);
       kick[k] = 1; wave(end, col, n === path.length - 1 ? 2.4 : 1.4, 420); burst(end, col, n === path.length - 1 ? 16 : 5, 2.2, .5, .6);
       if (n === path.length - 1) for (const h of ch.hits) { boom(end.clone().add(V(0, .5, 0)), colors[h.r.userData.seat]); }
     }
@@ -275,39 +277,51 @@ export async function createSpace(host) {
   }
   async function thrown(r) {    // Getroffene trudeln zurück in ihre Basis
     const u = r.userData, a = r.position.clone(), b = spotPos(spotIdx(u.seat, -1, u.i)); u.free = true;
-    await tween(850, (k) => { r.position.lerpVectors(a, b, ease(k)); r.position.y += Math.sin(k * Math.PI) * 4.5; u.body.rotation.x = k * 12; u.body.rotation.z = k * 9; if (Math.random() < .7) burst(r.position, '#FF7A3C', 1, .8, .5); });
+    await tween(1200, (k) => { r.position.lerpVectors(a, b, ease(k)); r.position.y += Math.sin(ease(k) * Math.PI) * 3.6; u.body.rotation.x = ease(k) * 6.283; u.body.rotation.z = ease(k) * 6.283; if (Math.random() < .7) burst(r.position, '#FF7A3C', 1, .8, .5); });
     u.body.rotation.set(0, 0, 0); u.s = -1; u.free = false; wave(b, colors[u.seat], 1.8, 500);
   }
   async function warp(ch) {     // Teleport durchs Wurmloch
-    const r = ch.r, u = r.userData, c = '#B58CFF'; u.free = true; chase.far = 1.25; await zoomIn(r);
+    const r = ch.r, u = r.userData, c = '#B58CFF'; u.free = true; chase.far = 1.25; if (u.seat !== my) { chase.goal = blick(null, false); if (chase.w < .05) chase.dir.copy(chase.goal); } await zoomIn(r);
     const a = r.position.clone(); wave(a, c, 3, 700); wave(a, '#5CE1FF', 2, 500);
-    await tween(480, (k) => { r.scale.setScalar(Math.max(.01, 1 - ease(k))); u.yaw += .35; r.position.y = a.y + k * .8; burst(a, c, 2, 2.4, .5); });
+    await tween(700, (k) => { r.scale.setScalar(Math.max(.01, 1 - ease(k))); u.yaw += .2; r.position.y = a.y + k * .8; burst(a, c, 2, 2.4, .5); });
     const b = spotPos(spotIdx(u.seat, ch.to, u.i)); b.y += .1; const p0 = chase.p.clone();
-    await tween(420, (k) => chase.p.lerpVectors(p0, b, ease(k)));
+    await tween(650, (k) => chase.p.lerpVectors(p0, b, ease(k)));
     wave(b, c, 3, 700); burst(b, '#5CE1FF', 40, 4, .8);
-    await tween(420, (k) => { r.scale.setScalar(Math.max(.01, ease(k))); u.yaw += .35 * (1 - k); r.position.copy(b); r.position.y += (1 - k) * 1.2; });
+    await tween(650, (k) => { r.scale.setScalar(Math.max(.01, ease(k))); u.yaw += .2 * (1 - k); r.position.copy(b); r.position.y += (1 - k) * 1.2; });
     r.scale.setScalar(1); u.s = ch.to; u.free = false; await tween(160); await zoomOut();
   }
   async function swap(list) {   // zwei Figuren tauschen die Plätze
     const a = list.map((c) => c.r.position.clone()), b = list.map((c) => { const p = spotPos(spotIdx(c.r.userData.seat, c.to, c.r.userData.i)); p.y += .1; return p; });
-    chase.far = 1.9; chase.p.copy(a[0]).add(a[1]).multiplyScalar(.5); chase.goal = V(a[1].x - a[0].x, 0, a[1].z - a[0].z).normalize(); list.forEach((c) => { c.r.userData.free = true; c.r.userData.flame.visible = true; wave(c.r.position, colors[c.r.userData.seat], 2.4, 600); });
-    if (!calm) await tween(ZOOM, (k) => { chase.w = ease(k); });
-    await tween(1050, (k) => list.forEach((c, i) => { const e = ease(k), d = b[i].clone().sub(a[i]), s = V(-d.z, 0, d.x).normalize().multiplyScalar(Math.sin(e * Math.PI) * 1.2); c.r.position.lerpVectors(a[i], b[i], e).add(s); c.r.position.y += Math.sin(e * Math.PI) * 2.4; c.r.userData.yaw = Math.atan2(d.x, d.z); c.r.userData.lean = Math.sin(k * Math.PI) * .7; burst(c.r.position, colors[c.r.userData.seat], 1, .5, .5); }));
+    chase.far = 1.9; chase.p.copy(a[0]).add(a[1]).multiplyScalar(.5); chase.goal = blick(V(a[1].x - a[0].x, 0, a[1].z - a[0].z), list.some((c) => c.r.userData.seat === my)); if (chase.w < .05) chase.dir.copy(chase.goal); list.forEach((c) => { c.r.userData.free = true; c.r.userData.flame.visible = true; wave(c.r.position, colors[c.r.userData.seat], 2.4, 600); });
+    if (!calm) { chase.s.copy(chase.p); const w = list.some((c) => c.r.userData.seat === my) ? .95 : .6; await tween(ZOOM, (k) => { chase.w = k * w; }); }
+    await tween(1500, (k) => list.forEach((c, i) => { const e = ease(k), d = b[i].clone().sub(a[i]), s = V(-d.z, 0, d.x).normalize().multiplyScalar(Math.sin(e * Math.PI) * 1.2); c.r.position.lerpVectors(a[i], b[i], e).add(s); c.r.position.y += Math.sin(e * Math.PI) * 2.4; c.r.userData.yaw = Math.atan2(d.x, d.z); c.r.userData.lean = Math.sin(k * Math.PI) * .7; burst(c.r.position, colors[c.r.userData.seat], 1, .5, .5); }));
     list.forEach((c, i) => { const u = c.r.userData; u.s = c.to; u.free = false; u.lean = 0; u.flame.visible = false; wave(b[i], colors[u.seat], 2.4, 500); burst(b[i], colors[u.seat], 16, 2.4, .5); });
     await zoomOut();
   }
   async function rollDie(n, seat, rollN) {
-    const col = colors[seat] || '#FFFFFF', z = -9, hh = Math.tan(cam.fov * Math.PI / 360) * 9, size = Math.min(2.2, hh * cam.aspect * .62);
+    const own = seat === my, col = colors[seat] || '#FFFFFF', z = -9, hh = Math.tan(cam.fov * Math.PI / 360) * 9, hw = hh * cam.aspect, size = Math.min(2.2, hw * .62) * (own ? .9 : .36);
     const Qe = (a, b, c = 0) => new T.Quaternion().setFromEuler(new T.Euler(a, b, c));
     const qEnd = Qe(.13, -.15).multiply(Qe(...FACE[n]));                  // Ergebnis liegt fast gerade vor der Kamera
     const axis = V(rnd(.6, 1), rnd(-.9, .9), rnd(-.5, .5)).normalize(), qs = new T.Quaternion(), halo = (k) => { dieGlow.position.copy(die.position); dieGlow.position.z -= 1.6; dieGlow.scale.setScalar(die.scale.x * 3.8); dieGlow.material.opacity = k; };
-    die.visible = dieGlow.visible = veil.visible = true; dieGlow.material.color.set(col); die.scale.setScalar(size);
-    await tween(780, (k) => { const e = 1 - (1 - k) ** 2.6; die.position.set((1 - e) * hh * cam.aspect * 1.2, -hh * 1.1 * (1 - e) + Math.abs(Math.sin(k * Math.PI * 2.5)) * (1 - k) * 2.2, z); qs.setFromAxisAngle(axis, (1 - e) * 15); die.quaternion.copy(qEnd).premultiply(qs); veil.material.opacity = .5 * e; halo(.3 * e); });
-    die.quaternion.copy(qEnd); die.position.set(0, 0, z); onDie?.(n, rollN);
-    await tween(870, (k) => { die.scale.setScalar(size * (1 + Math.sin(Math.min(1, k * 3.2) * Math.PI) * .16)); halo(.45 + .25 * Math.sin(Math.min(1, k * 3.2) * Math.PI)); });
+    // Selbst dran: groß in der Bildmitte. Zuschauen: klein über der Basis des Spielers, das Brett bleibt hell und frei
+    const home = V(0, 0, 0);
+    if (!own) {
+      for (let i = 0; i < 4; i++) home.add(spotPos(spotIdx(seat, -1, i))); home.multiplyScalar(.25); home.y += .6; cam.updateMatrixWorld(); cam.worldToLocal(home); home.multiplyScalar(-z / Math.max(.1, -home.z)); home.y += size * .8;
+      const ly = hh * (1 - ((inset.top || 0) + (inset.bottom || 0)) / H) - size * .8; home.set(Math.max(-hw + size * .8, Math.min(hw - size * .8, home.x)), Math.max(-ly, Math.min(ly, home.y)), z);
+    } else home.set(0, 0, z);
+    const from = own ? V(hw * 1.1, -hh * .9, z) : home.clone().add(V(size * .9 * (home.x > 0 ? -1 : 1), size * 1.1, 0));
+    die.visible = dieGlow.visible = true; veil.visible = own; dieGlow.material.color.set(col); die.scale.setScalar(size);
+    await tween(own ? 1150 : 1050, (k) => {
+      const e = 1 - (1 - k) ** 3, bounce = Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) ** 1.5;
+      die.position.lerpVectors(from, home, e); die.position.y += bounce * (own ? 1.5 : size * .7); if (!own) die.scale.setScalar(size * ease(Math.min(1, k * 4)));
+      qs.setFromAxisAngle(axis, (1 - e) * (own ? 9 : 6.5)); die.quaternion.copy(qEnd).premultiply(qs); veil.material.opacity = .38 * ease(e); halo((own ? .3 : .22) * e);
+    });
+    die.quaternion.copy(qEnd); die.position.copy(home); onDie?.(n, rollN);
+    await tween(750, (k) => { const p = Math.sin(Math.min(1, k * 2) * Math.PI); die.scale.setScalar(size * (1 + p * (own ? .08 : .12))); halo((own ? .4 : .3) + .15 * p); });
+    if (!own) { await tween(320, (k) => { die.scale.setScalar(size * (1 - ease(k)) + .001); halo(.3 * (1 - k)); }); die.visible = dieGlow.visible = false; return; }
     // Ziel: der Würfel in der Leiste unten
-    const box = dieSlot?.(), to = box ? V((box.x / W * 2 - 1) * hh * cam.aspect, (H / 2 - (box.y - (inset.top - inset.bottom) / 2)) * 2 * hh / H, z) : V(0, -hh, z), small = box ? box.size * 2 * hh / H * .9 : .1;
-    await tween(300, (k) => { const e = ease(k); die.position.lerpVectors(V(0, 0, z), to, e); die.scale.setScalar(size + (small - size) * e); veil.material.opacity = .5 * (1 - e); halo(.45 * (1 - e)); });
+    const box = dieSlot?.(), to = box ? V((box.x / W * 2 - 1) * hw, (H / 2 - (box.y - (inset.top - inset.bottom) / 2)) * 2 * hh / H, z) : V(0, -hh, z), small = box ? box.size * 2 * hh / H * .9 : .1;
+    await tween(420, (k) => { const e = ease(k); die.position.lerpVectors(home, to, e); die.scale.setScalar(size + (small - size) * e); veil.material.opacity = .38 * (1 - e); halo(.4 * (1 - e)); });
     die.visible = dieGlow.visible = veil.visible = false;
   }
 
@@ -349,15 +363,15 @@ export async function createSpace(host) {
   let now = null;
 
   // ---------- Schleife ----------
-  let running = true, raf = 0, last = performance.now(), slow = 0, frames = 0;
+  let running = true, raf = 0, last = performance.now(), slow = 0, frames = 0, calmAt = 0;
   const M = new T.Matrix4(), Q = new T.Quaternion(), S = V(1, 1, 1), up = V(0, 1, 0), look = V(0, 0, 0), eul = new T.Euler(), hsl = {};
   void hsl;
   function frame(ts) {
     if (dead) return;
     raf = requestAnimationFrame(frame);
     if (!running || document.hidden || !W) { last = ts; return; }
-    const busy = tweens.size > 0 || dragging || Math.abs(drag) > .01;
-    if (!busy && ts - last < 30) return;                 // Ruhe: rund 30 Bilder pro Sekunde reichen (Akku)
+    const busy = tweens.size > 0 || dragging || Math.abs(drag) > .01; if (busy) calmAt = ts + 1200;
+    if (!busy && ts > calmAt && ts - last < 30) return;                 // Ruhe: rund 30 Bilder pro Sekunde reichen (Akku)
     const raw = ts - last, dt = Math.min(.05, raw / 1000); last = ts; time += dt;
     // Langsames Gerät: Auflösung schrittweise senken
     if (busy && raw < 400) { frames++; if (raw > 34) slow++; if (frames >= 45) { if (slow > 24 && dpr > 1) { dpr = Math.max(1, dpr - .5); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); } frames = slow = 0; } }
@@ -401,10 +415,11 @@ export async function createSpace(host) {
     if (!dragging) { drag += dragV * dt; dragV *= 1 - Math.min(1, dt * 4); if (mode === 'play') drag *= 1 - Math.min(1, dt * .7); }
     const yaw = homeYaw() + drag + (mode === 'play' ? (calm ? 0 : Math.sin(time * .25) * .035) : calm ? .5 : time * .16);
     const op = overPos(over.dist, yaw);
-    if (chase.goal) { chase.dir.lerp(chase.goal, 1 - Math.exp(-dt * 5)); if (chase.dir.lengthSq() < .05) chase.dir.x += .2; chase.dir.normalize(); }
-    const w = ease(chase.w), f = chase.far * (fieldR0() / .66), cp = chase.p.clone().addScaledVector(chase.dir, -6.6 * f).add(V(0, 5 * f, 0));
-    cam.position.lerpVectors(op, cp, w); look.set(0, 0, 0).lerp(chase.p.clone().addScaledVector(chase.dir, 1.3).add(V(0, .5, 0)), w);
-    if (shake > 0) { shake = Math.max(0, shake - dt * 2.4); cam.position.add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * shake * .32)); }
+    if (chase.goal) { chase.dir.lerp(chase.goal, 1 - Math.exp(-dt * 2.6)); if (chase.dir.lengthSq() < .05) chase.dir.x += .2; chase.dir.normalize(); }
+    chase.s.lerp(chase.p, 1 - Math.exp(-dt * 6));      // weich hinterher statt starr an der Rakete
+    const w = ease(chase.w), f = chase.far * 1.15 * (fieldR0() / .66), cp = chase.s.clone().addScaledVector(chase.dir, -6.6 * f).add(V(0, 5 * f, 0));
+    cam.position.lerpVectors(op, cp, w); look.set(0, 0, 0).lerp(chase.s.clone().addScaledVector(chase.dir, 1.3).add(V(0, .5, 0)), w);
+    if (shake > 0) { shake = Math.max(0, shake - dt * 2.4); cam.position.add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * shake * .16)); }
     cam.up.copy(up); cam.lookAt(look);
     const dy = -(inset.top - inset.bottom) / 2; cam.setViewOffset(W, H, 0, dy, W, H);
     far.position.copy(cam.position).multiplyScalar(.55);

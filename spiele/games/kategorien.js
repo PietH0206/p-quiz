@@ -125,7 +125,7 @@ export function mount(ctx) {
   const { esc, db } = ctx;
   let players = ctx.players, g = null, busy = false, lastHtml = '', lastPhase = null;
   const timer = hostTimer();
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-bombe')); } catch { return null; } })();
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('ps-bombe2')); } catch { return null; } })();
   const defaults = { rounds: 8, min: 20, max: 60, packs: STANDARD, ...(saved || {}) };
   const pool = () => { const sel = g?.settings?.packs?.length ? g.settings.packs : STANDARD; return PAKETE.filter((p) => sel.includes(p.id)).flatMap((p) => p.kat); };
   let soundOn = (() => { try { return localStorage.getItem('ps-bombe-ton') !== 'aus'; } catch { return true; } })();
@@ -197,7 +197,7 @@ export function mount(ctx) {
     const settings = { ...g.settings, [k]: v };
     if (k === 'min' && settings.max < v) settings.max = v;
     if (k === 'max' && settings.min > v) settings.min = v;
-    try { localStorage.setItem('ps-bombe', JSON.stringify(settings)); } catch { /* egal */ }
+    try { localStorage.setItem('ps-bombe2', JSON.stringify(settings)); } catch { /* egal */ }
     lastHtml = '';
     db.update(ctx.path, { settings });
   }

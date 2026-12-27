@@ -152,8 +152,8 @@ const CSS = `
 .ma-dice.wait { border-radius: 14px; box-shadow: inset 0 0 0 2.5px rgba(255,255,255,.28); } .ma-dice.wait .ma-cube { opacity: 0; transition: none; }
 .ma:not(.flat) .ma-cube { transition: none; }
 .ma-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.2,1.2,.3,1); }
-.ma-cube.roll { animation: ma-roll .9s cubic-bezier(.3,.6,.3,1); }
-@keyframes ma-roll { 0% { transform: rotateX(0) rotateY(0) translateY(0); } 40% { transform: rotateX(540deg) rotateY(320deg) translateY(-26px); } 100% { transform: var(--end); } }
+.ma-cube.roll { animation: ma-roll 1.4s cubic-bezier(.25,.6,.25,1); }
+@keyframes ma-roll { 0% { transform: rotateX(0) rotateY(0) translateY(0); } 40% { transform: rotateX(300deg) rotateY(200deg) translateY(-16px); } 100% { transform: var(--end); } }
 .ma-face { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(145deg, #F7F8FF, #C9CCE8); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.1), inset 0 -6px 10px rgba(0,0,0,.12);
   display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 9px; backface-visibility: hidden; }
 .ma-face i { width: 10px; height: 10px; border-radius: 50%; background: #1A1A3A; place-self: center; box-shadow: inset 0 1px 1px rgba(255,255,255,.3); }

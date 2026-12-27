@@ -113,9 +113,101 @@ const WORDS_18 = [
     'Furz', 'Hämorrhoiden', 'Achselschweiß', 'Bierbauch', 'Bauarbeiterdekolleté', 'Mundgeruch', 'Fußpilz', 'Hangover-Selfie', 'Ausrutscher', 'Peinliche Nachricht',
     'Unterhose', 'Nacktfoto', 'Klo-Gespräch', 'Rasur', 'Beichte']]
 ];
+// Nachschub: hängt in ALL ganz hinten, damit laufende Spiele ihre benutzten Begriffe behalten
+const WORDS_NEU = [
+  ['Essen', [
+    'Maultaschen', 'Kartoffelpuffer', 'Pudding', 'Eisbecher', 'Marmelade', 'Honig', 'Butterbrot', 'Chips', 'Donut', 'Lachs', 'Kaviar', 'Knoblauch',
+    'Wassermelone', 'Banane', 'Ananas', 'Kürbis', 'Spargel', 'Ketchup', 'Senf', 'Schokolade', 'Spiegelei', 'Hähnchen', 'Leberwurst', 'Weißwurst',
+    'Kaugummi', 'Lutscher', 'Marshmallow', 'Kaiserschmarrn', 'Grillkäse', 'Zwiebel', 'Chili', 'Mozzarella'
+  ]],
+  ['Getränke', [
+    'Buttermilch', 'Tomatensaft', 'Orangensaft', 'Cappuccino', 'Whisky', 'Eierlikör', 'Spezi', 'Weizenbier', 'Tonic Water', 'Aperol Spritz'
+  ]],
+  ['Orte', [
+    'Apotheke', 'Bank', 'Eisdiele', 'Autowerkstatt', 'Möbelhaus', 'Standesamt', 'Kindergarten', 'Fahrschule', 'Bergwerk', 'Schrebergarten',
+    'Aussichtsturm', 'Biergarten', 'Casino', 'Theater', 'Zirkus', 'Parkhaus', 'Fischmarkt', 'Dachboden', 'Keller', 'Weinkeller', 'Almhütte', 'Burg',
+    'Kreisverkehr', 'Fußgängerzone', 'Freibad', 'Fahrstuhl', 'Gewächshaus', 'Klärwerk'
+  ]],
+  ['Tiere', [
+    'Wildschwein', 'Fuchs', 'Waschbär', 'Biber', 'Storch', 'Hahn', 'Gans', 'Esel', 'Ziege', 'Schaf', 'Frosch', 'Ameise', 'Wespe', 'Mücke',
+    'Schmetterling', 'Marienkäfer', 'Seehund', 'Eisbär', 'Panda', 'Gorilla', 'Nashorn', 'Nilpferd', 'Strauß', 'Pfau', 'Specht', 'Goldfisch', 'Qualle',
+    'Krebs', 'Chamäleon', 'Stinktier', 'Lama', 'Dackel'
+  ]],
+  ['Freizeit & Feiern', [
+    'Taufe', 'Klassentreffen', 'Polterabend', 'Halloween', 'Maibaum', 'Erntedank', 'Schnitzeljagd', 'Pubquiz', 'Weinprobe', 'Kochkurs', 'Tanzkurs',
+    'Lasertag', 'Paintball', 'Freilichtkino', 'Ostereiersuche', 'Adventskalender', 'Feuerwerk', 'Richtfest', 'Angeln', 'Pilze sammeln', 'Stricken',
+    'Töpfern'
+  ]],
+  ['Gegenstände', [
+    'Lupe', 'Kompass', 'Sanduhr', 'Thermometer', 'Maßband', 'Schraubenzieher', 'Bohrmaschine', 'Säge', 'Axt', 'Schaufel', 'Schubkarre',
+    'Gartenschlauch', 'Rasenmäher', 'Wäscheklammer', 'Sicherheitsnadel', 'Korkenzieher', 'Dosenöffner', 'Schneebesen', 'Backblech', 'Tischdecke',
+    'Serviette', 'Strohhalm', 'Lippenstift', 'Nagellack', 'Rasierer', 'Föhn', 'Kamm', 'Parfüm', 'Ehering', 'Kerzenständer', 'Briefkasten',
+    'Warnweste', 'Feuerlöscher'
+  ]],
+  ['Berufe', [
+    'Anwalt', 'Architekt', 'Schreiner', 'Dachdecker', 'Elektriker', 'Klempner', 'Maler', 'Landwirt', 'Winzer', 'Förster', 'Fahrlehrer', 'Pfarrer',
+    'Bestatter', 'Hebamme', 'Apotheker', 'Model', 'Schauspieler', 'Politiker', 'Journalist', 'Schiedsrichter', 'Fußballtrainer', 'Personenschützer',
+    'Müllmann', 'Lokführer', 'Taxifahrer', 'Stewardess', 'Barkeeper', 'Wahrsager', 'Gerichtsvollzieher', 'Steuerberater'
+  ]],
+  ['Sport', [
+    'Judo', 'Karate', 'Badminton', 'Squash', 'Turnen', 'Hochsprung', 'Weitsprung', 'Kugelstoßen', 'Speerwurf', 'Hürdenlauf', 'Triathlon', 'Biathlon',
+    'Langlauf', 'Bobfahren', 'Eiskunstlauf', 'Curling', 'Wasserball', 'Rugby', 'American Football', 'Baseball', 'Skateboard', 'Fallschirmspringen',
+    'Bungee-Jumping', 'Tauziehen', 'Armdrücken', 'Seilspringen', 'Wandern', 'Radrennen'
+  ]],
+  ['Fahrzeuge', [
+    'E-Scooter', 'Quad', 'Reisebus', 'Lastwagen', 'Gabelstapler', 'Mähdrescher', 'Schneemobil', 'Pferdekutsche', 'Schlauchboot', 'U-Boot', 'Fähre',
+    'Segelflugzeug', 'Polizeiauto', 'Einkaufswagen', 'Kinderwagen', 'Rollstuhl', 'Schlitten', 'Kettcar', 'Oldtimer'
+  ]],
+  ['Kleidung', [
+    'Minirock', 'Trenchcoat', 'Strumpfhose', 'Fliege', 'Smoking', 'Stöckelschuhe', 'Sandalen', 'Hausschuhe', 'Gürtel', 'Weste', 'Latzhose', 'Poncho',
+    'Zylinder', 'Sonnenhut', 'Weihnachtspullover'
+  ]],
+  ['Natur & Wetter', [
+    'Lawine', 'Überschwemmung', 'Glatteis', 'Eiszapfen', 'Hitzewelle', 'Ebbe', 'Sonnenfinsternis', 'Moor', 'Dschungel', 'Klippe', 'Bach', 'Teich',
+    'Palme', 'Tanne', 'Rose', 'Löwenzahn', 'Brennnessel', 'Pusteblume', 'Maisfeld', 'Tropfsteinhöhle'
+  ]],
+  ['Zuhause', [
+    'Klobürste', 'Waschbecken', 'Bettdecke', 'Kleiderschrank', 'Nachttisch', 'Türklingel', 'Fußmatte', 'Rauchmelder', 'Heizung', 'Rollladen',
+    'Bücherregal', 'Sparschwein', 'Wärmflasche', 'Schnuller', 'Fliegengitter', 'Couchtisch', 'Garage', 'Gartenschere', 'Vogelhäuschen'
+  ]],
+  ['Technik', [
+    'Fernglas', 'Satellit', 'Windrad', 'Solaranlage', 'Wärmepumpe', 'Glühbirne', 'Batterie', 'USB-Stick', 'Faxgerät', 'Telefonzelle', 'Selfiestick',
+    'Saugroboter', 'Mähroboter', 'Hörgerät', '3D-Drucker', 'Blitzer', 'Metalldetektor', 'Geldautomat', 'Snackautomat', 'Pfandautomat'
+  ]],
+  ['Musik', [
+    'Kontrabass', 'Tuba', 'Posaune', 'Banjo', 'Xylofon', 'Tamburin', 'Panflöte', 'Orgel', 'Dirigent', 'Ohrwurm', 'Kinderlied', 'Nationalhymne',
+    'Plattenspieler', 'Discokugel'
+  ]],
+  ['Märchen & Fantasy', [
+    'Aschenputtel', 'Rapunzel', 'Froschkönig', 'Hänsel und Gretel', 'Rumpelstilzchen', 'Frau Holle', 'Kobold', 'Elfe', 'Zombie', 'Skelett',
+    'Flaschengeist', 'Fliegender Teppich', 'Kristallkugel', 'Zeitmaschine', 'Zaubertrank'
+  ]],
+  ['Spiele & Spielzeug', [
+    'Schiffe versenken', 'Verstecken', 'Topfschlagen', 'Blinde Kuh', 'Reise nach Jerusalem', 'Drachen steigen lassen', 'Knete', 'Kuscheltier',
+    'Modelleisenbahn', 'Steckenpferd', 'Hüpfburg', 'Rubbellos', 'Lotto', 'Poker', 'Roulette', 'Domino'
+  ]],
+  ['Reise & Urlaub', [
+    'Safari', 'Reiseführer', 'Stadtrundfahrt', 'Zollkontrolle', 'Bordkarte', 'Kofferband', 'Skilift', 'Jugendherberge', 'Wohnwagen', 'Strandbar',
+    'Sprachkurs', 'Heimweh', 'Geldwechsel', 'Mietwagen'
+  ]],
+  ['Schule & Büro', [
+    'Spickzettel', 'Schultüte', 'Lineal', 'Zirkel', 'Nachsitzen', 'Elternabend', 'Abschlussball', 'Bewerbung', 'Gehaltserhöhung', 'Kündigung',
+    'Stempel', 'Aktenordner', 'Aktenvernichter', 'Homeoffice', 'Betriebsausflug'
+  ]],
+  ['Körper & Gesundheit', [
+    'Spritze', 'Krücken', 'Fieberthermometer', 'Nasenspray', 'Allergie', 'Blinddarm', 'Bauchnabel', 'Weisheitszahn', 'Schnurrbart', 'Glatze',
+    'Schnarchen', 'Gähnen', 'Kitzeln', 'Impfung', 'Kontaktlinsen', 'Blutspende', 'Hexenschuss'
+  ]],
+  ['Alltag & Gefühle', [
+    'Lampenfieber', 'Langeweile', 'Liebeskummer', 'Schadenfreude', 'Notlüge', 'Ausrede', 'Umzug', 'Steuererklärung', 'Mittagsschlaf', 'Albtraum',
+    'Schlange stehen', 'Strafzettel', 'Pfandflasche', 'Führerschein', 'Geburtstagsgeschenk', 'Flitterwochen', 'Streich', 'Trinkgeld', 'Schulden',
+    'Geheimnis', 'Wette', 'Frühjahrsputz', 'Nachbarschaftsstreit', 'Funkloch'
+  ]]
+];
 const LIST = WORDS.flatMap(([cat, words]) => words.map((word) => ({ cat, word })));
 const LIST_18 = WORDS_18.flatMap(([cat, words]) => words.map((word) => ({ cat, word, adult: true })));
-const ALL = [...LIST, ...LIST_18];
+const LIST_NEU = WORDS_NEU.flatMap(([cat, words]) => words.map((word) => ({ cat, word })));
+const ALL = [...LIST, ...LIST_18, ...LIST_NEU];
 // welche Begriffe dürfen gezogen werden? 'ohne' | 'mit' | 'nur'
 const poolFor = (mode) => ALL.map((w, i) => [w, i]).filter(([w]) => (mode === 'nur' ? w.adult : mode === 'mit' ? true : !w.adult)).map(([, i]) => i);
 
