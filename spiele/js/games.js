@@ -30,6 +30,7 @@ export const GAMES = [
   { id: 'luegen', group: 'bluff', name: 'Lügenlabor', meta: 'Antworten erfinden, Lügen entlarven', min: 3, max: 12, hue: 315, sat: 1.15, accent: [138, .19, .85], module: '../games/luegen.js' },
   { id: 'zeichnen', group: 'kreativ', name: 'Zeichenchaos', meta: 'Einer zeichnet, alle raten', min: 3, max: 12, hue: 138, sat: .95, accent: [85, .155, .86], module: '../games/zeichnen.js' },
   { id: 'gedanken', group: 'kreativ', name: 'Gedankengleich', meta: 'Dasselbe denken wie die anderen', min: 3, max: 16, hue: 162, sat: 1, accent: [155, .15, .84], module: '../games/gedanken.js' },
+  { id: 'klug', group: 'wissen', name: 'Sechsmalklug', meta: 'Quer durchs Wissen: würfeln, antworten, Steine holen', min: 1, max: 8, bots: true, hue: 290, sat: .62, accent: [80, .155, .85], module: '../games/klug.js' },
   { id: 'schaetz', group: 'wissen', name: 'Schätzduell', meta: 'Wer liegt am nächsten dran?', min: 2, max: 16, bots: true, hue: 50, sat: .95, accent: [68, .155, .82], module: '../games/schaetz.js' },
   { id: 'zeit', group: 'wissen', name: 'Zeitstrahl', meta: 'Ereignisse in Reihenfolge bringen', min: 2, max: 16, bots: true, hue: 235, sat: 1, accent: [225, .125, .83], module: '../games/zeitstrahl.js' },
   { id: 'geo', group: 'wissen', name: 'Geografie-Quiz', meta: 'Flaggen, Hauptstädte und Umrisse', min: 1, max: 12, bots: true, hue: 192, sat: .95, accent: [178, .13, .85], module: '../games/geo.js' },
