@@ -1499,9 +1499,10 @@ async function buildDeck(ids, onProgress){
 const hearDefault = () => Math.min(60, Math.max(1, Number(store.get('seconds', 20)) || 20));
 const hearFor = mode => { const h = (store.get('rules', {}) || {}).hear || {}, v = Number(h[mode]); return v >= 1 && v <= 60 ? Math.round(v) : hearDefault(); };
 const seconds = () => hearFor(M ? M.mode : rules().mode);
-// Laufen in einer Runde 2 oder 3 Songs (Bingo), spielt jeder höchstens 10 Sekunden. Ist die Hörzeit kürzer, gilt die Hörzeit.
-const MULTI_MAX = 10, SONG_GAP = 2;
-const clipSecs = () => M && M.cards && M.cards.length > 1 ? Math.min(MULTI_MAX, seconds()) : seconds();
+// Laufen in einer Runde 2 oder 3 Songs (Bingo), gilt für jeden Song eine eigene Hörzeit. Ohne Einstellung wie früher: höchstens 10 Sekunden.
+const MULTI_DEFAULT = 10, SONG_GAP = 2;
+const hearMulti = () => { const v = Number((store.get('rules', {}) || {}).hearMulti); return v >= 1 && v <= 60 ? Math.round(v) : Math.min(MULTI_DEFAULT, hearFor('bingo')); };
+const clipSecs = () => M && M.cards && M.cards.length > 1 ? hearMulti() : seconds();
 /* Nach der Hörzeit:
    'silence' = Spotify spielt einen stillen Track weiter. Man hört nichts, aber die Spotify-App auf dem iPhone bleibt wach.
    'pause'   = Spotify pausiert. Gut für Echo oder Computer. Ein iPhone legt Spotify dann nach wenigen Sekunden schlafen.
@@ -2091,14 +2092,17 @@ function renderHome(){
   };
   if (r.mode === 'bingo') box.append(colorCard());
   // Hörzeit für diesen Modus. Gespeichert wird beim Schieben, ohne das Menü neu zu zeichnen.
-  {
-    const row = rowEl(), rg = el('div', 'range'), inp = el('input'), out = txt('output', '', hearFor(r.mode) + ' s');
-    row.classList.add('col'); inp.type = 'range'; inp.min = 1; inp.max = 60; inp.step = 1; inp.id = 'hearRange'; inp.value = hearFor(r.mode);
-    inp.setAttribute('aria-label', 'Hörzeit in Sekunden');
+  const slider = (label, id, value, save) => {
+    const row = rowEl(), rg = el('div', 'range'), inp = el('input'), out = txt('output', '', value + ' s');
+    row.classList.add('col'); inp.type = 'range'; inp.min = 1; inp.max = 60; inp.step = 1; inp.id = id; inp.value = value;
+    inp.setAttribute('aria-label', label + ' in Sekunden');
     const fillV = () => inp.style.setProperty('--v', ((inp.value - 1) / 59 * 100).toFixed(1) + '%'); fillV();
-    inp.oninput = () => { fillV(); const v = Number(inp.value), cur = rules(); out.textContent = v + ' s'; store.set('rules', { ...cur, hear:{ ...(cur.hear || {}), [r.mode]:v } }); };
-    rg.append(inp, out); row.append(txt('span', '', 'Hörzeit'), rg); box.append(row);
-  }
+    inp.oninput = () => { fillV(); const v = Number(inp.value); out.textContent = v + ' s'; store.set('rules', { ...rules(), ...save(v) }); };
+    rg.append(inp, out); row.append(txt('span', '', label), rg); box.append(row);
+  };
+  // Solange die zweite Hörzeit nie verstellt wurde, richtet sie sich nach der ersten. Deshalb wird sie beim ersten Schieben festgehalten.
+  slider(r.mode === 'bingo' ? 'Hörzeit bei einem Song' : 'Hörzeit', 'hearRange', hearFor(r.mode), v => ({ hear:{ ...(rules().hear || {}), [r.mode]:v }, ...(r.mode === 'bingo' ? { hearMulti:hearMulti() } : {}) }));
+  if (r.mode === 'bingo') slider('Hörzeit pro Song bei 2 oder 3 Songs', 'hearMultiRange', hearMulti(), v => ({ hearMulti:v }));
   if (r.mode === 'turns' || r.mode === 'together') sel('Karten zum Sieg', 'target', Array.from({ length:18 }, (_, i) => i + 3));
   if (r.mode === 'turns') sel('Zeit zum Einordnen', 'turnSecs', TURN_SECS, v => v ? v + ' s' : 'ohne Limit');
   if (r.mode === 'together') sel('Zeit zum Einordnen', 'placeSecs', PLACE_SECS, v => v + ' s');
@@ -2120,6 +2124,7 @@ function renderHome(){
     solo:'Keine Regeln. Du ziehst Karten, hörst und drehst um.'
   };
   if (r.mode === 'turns' && r.plMode === 'each') hints.turns += ' Pro Spieler: Jeder bekommt nur Songs aus den Playlists, die du ihm zuteilst.';
+  hints.bingo += ' 2 oder 3 Songs laufen bei Aufgaben wie „Welcher Song ist älter?“.';
   if (r.auto) hints[r.mode] += ' Automatisch: 5 Sekunden nach dem Aufdecken startet die nächste Karte.';
   box.append(Object.assign(txt('p', 'muted small', hints[r.mode]), { style:'margin:.7rem 0 0' }));
   const on = room.code ? onlineKeys().size : 0;
@@ -2870,6 +2875,7 @@ function introData(r){
   if (r.mode === 'turns' || r.mode === 'together') goal.push(['big', 'Ziel: ' + r.target + ' Karten']);
   if (r.mode === 'bingo') goal.push(['big', 'Ziel: ' + WIN_NAMES[r.win]]);
   goal.push(['', hearFor(r.mode) + ' s Hörzeit']);
+  if (r.mode === 'bingo') goal.push(['', hearMulti() + ' s pro Song bei 2 oder 3 Songs']);
   if (r.mode === 'turns') goal.push(['', r.turnSecs ? r.turnSecs + ' s zum Einordnen' : 'Einordnen ohne Zeitlimit']);
   if (r.mode === 'together') goal.push(['', r.placeSecs + ' s zum Einordnen']);
   if (r.mode === 'bingo') goal.push(['', r.answerSecs + ' s zum Antworten']);
