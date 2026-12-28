@@ -124,7 +124,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 @keyframes pull{from{transform:translateX(-86px) rotate(-110deg)}}
 .hero .mn{font-family:var(--head);font-weight:800;font-size:1.95rem;line-height:1.08;letter-spacing:-.018em;margin:1.05rem 0 .25rem}
 .hero .md{color:var(--muted);margin:0;min-height:2.85em;text-wrap:balance}
-.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:.7rem 0 .4rem}
+.modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.55rem;margin:.7rem 0 .4rem}
 .mode{border:0;background:none;padding:0;display:grid;gap:.4rem;justify-items:center;color:var(--muted);font-family:var(--head);font-weight:600;font-size:.93rem;line-height:1.1}
 .mode .art{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px;opacity:.62;transition:opacity .15s}
 .mode.on{color:var(--text)}
@@ -365,6 +365,7 @@ summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;gap:.6
 .prow .ps{grid-row:1;grid-column:3;font-family:var(--head);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prow .pi{grid-row:2;grid-column:1 / -1;padding-left:2.65rem;font-size:.92rem;color:var(--muted);line-height:1.3}
 .prow .pi:empty{display:none}
+.prow.tm .pi{padding-left:4rem}
 .prow .rk{font-family:var(--head);font-weight:800;color:var(--muted);min-width:1.3rem}
 .prow.turn{background:var(--raise)}
 .prow.off{opacity:.5}
@@ -507,6 +508,31 @@ summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;gap:.6
 .intro .icancel{margin-top:1rem}
 @media (prefers-reduced-motion:reduce){.record.spin,.ivinyl .record,.card,.winner,.sleeve.pull .lp,.sheet,.overlay,.toast,.intro{animation:none}.hurry,.count.hurry{animation:none!important}.arm,.btn,.nav{transition:none}
   .imsg span{animation:none}.imsg span:nth-child(3){opacity:1}}
+.avas{display:inline-flex;flex:none}
+.avas .ava+.ava{margin-left:calc(var(--s) * -.32);box-shadow:0 0 0 2px var(--surface)}
+.teamrow{display:grid;grid-template-columns:4.1rem minmax(0,1fr);align-items:center;gap:.6rem;padding:.6rem 0;border-top:1px solid var(--line)}
+.teamrow .tnr{font-family:var(--head);font-weight:700}
+.boxhead+.teamrow{border-top:0;padding-top:.1rem}
+.duo .dn{display:flex;align-items:center;gap:.65rem;white-space:normal}
+.duo .dn>span:last-child{display:grid;line-height:1.2}
+.duohint{display:grid;gap:.25rem;margin:1rem 0 0;font-size:.95rem;color:var(--muted);line-height:1.35}
+.duo .cap,.duohint .cap{white-space:nowrap;display:inline-flex;align-items:center;gap:.3rem;font-size:.84rem;font-weight:500;color:var(--gold)}
+.duo .cap .crown,.duohint .cap .crown{width:1rem;height:auto;margin:0;flex:none}
+.duo .tipv{display:grid;text-align:right;line-height:1.25;overflow-wrap:anywhere}
+.duo .tipv small{font-weight:500;color:var(--muted);font-size:.86rem}
+.duo .drow{min-height:3.3rem}
+.duo>p{margin:.35rem 0 0}
+.duo.yes h2{color:var(--ok)}
+.sure{display:grid;gap:.3rem}
+.sure .seg{background:var(--surface)}
+.sure .seg button{flex:1;padding:.35rem .3rem}
+.how{text-align:center;margin:.6rem auto 0;max-width:22rem;text-wrap:balance}
+.gap.tip{background:var(--raise);color:var(--text);min-height:3.1rem;height:auto;margin:0;justify-content:center;font-family:var(--head);font-weight:700;font-size:1.02rem;opacity:1;overflow:visible}
+.gap.tip::before,.gap.tip::after{display:none}
+.gap.tip .ava{--s:1.7rem}
+.gap.tip.me{box-shadow:inset 0 0 0 2px var(--accent)}
+.gap.tip.both{background:var(--ok);color:var(--bg)}
+.rank .rn small{display:block;white-space:normal;line-height:1.2;font-weight:500;font-size:.86rem;color:var(--muted)}
 @media (max-width:365px){.gamebar{flex-wrap:wrap}.row2:not(.col) .seg button{padding:.35rem .5rem;font-size:.9rem}.ctable{gap:.5rem .5rem}.ctable .ch{font-size:.8rem}.sleeve,.sleeve .art{height:150px}.sleeve .art{width:150px}.sleeve .lp{width:142px;height:142px;top:4px;left:76px}}
 </style>
 </head>
@@ -541,6 +567,7 @@ summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;gap:.6
     <span class="boxhead" style="margin:0"><h2>Musik</h2><span class="nav sm">Ändern</span></span>
     <span class="mstats" id="musicInfo"></span>
   </button>
+  <div class="box" id="teamBox" hidden></div>
   <div class="box" id="rulesBox"></div>
   <div class="box" id="hostBox"></div>
   <div class="dock"><button class="btn primary" id="goBtn">Spiel starten</button></div>
@@ -665,6 +692,7 @@ summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;gap:.6
     <p class="muted small" id="kickHint" hidden style="margin:-.3rem 0 .6rem">Tippe auf einen Namen, um ihn aus dem Warteraum zu entfernen.</p>
     <div class="people" id="peopleList"></div>
   </div>
+  <div class="box" id="lobbyTeams" hidden></div>
   <div class="box" id="lobbyLevels" hidden></div>
   <div class="startarea">
     <p class="small" id="lobbyMode" hidden></p>
@@ -793,6 +821,8 @@ function ava(name){
   const list = playerList((seat.room && seat.room.players) || room.players), k = nameKey(name), i = list.findIndex(([, p]) => nameKey(p.name) === k);
   return '<span class="ava" aria-hidden="true" style="--a:' + AVA[(i < 0 ? k.length : i) % AVA.length] + '">' + esc((Array.from(String(name || '?').trim())[0] || '?').toUpperCase()) + '</span>';
 }
+// Mehrere Spieler überlappend, für Teams
+const avas = names => '<span class="avas">' + names.map(ava).join('') + '</span>';
 
 /* ---------- Firebase (Verbindung zwischen den Handys) ---------- */
 const FIREBASE_CONFIG = {
@@ -1498,7 +1528,7 @@ async function buildDeck(ids, onProgress){
 /* Hörzeit: für jeden Modus einzeln (Regeln im Hauptmenü). Ohne eigene Einstellung gilt der frühere gemeinsame Wert. */
 const hearDefault = () => Math.min(60, Math.max(1, Number(store.get('seconds', 20)) || 20));
 const hearFor = mode => { const h = (store.get('rules', {}) || {}).hear || {}, v = Number(h[mode]); return v >= 1 && v <= 60 ? Math.round(v) : hearDefault(); };
-const seconds = () => hearFor(M ? M.mode : rules().mode);
+const seconds = () => hearFor(M ? M.mode : gameOf(rules()));
 // Laufen in einer Runde 2 oder 3 Songs (Bingo), gilt für jeden Song eine eigene Hörzeit. Ohne Einstellung wie früher: höchstens 10 Sekunden.
 const MULTI_DEFAULT = 10, SONG_GAP = 2;
 const hearMulti = () => { const v = Number((store.get('rules', {}) || {}).hearMulti); return v >= 1 && v <= 60 ? Math.round(v) : Math.min(MULTI_DEFAULT, hearFor('bingo')); };
@@ -1929,7 +1959,7 @@ const CARD_POOL = (() => {
   return pool;
 })();
 function dealCard(){
-  const used = new Set(Object.values(M.pl).map(p => p.cardNo));
+  const used = new Set(Object.values(units() || {}).map(p => p.cardNo));
   const free = CARD_POOL.map((_, i) => i).filter(i => !used.has(i));
   if (!free.length) return { cardNo:null, grid:makeGrid() };
   const i = free[rnd(free.length)];
@@ -1965,6 +1995,7 @@ function bingoMissing(marks, win){
 const MODES = {
   turns:{ short:'Reihum', color:'#FF5A9E', name:'Zeitstrahl reihum', desc:'Einer ist dran und ordnet ein, die anderen schauen zu.' },
   together:{ short:'Alle', color:'#8C7BFF', name:'Zeitstrahl gleichzeitig', desc:'Alle ordnen denselben Song in ihren eigenen Zeitstrahl ein.' },
+  teams:{ short:'Teams', color:'#19B8AE', name:'Teams', desc:'Zu zweit gegen die anderen. Erst tippt jeder für sich, dann einigt ihr euch.' },
   bingo:{ short:'Bingo', color:'#4ED18A', name:'Bingo', desc:'Eine Farbe bestimmt, was zum Song erraten wird.' },
   solo:{ short:'Allein', color:'#FFD23D', name:'Ohne Mitspieler', desc:'Nur Karte ziehen, hören und umdrehen.' }
 };
@@ -1972,12 +2003,18 @@ const MODES = {
 const ART = {
   turns:'<rect width="120" height="120" fill="#FF5A9E"/><g fill="#FFF1F7"><rect x="-13" y="56" width="34" height="46" rx="5"/><rect x="99" y="56" width="34" height="46" rx="5"/></g><rect x="43.500" y="57.500" width="33" height="43" rx="5" fill="none" stroke="#23040F" stroke-width="3" stroke-dasharray="6 5"/><g transform="rotate(-10 60 38)"><rect x="42" y="13" width="36" height="49" rx="5.500" fill="#23040F"/><circle cx="60" cy="37.500" r="11.500" fill="#FFD23D"/><circle cx="60" cy="37.500" r="3.500" fill="#23040F"/></g>',
   together:'<rect width="120" height="120" fill="#5A45D6"/><g stroke="#1C1147" stroke-width="4"><path d="M0 28h120M0 60h120M0 92h120"/></g><g><rect x="14" y="15" width="19" height="26" rx="3.500" fill="#FF9EC4"/><rect x="50" y="15" width="19" height="26" rx="3.500" fill="#F4F0FF"/><rect x="32" y="47" width="19" height="26" rx="3.500" fill="#FFD23D"/><rect x="77" y="47" width="19" height="26" rx="3.500" fill="#F4F0FF"/><rect x="20" y="79" width="19" height="26" rx="3.500" fill="#7FE3C8"/><rect x="88" y="79" width="19" height="26" rx="3.500" fill="#F4F0FF"/></g>',
+  teams:'<rect width="120" height="120" fill="#19B8AE"/><circle cx="43" cy="60" r="31" fill="#FFF1F7"/><circle cx="77" cy="60" r="31" fill="#06302E"/><path d="M60 34.100a31 31 0 0 1 0 51.800a31 31 0 0 1 0-51.800z" fill="#FFD23D"/><circle cx="34" cy="60" r="7" fill="#06302E"/><circle cx="86" cy="60" r="7" fill="#FFF1F7"/><path d="m53.500 60.500 4.600 4.800 8.600-10" fill="none" stroke="#06302E" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>',
   bingo:'<rect width="120" height="120" fill="#FFF3E2"/>' + ['BYPGL', 'GBLYP', 'PLGBY', 'YPBLG', 'LGYPB'].map((r, y) => [...r].map((c, x) => '<rect x="' + (11 + x * 20) + '" y="' + (11 + y * 20) + '" width="18" height="18" rx="4.500" fill="' + { B:'#5B9BFF', G:'#4ED18A', Y:'#FFD23D', L:'#A77BFF', P:'#FF5A9E' }[c] + '"/>' + (x === y ? '<circle cx="' + (20 + x * 20) + '" cy="' + (20 + y * 20) + '" r="5.500" fill="#1A0820"/>' : '')).join('')).join(''),
   solo:'<rect width="120" height="120" fill="#FFD23D"/><path d="M27 72V60a33 33 0 0 1 66 0v12" fill="none" stroke="#33220A" stroke-width="8" stroke-linecap="round"/><rect x="18" y="64" width="22" height="35" rx="10" fill="#33220A"/><rect x="80" y="64" width="22" height="35" rx="10" fill="#33220A"/><path d="M52 76v14M60 70v26M68 76v14" stroke="#E0382F" stroke-width="5" stroke-linecap="round"/>'
 };
 const artSvg = k => '<svg class="art" viewBox="0 0 120 120" aria-hidden="true">' + ART[k] + '</svg>';
 let modeShown = null;
-const DEFAULT_RULES = { mode:'turns', target:10, placeSecs:15, turnSecs:20, answerSecs:30, win:'line', check:'exact', auto:false, plMode:'same' };
+const DEFAULT_RULES = { mode:'turns', target:10, placeSecs:15, turnSecs:20, answerSecs:30, win:'line', check:'exact', auto:false, plMode:'same', teamGame:'line', teamSecs:30 };
+// Teams spielen Zeitstrahl (alle gleichzeitig) oder Bingo. Intern läuft das Spiel als 'together' oder 'bingo' mit M.team = true.
+const gameOf = r => r.mode !== 'teams' ? r.mode : r.teamGame === 'bingo' ? 'bingo' : 'together';
+const modeName = (mode, team) => team ? (mode === 'bingo' ? 'Team-Bingo' : 'Team-Zeitstrahl') : (MODES[mode] ? MODES[mode].name : '');
+const rulesName = (q = rules()) => modeName(gameOf(q), q.mode === 'teams');
+const TEAM_SECS = [15, 20, 30, 45, 60, 90, 120];
 const PLACE_SECS = [5, 10, 15, 20, 25, 30];
 // Zeitstrahl reihum: Bedenkzeit nach dem Song, 0 = ohne Zeitlimit
 const TURN_SECS = [5, 10, 15, 20, 30, 45, 60, 0];
@@ -1990,16 +2027,21 @@ function rules(){
   if (!MODES[r.mode]) r.mode = 'turns';
   r.auto = !!r.auto;
   if (r.plMode !== 'each') r.plMode = 'same';
+  if (r.teamGame !== 'bingo') r.teamGame = 'line';
+  if (!TEAM_SECS.includes(r.teamSecs)) r.teamSecs = DEFAULT_RULES.teamSecs;
   return r;
 }
 const setRule = (k, v) => { store.set('rules', { ...rules(), [k]:v }); renderHome(); if (!M) pushState(); };
-function setLevel(k, v){
-  store.set('levels', { ...levels(), [k]:v });
-  if (M && M.pl[k]) {
-    const p = M.pl[k];
+function setLevel(k, v){ setLevels([k], M && M.team ? null : k, v); }
+// keys: Spieler, deren Stufe gespeichert wird. unit: Spieler oder Team im laufenden Spiel
+function setLevels(keys, unit, v){
+  const all = { ...levels() }; for (const k of keys) all[k] = v;
+  store.set('levels', all);
+  const p = M && unit ? units()[unit] : null;
+  if (p) {
     // Während einer laufenden Bingo-Runde gilt die neue Stufe erst ab der nächsten Runde
     if (M.mode === 'bingo' && M.round && !['ready', 'over'].includes(M.phase)) {
-      if (v === p.lvl) delete p.lvlNext; else { p.lvlNext = v; toast(p.name + ' spielt ab der nächsten Runde ' + LEVEL_NAMES[v] + '.'); }
+      if (v === p.lvl) delete p.lvlNext; else { p.lvlNext = v; toast(p.name + (M.team && p.keys.length > 1 ? ' spielen' : ' spielt') + ' ab der nächsten Runde ' + LEVEL_NAMES[v] + '.'); }
     } else { p.lvl = v; delete p.lvlNext; }
     saveMatch(); pushState(); renderMatch();
   } else if (!M) pushState();
@@ -2010,6 +2052,16 @@ function drawLevels(box){
   box.append(Object.assign(txt('h2', '', 'Schwierigkeit'), { style:'margin:1rem 0 .3rem' }));
   const seen = new Set(), list = playerList(room.players).filter(([, p]) => p.online !== false && !seen.has(nameKey(p.name)) && seen.add(nameKey(p.name)));
   if (!list.length) { box.append(txt('p', 'muted small', 'Sobald Spieler im Warteraum sind, legst du hier fest, wer Normal und wer Fortgeschritten spielt.')); return; }
+  // In Teams gilt die Stufe für das ganze Team, weil sich beide eine Bingokarte teilen
+  const plan = running() ? (M.team ? teamGroups() : null) : rules().mode === 'teams' ? teamGroups() : null;
+  if (plan) {
+    plan.forEach((g, i) => {
+      const row = el('div', 'row2 col' + (i ? '' : ' first')), sg = el('div', 'seg'), lv = teamLvl(g.keys);
+      for (const v of ['normal', 'adv']) { const b = txt('button', lv === v ? 'on' : '', LEVEL_NAMES[v]); b.type = 'button'; b.onclick = () => setLevels(g.keys, g.id, v); sg.append(b); }
+      row.append(txt('span', '', teamName(g.names)), sg); box.append(row);
+    });
+    return;
+  }
   list.forEach(([, p], i) => {
     const k = nameKey(p.name), row = el('div', 'row2' + (i ? '' : ' first')), g = el('div', 'seg');
     for (const v of ['normal', 'adv']) { const b = txt('button', levelOf(k) === v ? 'on' : '', LEVEL_NAMES[v]); b.type = 'button'; b.onclick = () => setLevel(k, v); g.append(b); }
@@ -2090,7 +2142,10 @@ function renderHome(){
     for (const [v, t] of opts) { const b = txt('button', r[key] === v ? 'on' : '', t); b.type = 'button'; b.onclick = () => setRule(key, v); g.append(b); }
     row.append(txt('span', '', label), g); box.append(row);
   };
-  if (r.mode === 'bingo') box.append(colorCard());
+  const g = gameOf(r), team = r.mode === 'teams';
+  drawTeams($('#teamBox'), team);
+  if (team) seg('Gespielt wird', 'teamGame', [['line', 'Zeitstrahl'], ['bingo', 'Bingo']], true);
+  if (g === 'bingo') box.append(colorCard());
   // Hörzeit für diesen Modus. Gespeichert wird beim Schieben, ohne das Menü neu zu zeichnen.
   const slider = (label, id, value, save) => {
     const row = rowEl(), rg = el('div', 'range'), inp = el('input'), out = txt('output', '', value + ' s');
@@ -2101,21 +2156,22 @@ function renderHome(){
     rg.append(inp, out); row.append(txt('span', '', label), rg); box.append(row);
   };
   // Solange die zweite Hörzeit nie verstellt wurde, richtet sie sich nach der ersten. Deshalb wird sie beim ersten Schieben festgehalten.
-  slider(r.mode === 'bingo' ? 'Hörzeit bei einem Song' : 'Hörzeit', 'hearRange', hearFor(r.mode), v => ({ hear:{ ...(rules().hear || {}), [r.mode]:v }, ...(r.mode === 'bingo' ? { hearMulti:hearMulti() } : {}) }));
-  if (r.mode === 'bingo') slider('Hörzeit pro Song bei 2 oder 3 Songs', 'hearMultiRange', hearMulti(), v => ({ hearMulti:v }));
-  if (r.mode === 'turns' || r.mode === 'together') sel('Karten zum Sieg', 'target', Array.from({ length:18 }, (_, i) => i + 3));
+  slider(g === 'bingo' ? 'Hörzeit bei einem Song' : 'Hörzeit', 'hearRange', hearFor(g), v => ({ hear:{ ...(rules().hear || {}), [g]:v }, ...(g === 'bingo' ? { hearMulti:hearMulti() } : {}) }));
+  if (g === 'bingo') slider('Hörzeit pro Song bei 2 oder 3 Songs', 'hearMultiRange', hearMulti(), v => ({ hearMulti:v }));
+  if (g === 'turns' || g === 'together') sel('Karten zum Sieg', 'target', Array.from({ length:18 }, (_, i) => i + 3));
   if (r.mode === 'turns') sel('Zeit zum Einordnen', 'turnSecs', TURN_SECS, v => v ? v + ' s' : 'ohne Limit');
   if (r.mode === 'together') sel('Zeit zum Einordnen', 'placeSecs', PLACE_SECS, v => v + ' s');
-  if (r.mode === 'bingo') {
+  if (team) sel('Zeit zum Einigen', 'teamSecs', TEAM_SECS, v => v + ' s');
+  if (g === 'bingo') {
     seg('Gewinn', 'win', Object.entries(WIN_NAMES), true);
     seg('Titel und Künstler', 'check', [['exact', 'Eintippen'], ['fuzzy', 'Eintippen ungenau'], ['self', 'Selbst']], true);
-    sel('Zeit zum Antworten', 'answerSecs', [10, 15, 20, 30, 45, 60, 90], v => v + ' s');
+    if (!team) sel('Zeit zum Antworten', 'answerSecs', [10, 15, 20, 30, 45, 60, 90], v => v + ' s');
   }
   seg('Nach dem Aufdecken', 'auto', [[false, 'Selbst weiter'], [true, 'Automatisch']], true);
   // „Playlists“ steht direkt über der Zuteilung pro Spieler, zu der es gehört
   if (r.mode === 'turns') seg('Playlists', 'plMode', [['same', 'Für alle gleich'], ['each', 'Pro Spieler']], true);
   if (r.mode === 'turns' && r.plMode === 'each') drawPlChoice(box, validSelection());
-  if (r.mode === 'bingo') drawLevels(box);
+  if (g === 'bingo') drawLevels(box);
   const hints = {
     turns:'Wer dran ist, kann schon während des Songs einordnen. Sobald er bestätigt, wird aufgedeckt. Ein gleiches Jahr wie die Nachbarkarte zählt als richtig.' +
       (r.turnSecs ? ' Nach dem Song bleiben ' + r.turnSecs + ' Sekunden zum Einordnen, sonst ist die Karte weg.' : ''),
@@ -2124,6 +2180,9 @@ function renderHome(){
     solo:'Keine Regeln. Du ziehst Karten, hörst und drehst um.'
   };
   if (r.mode === 'turns' && r.plMode === 'each') hints.turns += ' Pro Spieler: Jeder bekommt nur Songs aus den Playlists, die du ihm zuteilst.';
+  hints.teams = 'Beide tippen geheim am eigenen Handy. Sobald beide getippt haben, seht ihr den Tipp des anderen und einigt euch. ' +
+    (g === 'bingo' ? 'Weiß einer den Titel und der andere den Künstler, ergänzen sich eure Antworten. ' : '') +
+    'Werdet ihr euch nicht einig, zählt der Tipp vom Chef der Runde. Der Chef wechselt jede Runde. Aufgedeckt wird nach dem Song, sobald alle Teams einig sind, spätestens nach ' + r.teamSecs + ' Sekunden.';
   hints.bingo += ' 2 oder 3 Songs laufen bei Aufgaben wie „Welcher Song ist älter?“.';
   if (r.auto) hints[r.mode] += ' Automatisch: 5 Sekunden nach dem Aufdecken startet die nächste Karte.';
   box.append(Object.assign(txt('p', 'muted small', hints[r.mode]), { style:'margin:.7rem 0 0' }));
@@ -2134,7 +2193,7 @@ function renderHome(){
   if (saved && (Array.isArray(saved.colors) || !MODES[saved.mode])) { store.del('match'); saved = null; }
   const rb = $('#resumeBtn');
   rb.hidden = !(saved && saved.phase !== 'over' && saved.deck && saved.deck.cards && saved.deck.cards.length);
-  if (!rb.hidden) rb.innerHTML = BTN_ICONS.play + 'Weiterspielen: ' + esc(MODES[saved.mode].name) + ', Runde ' + saved.round;
+  if (!rb.hidden) rb.innerHTML = BTN_ICONS.play + 'Weiterspielen: ' + esc(modeName(saved.mode, saved.team)) + ', Runde ' + saved.round;
   $('#dropResume').hidden = $('#resumeRow').hidden = rb.hidden;
   renderHostBox();
   renderMemBox();
@@ -2465,7 +2524,7 @@ async function ensureRoom(){
 async function openLobby(){
   wakeHold();
   show('lobby');
-  const mode = MODES[running() ? M.mode : rules().mode].name;
+  const mode = running() ? modeName(M.mode, M.team) : rulesName();
   $('#lobbyMode').textContent = running() ? 'Läuft gerade: ' + mode : 'Als Nächstes: ' + mode;
   $('#lobbyStart').textContent = running() ? 'Zurück zum Spiel' : mode + ' starten';
   $('#lobbySettings').hidden = running();
@@ -2547,8 +2606,9 @@ function drawLobby(){
   const self = selfActive() && onlineKeys().has(nameKey(selfPlay().name));
   $('#lobbyInfo').textContent = running() ? '' : self && on <= 1 ? 'Du bist schon drin. Sobald die anderen beigetreten sind, kannst du starten.' : !on ? 'Sobald jemand beigetreten ist, kannst du starten. Bis dahin kannst du in Ruhe alles einstellen.' : '';
   const t = $('#toLobby'); t.hidden = false; t.textContent = 'Raum ' + room.code + ' (' + on + ')';
-  const lv = $('#lobbyLevels'), mode = running() ? M.mode : rules().mode;
+  const lv = $('#lobbyLevels'), mode = running() ? M.mode : gameOf(rules()), team = !running() && rules().mode === 'teams';
   const each = mode === 'turns' && (running() ? !!M.plEach : rules().plMode === 'each');
+  drawTeams($('#lobbyTeams'), team && on > 0);
   lv.hidden = !on || !(mode === 'bingo' || each);
   if (!lv.hidden) { lv.innerHTML = ''; if (mode === 'bingo') drawLevels(lv); else drawPlChoice(lv, running() ? M.pool || [] : validSelection()); lv.firstChild.style.marginTop = '0'; }
 }
@@ -2674,7 +2734,7 @@ function renderAdmin(){
   const more = nb('', adminSheet, 'more'); more.innerHTML = BTN_ICONS.more; more.setAttribute('aria-label', 'Mehr für das Haupthandy');
   if (M.phase === 'over') {
     const b1 = txt('button', 'btn primary', 'Zurück in den Warteraum'); b1.type = 'button'; b1.onclick = endMatchToHome;
-    const b2 = txt('button', 'btn secondary', 'Nochmal spielen: ' + MODES[M.mode].name); b2.type = 'button'; b2.onclick = playAgain;
+    const b2 = txt('button', 'btn secondary', 'Nochmal spielen: ' + modeName(M.mode, M.team)); b2.type = 'button'; b2.onclick = playAgain;
     end.append(b1, b2);
   }
 }
@@ -2723,6 +2783,175 @@ function selfJoinSheet(){
   wrap.append(lab, inp, err, b); body.append(wrap); $('#peek').hidden = false;
 }
 
+/* ---------- Teams ----------
+   Einteilung vor dem Spiel: Wer dazukommt, landet bei jemandem, der noch allein ist, sonst in einem neuen Team.
+   Gespeichert je Warteraum als { Raumcode, Spieler → Teamnummer }. */
+const teamName = names => names.length < 3 ? names.join(' & ') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+const teamLvl = keys => keys.length && keys.every(k => levelOf(k) === 'adv') ? 'adv' : 'normal';
+function teamGroups(){
+  if (running() && M.team && M.tOrder) return M.tOrder.map(id => ({ id, keys:M.teams[id].keys, names:M.teams[id].keys.map(k => M.pl[k].name) }));
+  const seen = new Set(), ppl = playerList(room.players).filter(([, p]) => !seen.has(nameKey(p.name)) && seen.add(nameKey(p.name))).map(([, p]) => p.name);
+  const st = store.get('teams', null), old = st && st.room === room.code && st.map ? st.map : {}, map = {}, by = new Map();
+  const put = (n, name) => { map[nameKey(name)] = n; if (!by.has(n)) by.set(n, []); by.get(n).push(name); };
+  for (const name of ppl) { const n = Number(old[nameKey(name)]); if (n > 0) put(n, name); }
+  for (const name of ppl) {
+    if (map[nameKey(name)]) continue;
+    const alone = [...by.entries()].sort((a, b) => a[0] - b[0]).find(([, v]) => v.length === 1);
+    let n = 1; while (by.has(n)) n++;
+    put(alone ? alone[0] : n, name);
+  }
+  if (room.code && JSON.stringify(map) !== JSON.stringify(old)) store.set('teams', { room:room.code, map });
+  return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([n, names]) => ({ id:'T' + n, n, names, keys:names.map(nameKey) }));
+}
+function saveTeams(map){
+  store.set('teams', { room:room.code, map });
+  if (!$('#home').hidden) renderHome();
+  if (!$('#lobby').hidden) drawLobby();
+  pushState();
+}
+function mixTeams(){
+  const keys = shuffle(teamGroups().flatMap(g => g.keys));
+  saveTeams(Object.fromEntries(keys.map((k, i) => [k, Math.floor(i / 2) + 1])));
+}
+function drawTeams(box, on){
+  box.hidden = !on; box.innerHTML = '';
+  if (!on) return;
+  const groups = teamGroups(), n = groups.reduce((a, g) => a + g.keys.length, 0);
+  const head = el('div', 'boxhead'); head.append(txt('h2', '', 'Teams'));
+  if (n > 2 && !running()) { const b = txt('button', 'nav sm', 'Neu mischen'); b.type = 'button'; b.onclick = mixTeams; head.append(b); }
+  box.append(head);
+  if (!n) { box.append(Object.assign(txt('p', 'muted small', 'Sobald Spieler im Warteraum sind, teilst du hier die Teams ein.'), { style:'margin:-.3rem 0 0' })); return; }
+  groups.forEach((g, i) => {
+    const row = el('div', 'teamrow'), ppl = el('div', 'people');
+    g.names.forEach((name, j) => {
+      const b = el('button', 'person', ava(name) + '<span>' + esc(name) + '</span>'); b.type = 'button'; b.disabled = running();
+      b.setAttribute('aria-label', name + ' in ein anderes Team setzen'); b.onclick = () => teamSheet(g.keys[j], name); ppl.append(b);
+    });
+    row.append(txt('span', 'tnr', 'Team ' + (i + 1)), ppl); box.append(row);
+  });
+  if (running()) return;
+  box.append(Object.assign(txt('p', 'muted small', groups.length < 2 ? 'Bisher gibt es nur ein Team, also noch keinen Gegner.' : 'Tippe auf einen Namen, um ihn in ein anderes Team zu setzen.'), { style:'margin:.7rem 0 0' }));
+}
+function teamSheet(key, name){
+  const groups = teamGroups(), mine = groups.find(g => g.keys.includes(key)); if (!mine) return;
+  const map = Object.fromEntries(groups.flatMap(g => g.keys.map(k => [k, g.n])));
+  $('#peekTitle').textContent = name + ' spielt mit …';
+  const body = $('#peekBody'), lb = el('div', 'box picklist'); body.innerHTML = ''; lb.style.marginTop = '0'; body.append(lb);
+  const row = (label, sub, fn) => { const b = el('button', 'pick'); b.type = 'button'; b.append(txt('span', 'pn', label), txt('span', 'pt', sub)); b.onclick = () => { $('#peek').hidden = true; fn(); }; lb.append(b); };
+  for (const g of groups) if (g !== mine) g.names.forEach((other, j) => {
+    // Tauschen: „name“ kommt zu „other“, dafür wechselt der bisherige Partner von „other“ ins alte Team
+    const ok = g.keys[j], rest = g.keys.filter(k => k !== ok);
+    row(other, rest.length === 1 ? 'tauscht mit ' + g.names[g.keys.indexOf(rest[0])] : rest.length ? 'Team wird größer' : 'ist noch allein',
+      () => { map[key] = g.n; if (rest.length === 1) map[rest[0]] = mine.n; saveTeams(map); });
+  });
+  for (const g of groups) if (g !== mine && g.keys.length === 2) row(teamName(g.names), 'zu dritt', () => { map[key] = g.n; saveTeams(map); });
+  if (mine.keys.length > 1) row('Niemandem', 'spielt allein', () => { let n = 1; while (groups.some(g => g.n === n)) n++; map[key] = n; saveTeams(map); });
+  if (!lb.firstChild) lb.append(txt('p', 'muted', 'Es gibt noch kein anderes Team.'));
+  $('#peek').hidden = false;
+}
+/* Im Spiel: Eine Einheit ist ein Spieler oder, mit M.team, ein Team. Zeitstrahl, Bingokarte und Wertung hängen immer an der Einheit. */
+const units = () => M.team ? M.teams : M.pl;
+const unitOrder = () => M.team ? M.tOrder : M.order;
+function unitsOn(){
+  const on = onlineKeys();
+  return M && M.team ? new Set((M.tOrder || []).filter(id => M.teams[id].keys.some(k => on.has(k)))) : on;
+}
+function dealUnit(u){
+  if (M.mode === 'together') { if (!M.startCard) M.startCard = takeCard(); if (M.startCard) u.line = [lineCard(M.startCard)]; }
+  if (M.mode === 'bingo') { Object.assign(u, dealCard()); u.marks = Array(25).fill(false); }
+}
+function addTeam(id, keys){
+  const t = M.teams[id] = { ...newPlayer('', ''), keys:[...keys], cap:null, open:false, settled:false, how:null, same:0, by:null };
+  t.lvl = teamLvl(keys); dealUnit(t); M.tOrder.push(id);
+  return t;
+}
+// Teams an die Spieler im Raum anpassen: neue Spieler kommen zu jemandem, der allein ist, leere Teams fallen raus
+function syncTeams(){
+  let changed = false;
+  if (!M.tOrder) {
+    M.teams = {}; M.tOrder = [];
+    for (const g of teamGroupsFor()) { addTeam(g.id, g.keys); for (const k of g.keys) M.pl[k].tm = g.id; }
+    changed = true;
+  }
+  for (const id of [...M.tOrder]) {
+    const t = M.teams[id], keep = t.keys.filter(k => M.pl[k]);
+    if (keep.length === t.keys.length) continue;
+    t.keys = keep; changed = true;
+    if (!keep.length) { dropUnit(id); delete M.teams[id]; M.tOrder = M.tOrder.filter(x => x !== id); continue; }
+    if (!keep.includes(t.cap)) t.cap = keep[0];
+  }
+  for (const k of M.order) {
+    const p = M.pl[k]; if (p.tm && M.teams[p.tm]) continue;
+    let id = M.tOrder.find(x => M.teams[x].keys.length === 1);
+    if (id) M.teams[id].keys.push(k);
+    else { let n = 1; while (M.teams['T' + n]) n++; id = 'T' + n; addTeam(id, [k]); }
+    p.tm = id; changed = true;
+  }
+  for (const t of Object.values(M.teams)) { t.name = teamName(t.keys.map(k => M.pl[k].name)); if (!t.cap) t.cap = t.keys[0]; if (tipping()) settleTeam(t); }
+  return changed;
+}
+// Beim Spielstart gilt die Einteilung aus dem Warteraum
+function teamGroupsFor(){ const m = M; M = null; try { return teamGroups().map(g => ({ ...g, keys:g.keys.filter(k => m.pl[k]) })).filter(g => g.keys.length); } finally { M = m; } }
+const tipping = () => !!M && !M.revealed && ['playing', 'placing', 'answering'].includes(M.phase);
+/* Tipps zusammenführen. Gleich = alle haben dasselbe. Beim Bingo dürfen sich Antworten ergänzen: einer weiß den Titel, der andere den Künstler. */
+function mergeTips(tips){
+  if (tips.some(t => !t)) return null;
+  if (tips[0].gap !== undefined) return tips.every(t => t.gap === tips[0].gap) ? { tip:tips[0], same:true } : null;
+  const filled = tips.map(t => Object.entries(t.ans || {}).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ''));
+  const ans = {};
+  for (const f of filled) for (const [k, v] of f) {
+    if (ans[k] === undefined) ans[k] = v;
+    else if ((canon(ans[k]) || String(ans[k])) !== (canon(v) || String(v))) return null;
+  }
+  return { tip:{ ans }, same:filled.every(f => f.length === Object.keys(ans).length) };
+}
+function applyTip(t, tip, how, by){
+  if (tip.gap !== undefined) t.placed = tip.gap; else { t.ans = tip.ans; t.answered = true; }
+  Object.assign(t, { settled:true, how, by:by || null });
+  if (how === 'instant') t.same++;
+}
+function settleTeam(t, by){
+  if (t.settled) return;
+  const ps = t.keys.map(k => M.pl[k]);
+  if (!ps.length || ps.some(p => !p.tip)) return;
+  const fresh = !t.open, m = mergeTips(ps.map(p => p.tip));
+  if (fresh) { t.open = true; for (const p of ps) p.first = p.tip; }
+  if (m) applyTip(t, m.tip, ps.length === 1 ? 'solo' : !m.same ? 'merge' : fresh ? 'instant' : 'agreed', by);
+}
+// Zeit um: Wer sich nicht geeinigt hat, spielt mit dem Tipp vom Chef der Runde. Hat nur einer getippt, zählt der.
+function decideTeams(){
+  for (const t of Object.values(M.teams)) {
+    if (t.settled) continue;
+    const have = t.keys.filter(k => M.pl[k].tip); if (!have.length) continue;
+    const k = have.includes(t.cap) ? t.cap : have[0];
+    applyTip(t, M.pl[k].tip, have.length === 1 && t.keys.length > 1 ? 'one' : t.keys.length === 1 ? 'solo' : 'cap', k);
+  }
+}
+function teamTip(k, p, tip, sure){
+  const t = M.teams[p.tm];
+  if (!t || t.settled || (M.tie && !M.tie.includes(p.tm))) return;
+  p.tip = tip; p.sure = [0, 1, 2].includes(Number(sure)) ? Number(sure) : 1;
+  settleTeam(t, k);
+  saveMatch(); pushState(); renderMatch(); checkAllDone();
+}
+// Wer im Team hatte mit seinem ersten Tipp recht?
+function firstRights(t){
+  const c = M.cards[0], y = parseInt(c.year, 10);
+  return t.keys.filter(k => {
+    const f = M.pl[k] && (M.pl[k].first || M.pl[k].tip); if (!f) return false;
+    return f.gap !== undefined ? placeOk(t.line, f.gap, y) : evalTask(taskFor(t), M.check, f.ans, M.cards, null).ok === true;
+  });
+}
+// Einheit (Spieler oder Team) ist raus: Stechen und Sieger anpassen
+function dropUnit(k){
+  if (M.tie) {
+    M.tie = M.tie.filter(x => x !== k);
+    if (M.tie.length === 1) { M.winners = [...M.tie]; M.tie = null; M.phase = 'over'; M.tieWin = true; stopClip(); M.timer = null; }
+    else if (!M.tie.length) M.tie = null;
+  }
+  M.winners = M.winners.filter(x => x !== k);
+}
+
 /* ---------- Spielablauf am Haupthandy ---------- */
 let M = null;
 let tickT = null;
@@ -2734,8 +2963,8 @@ const newPlayer = (name, k) => ({ name, lvl:levelOf(k), line:[], placed:null, re
 const lineCard = c => ({ y:parseInt(c.year, 10), t:c.title, a:c.artist });
 const taskFor = p => M && M.tasks ? M.tasks[p && p.lvl === 'adv' ? 'adv' : 'normal'] : null;
 function levelsInPlay(){
-  const on = onlineKeys();
-  const s = new Set(Object.entries(M.pl).filter(([k]) => on.has(k)).map(([, p]) => p.lvl === 'adv' ? 'adv' : 'normal'));
+  const on = unitsOn();
+  const s = new Set(Object.entries(units()).filter(([k]) => on.has(k)).map(([, p]) => p.lvl === 'adv' ? 'adv' : 'normal'));
   return s.size ? [...s].sort().reverse() : ['normal'];
 }
 // k: für wen die Karte ist. Bei „Playlists pro Spieler“ kommen nur Songs aus seinen Playlists.
@@ -2779,26 +3008,21 @@ function syncPlayers(){
       if (['loading', 'playing', 'placing'].includes(M.phase)) { stopClip(); M.phase = 'ready'; M.revealed = false; M.cards = []; M.timer = null; M.round = Math.max(0, M.round - 1); }
     }
     if (M.lastTurn === k) M.lastTurn = null;
-    if (M.tie) {
-      M.tie = M.tie.filter(x => x !== k);
-      if (M.tie.length === 1) { M.winners = [...M.tie]; M.tie = null; M.phase = 'over'; M.tieWin = true; stopClip(); M.timer = null; }
-      else if (!M.tie.length) M.tie = null;
-    }
+    if (!M.team) dropUnit(k);
     delete M.pl[k];
     M.order = M.order.filter(x => x !== k);
-    M.winners = M.winners.filter(x => x !== k);
     changed = true;
   }
   for (const [, info] of playerList(room.players)) {
     const k = nameKey(info.name);
     if (M.pl[k]) continue;
     const p = M.pl[k] = newPlayer(info.name, k);
-    if (M.mode === 'together') { if (!M.startCard) M.startCard = takeCard(); if (M.startCard) p.line = [lineCard(M.startCard)]; }
+    if (!M.team) dealUnit(p);
     if (M.mode === 'turns') { const c = takeCard(k); if (c) p.line = [lineCard(c)]; }
-    if (M.mode === 'bingo') { Object.assign(p, dealCard()); p.marks = Array(25).fill(false); }
     M.order.push(k); changed = true;
   }
   if (M.mode === 'turns' && !M.turn && M.order.length && M.phase !== 'loading') { M.turn = nextTurn(M.order[0], true); changed = true; }
+  if (M.team && M.order.length && syncTeams()) changed = true;
   if (changed) { saveMatch(); pushState(); }
   renderMatch();
   checkAllDone();
@@ -2817,7 +3041,8 @@ async function startMatch(){
   const r = rules(), ids = validSelection();
   if (!ids.length) { toast('Wähle unter Musik zuerst mindestens eine Playlist.'); return; }
   activateSdk();
-  M = { mode:r.mode, phase:'loading', round:0, target:r.target, placeSecs:r.placeSecs, turnSecs:r.turnSecs, answerSecs:r.answerSecs, win:r.win, check:r.check, auto:r.auto,
+  const team = r.mode === 'teams';
+  M = { mode:gameOf(r), team, phase:'loading', round:0, target:r.target, placeSecs:team ? r.teamSecs : r.placeSecs, turnSecs:r.turnSecs, answerSecs:team ? r.teamSecs : r.answerSecs, win:r.win, check:r.check, auto:r.auto,
         plEach:r.mode === 'turns' && r.plMode === 'each', pool:ids,
         colors:{ normal:colorTasks('normal').map(id => taskById(id)), adv:colorTasks('adv').map(id => taskById(id)) }, tasks:null,
         deck:{ cards:[], pos:0 }, pl:{}, order:[], turn:null, lastTurn:null, cards:[], songIdx:0,
@@ -2868,31 +3093,33 @@ async function startMatch(){
 /* Übersicht vor dem Spielstart: Modus, Ziel, Spieler. Läuft am Haupthandy und auf den Spielerhandys. */
 const INTRO_MS = typeof window.PQ_INTRO_MS === 'number' ? window.PQ_INTRO_MS : 6000;
 function introData(r){
-  const seen = new Set();
-  const ppl = r.mode === 'solo' ? [] : playerList(room.players).filter(([, p]) => p.online !== false && !seen.has(nameKey(p.name)) && seen.add(nameKey(p.name)))
-    .map(([, p]) => ({ n:p.name, l:r.mode === 'bingo' && levelOf(nameKey(p.name)) === 'adv' ? 1 : 0 }));
+  const seen = new Set(), g = gameOf(r), team = r.mode === 'teams';
+  const ppl = r.mode === 'solo' ? [] : team ? teamGroups().map(t => ({ n:teamName(t.names), m:t.names, l:g === 'bingo' && teamLvl(t.keys) === 'adv' ? 1 : 0 }))
+    : playerList(room.players).filter(([, p]) => p.online !== false && !seen.has(nameKey(p.name)) && seen.add(nameKey(p.name)))
+    .map(([, p]) => ({ n:p.name, l:g === 'bingo' && levelOf(nameKey(p.name)) === 'adv' ? 1 : 0 }));
   const goal = [];
-  if (r.mode === 'turns' || r.mode === 'together') goal.push(['big', 'Ziel: ' + r.target + ' Karten']);
-  if (r.mode === 'bingo') goal.push(['big', 'Ziel: ' + WIN_NAMES[r.win]]);
-  goal.push(['', hearFor(r.mode) + ' s Hörzeit']);
-  if (r.mode === 'bingo') goal.push(['', hearMulti() + ' s pro Song bei 2 oder 3 Songs']);
-  if (r.mode === 'turns') goal.push(['', r.turnSecs ? r.turnSecs + ' s zum Einordnen' : 'Einordnen ohne Zeitlimit']);
-  if (r.mode === 'together') goal.push(['', r.placeSecs + ' s zum Einordnen']);
-  if (r.mode === 'bingo') goal.push(['', r.answerSecs + ' s zum Antworten']);
+  if (g === 'turns' || g === 'together') goal.push(['big', 'Ziel: ' + r.target + ' Karten']);
+  if (g === 'bingo') goal.push(['big', 'Ziel: ' + WIN_NAMES[r.win]]);
+  goal.push(['', hearFor(g) + ' s Hörzeit']);
+  if (g === 'bingo') goal.push(['', hearMulti() + ' s pro Song bei 2 oder 3 Songs']);
+  if (g === 'turns') goal.push(['', r.turnSecs ? r.turnSecs + ' s zum Einordnen' : 'Einordnen ohne Zeitlimit']);
+  if (team) goal.push(['', r.teamSecs + ' s zum Einigen']);
+  else if (g === 'together') goal.push(['', r.placeSecs + ' s zum Einordnen']);
+  else if (g === 'bingo') goal.push(['', r.answerSecs + ' s zum Antworten']);
   const mem = memActive();
   if (mem) goal.push(['', 'Gedächtnis: ' + mem.name]);
-  return { mode:r.mode, goal, ppl, ms:INTRO_MS };
+  return { mode:g, team, goal, ppl, ms:INTRO_MS };
 }
 const ARM = '<svg class="arm" viewBox="0 0 80 150" aria-hidden="true"><circle cx="58" cy="21" r="17" fill="#4B3B56"/><circle cx="58" cy="21" r="10.500" fill="#8C7A98"/><path d="M58 21 52 88 26 124" fill="none" stroke="#E9E1ED" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path d="m31 113-15 17a4 4 0 0 0 0 5l6 5a4 4 0 0 0 5-1l13-18z" fill="#FBF6FC"/></svg>';
 function introHtml(d){
   const ppl = d.ppl || [], turns = d.mode === 'turns';
   const chips = d.mode === 'solo' ? '<span class="ipp" style="--i:0">Nur du am Haupthandy</span>'
-    : ppl.map((p, i) => '<span class="ipp' + (turns && !i ? ' first' : '') + '" style="--i:' + i + '">' + ava(p.n) + esc(p.n) +
+    : ppl.map((p, i) => '<span class="ipp' + (turns && !i ? ' first' : '') + '" style="--i:' + i + '">' + (p.m ? avas(p.m) : ava(p.n)) + esc(p.n) +
         (turns && !i ? ' <small>fängt an</small>' : p.l ? ' <small>Fortg.</small>' : '') + '</span>').join('');
   return '<div class="introcard" style="--ms:' + Math.max(400, d.ms || 6000) + 'ms">' +
     '<div class="ivinyl"><div class="record"></div><div class="ilab">P</div>' + ARM + '</div>' +
     '<p class="ikick">Gleich geht’s los</p>' +
-    '<h2 class="imode">' + esc(MODES[d.mode].name) + '</h2>' +
+    '<h2 class="imode">' + esc(modeName(d.mode, d.team)) + '</h2>' +
     '<div class="igoal">' + (d.goal || []).map(([c, t]) => '<span' + (c ? ' class="' + c + '"' : '') + '>' + esc(t) + '</span>').join('') + '</div>' +
     '<div class="ippl">' + chips + '</div>' +
     '<div class="ibar"><i></i></div><div class="imsg"><span>Playlists werden gemischt …</span><span>Karten werden verteilt …</span><span>Plattenspieler läuft warm …</span></div></div>';
@@ -2931,8 +3158,8 @@ function startTick(){ if (!tickT) tickT = setInterval(tick, 200); }
 function autoReady(){
   if (!M || !M.auto || M.phase !== 'reveal' || M.timer || M.paused) return false;
   if (M.mode === 'bingo') {
-    const on = onlineKeys();
-    return !Object.entries(M.pl).some(([k, p]) => on.has(k) && (p.result === 'pending' || (p.canMark !== null && p.canMark !== undefined)));
+    const on = unitsOn();
+    return !Object.entries(units()).some(([k, p]) => on.has(k) && (p.result === 'pending' || (p.canMark !== null && p.canMark !== undefined)));
   }
   return true;
 }
@@ -2978,7 +3205,12 @@ async function drawRound(){
   stopClip(true);
   clearPause();
   M.round++; M.revealed = false; M.newCard = null; M.songIdx = 0; M.timer = null; M.lastTurn = null; M.gap = false; M.ready = {};
-  for (const p of Object.values(M.pl)) {
+  if (M.team) {
+    for (const p of Object.values(M.pl)) Object.assign(p, { tip:null, first:null, sure:1 });
+    // Der Chef wechselt jede Runde
+    for (const t of Object.values(M.teams)) Object.assign(t, { open:false, settled:false, how:null, by:null, firstRight:[], cap:t.keys[(M.round - 1) % t.keys.length] });
+  }
+  for (const p of Object.values(units())) {
     Object.assign(p, { placed:null, result:null, almost:false, ans:null, self:null, answered:false, said:'' });
     if (p.lvlNext) { p.lvl = p.lvlNext; delete p.lvlNext; }
   }
@@ -3097,10 +3329,12 @@ function clearPause(){ if (M) M.paused = null; pausedMusic = null; }
 
 // Bingo: aufgedeckt wird, sobald alle mit Eingabefeld geantwortet haben. Zeitstrahl gleichzeitig wartet immer auf das Ende der Zeit.
 function checkAllDone(){
-  if (!M || M.revealed || M.mode !== 'bingo' || M.phase !== 'answering') return;
-  const on = onlineKeys();
-  const need = Object.entries(M.pl).filter(([k, p]) => on.has(k) && needsInput(taskFor(p), M.check));
-  if (need.length && need.every(([, p]) => p.answered)) reveal();
+  if (!M || M.revealed) return;
+  // Teams: Einig heißt fest. Nach dem Song wird aufgedeckt, sobald alle verbundenen Teams einig sind.
+  if (M.team ? !['placing', 'answering'].includes(M.phase) : M.mode !== 'bingo' || M.phase !== 'answering') return;
+  const on = unitsOn();
+  const need = Object.entries(units()).filter(([k, p]) => on.has(k) && (M.mode === 'bingo' ? needsInput(taskFor(p), M.check) : !M.tie || M.tie.includes(k)));
+  if (need.length && need.every(([, p]) => M.team ? p.settled : p.answered)) reveal();
 }
 /* Spielt das Haupthandy mit (Zeitstrahl gleichzeitig, Bingo): Weiter geht es, wenn alle verbundenen Spieler „Weiter“ getippt haben */
 function checkReady(){
@@ -3120,15 +3354,17 @@ function reveal(){
   if (M.phase === 'loading' || (M.phase === 'playing' && M.mode !== 'turns')) stopClip(M.phase === 'playing' && keepRun());
   clearPause();
   M.timer = null; M.gap = false; M.revealed = true; M.phase = 'reveal'; M.ready = {};
+  if (M.team) decideTeams();
   M.tieBefore = M.tie ? [...M.tie] : null;
-  scoreRound(M.mode === 'turns' ? [M.turn] : M.tie ? [...M.tie] : Object.keys(M.pl));
+  scoreRound(M.mode === 'turns' ? [M.turn] : M.tie ? [...M.tie] : Object.keys(units()));
   saveMatch(); pushState(); renderMatch();
 }
 function scoreRound(keys){
   const c = M.cards[0], y = parseInt(c.year, 10);
+  if (M.team) for (const k of keys) { const t = M.teams[k]; if (t) t.firstRight = firstRights(t); }
   if (M.mode === 'turns' || M.mode === 'together') {
     for (const k of keys) {
-      const p = M.pl[k]; if (!p) continue;
+      const p = units()[k]; if (!p) continue;
       if (p.placed === null) { p.result = M.mode === 'turns' ? 'wrong' : null; continue; }
       p.result = placeOk(p.line, p.placed, y) ? 'right' : 'wrong';
       if (p.result === 'right') { p.line.push(lineCard(c)); p.line.sort((a, b) => a.y - b.y); }
@@ -3136,18 +3372,18 @@ function scoreRound(keys){
     M.newCard = lineCard(c);
     if (M.mode === 'together' && M.tie) {
       // Stechen: gewonnen hat, wer als Einziger richtig liegt. Liegen mehrere richtig, spielen nur noch diese weiter.
-      const right = M.tie.filter(k => M.pl[k] && M.pl[k].result === 'right');
+      const right = M.tie.filter(k => units()[k] && units()[k].result === 'right');
       if (right.length === 1) { M.winners = right; M.tie = null; M.phase = 'over'; M.tieWin = true; }
       else { if (right.length > 1) M.tie = right; M.winners = []; }
     } else {
-      const won = Object.entries(M.pl).filter(([, p]) => p.line.length >= M.target).map(([k]) => k);
+      const won = Object.entries(units()).filter(([, p]) => p.line.length >= M.target).map(([k]) => k);
       if (M.mode === 'together' && won.length > 1) { M.tie = won; M.winners = []; }
       else { M.winners = won; if (won.length) M.phase = 'over'; }
     }
   }
   if (M.mode === 'bingo') {
     for (const k of keys) {
-      const p = M.pl[k]; if (!p) continue;
+      const p = units()[k]; if (!p) continue;
       if (!p.answered && needsInput(taskFor(p), M.check)) { p.result = null; continue; }
       settleBingo(p);
     }
@@ -3184,7 +3420,7 @@ function soloFlip(){ if (M && M.phase === 'stopped') { M.phase = 'reveal'; M.rev
 // Letztes fertiges Spiel, die Mitspieler sehen es im Warteraum
 let lastGame = null;
 function rememberGame(){
-  if (M && M.phase === 'over' && M.mode !== 'solo' && M.winners.length) lastGame = { mode:M.mode, winners:M.winners.map(k => (M.pl[k] && M.pl[k].name) || '').filter(Boolean) };
+  if (M && M.phase === 'over' && M.mode !== 'solo' && M.winners.length) lastGame = { mode:M.mode, team:!!M.team, winners:M.winners.map(k => (units()[k] && units()[k].name) || '').filter(Boolean) };
 }
 async function endMatchToHome(){
   if (running() && !(await ask('Spiel wirklich beenden? Der Spielstand wird gelöscht.' + (room.code && M.mode !== 'solo' ? ' Die Mitspieler kommen zurück in den Warteraum.' : ''), 'Spiel beenden'))) return;
@@ -3244,9 +3480,9 @@ function rescore(old){
   const wasReady = M.phase === 'ready';
   if (M.mode === 'turns' || M.mode === 'together') {
     const oc = old[0], oy = parseInt(oc.year, 10);
-    const keys = M.mode === 'turns' ? [wasReady ? M.lastTurn : M.turn].filter(Boolean) : Object.keys(M.pl);
+    const keys = M.mode === 'turns' ? [wasReady ? M.lastTurn : M.turn].filter(Boolean) : Object.keys(units());
     for (const k of keys) {
-      const p = M.pl[k];
+      const p = units()[k];
       if (!p || p.result !== 'right') continue;
       const i = p.line.findIndex(c => c.t === oc.title && c.a === oc.artist && c.y === oy);
       if (i >= 0) p.line.splice(i, 1);
@@ -3257,12 +3493,12 @@ function rescore(old){
     if (wasReady && M.phase !== 'over') M.phase = 'ready';
     return;
   }
-  for (const p of Object.values(M.pl)) {
+  for (const p of Object.values(units())) {
     if (p.markRound === M.round && p.markIdx !== null && p.markIdx !== undefined) { p.marks[p.markIdx] = false; p.markIdx = null; }
     if (p.result) p.canMark = null;
   }
-  scoreRound(Object.keys(M.pl).filter(k => M.pl[k].result));
-  M.winners = M.order.filter(k => M.pl[k] && bingoWon(M.pl[k].marks, M.win));
+  scoreRound(Object.keys(units()).filter(k => units()[k].result));
+  M.winners = unitOrder().filter(k => units()[k] && bingoWon(units()[k].marks, M.win));
   M.phase = M.winners.length ? 'over' : 'reveal';
 }
 
@@ -3278,6 +3514,9 @@ function onActions(all){
   }
 }
 function handleAction(k, p, a){
+  // u: Spieler oder sein Team. Antworten und Felder gehören im Team-Modus dem Team.
+  const uk = M.team ? p.tm : k, u = M.team ? M.teams[p.tm] : p;
+  if (!u) return;
   if (a.t === 'draw') {
     if (M.mode !== 'turns' || a.round !== M.round) return;
     // Nach dem Aufdecken darf der Nächste sofort selbst ziehen, ohne dass am Haupthandy jemand „Weiter“ tippt.
@@ -3298,9 +3537,9 @@ function handleAction(k, p, a){
   }
   if (a.t === 'ready') {
     if (M.mode === 'turns' || a.round !== M.round || M.paused || !['ready', 'reveal'].includes(M.phase)) return;
-    if (M.phase === 'reveal' && p.result === 'pending') return;
+    if (M.phase === 'reveal' && u.result === 'pending') return;
     // Richtig getippt, aber kein Feld befüllt: nur mit „Trotzdem weiter“. Das Feld verfällt dann für diese Runde.
-    if (M.phase === 'reveal' && p.canMark !== null && p.canMark !== undefined) { if (!a.skipMark) return; p.canMark = null; }
+    if (M.phase === 'reveal' && u.canMark !== null && u.canMark !== undefined) { if (!a.skipMark) return; u.canMark = null; }
     M.ready = { ...(M.ready || {}), [k]:true };
     saveMatch(); pushState(); renderMatch(); checkReady();
     return;
@@ -3309,28 +3548,30 @@ function handleAction(k, p, a){
     if (!['placing', 'playing'].includes(M.phase) || a.round !== M.round || M.revealed) return;
     if (M.mode === 'turns' && M.turn !== k) return;
     if (M.mode !== 'turns' && M.mode !== 'together') return;
-    if (M.tie && !M.tie.includes(k)) return;
-    const g = Number(a.gap); if (!(g >= 0 && g <= p.line.length)) return;
+    if (M.tie && !M.tie.includes(uk)) return;
+    const g = Number(a.gap); if (!(g >= 0 && g <= u.line.length)) return;
+    if (M.team) { teamTip(k, p, { gap:g }, a.sure); return; }
     p.placed = g; saveMatch();
     if (M.mode === 'turns') reveal(); else { pushState(); renderMatch(); }
     return;
   }
   if (a.t === 'answer') {
     if (M.mode !== 'bingo' || a.round !== M.round || M.revealed) return;
+    if (M.team) { if (tipping()) teamTip(k, p, { ans:a.ans || {} }, a.sure); return; }
     p.ans = a.ans || {}; p.answered = true; saveMatch(); pushState(); renderMatch(); checkAllDone();
     return;
   }
   if (a.t === 'self') {
-    if (M.mode !== 'bingo' || a.round !== M.round || p.result !== 'pending') return;
-    p.self = a.self || {}; settleBingo(p); saveMatch(); pushState(); renderMatch();
+    if (M.mode !== 'bingo' || a.round !== M.round || u.result !== 'pending') return;
+    u.self = a.self || {}; settleBingo(u); saveMatch(); pushState(); renderMatch();
     return;
   }
   if (a.t === 'mark') {
-    if (M.mode !== 'bingo' || p.canMark === null || p.canMark === undefined) return;
+    if (M.mode !== 'bingo' || u.canMark === null || u.canMark === undefined) return;
     const i = Number(a.idx);
-    if (!(i >= 0 && i < 25) || p.grid[i] !== p.canMark || p.marks[i]) return;
-    p.marks[i] = true; p.canMark = null; p.markIdx = i; p.markRound = M.round;
-    if (bingoWon(p.marks, M.win)) { if (!M.winners.includes(k)) M.winners.push(k); M.phase = 'over'; M.timer = null; }
+    if (!(i >= 0 && i < 25) || u.grid[i] !== u.canMark || u.marks[i]) return;
+    u.marks[i] = true; u.canMark = null; u.markIdx = i; u.markRound = M.round;
+    if (bingoWon(u.marks, M.win)) { if (!M.winners.includes(uk)) M.winners.push(uk); M.phase = 'over'; M.timer = null; }
     saveMatch(); pushState(); renderMatch();
   }
 }
@@ -3339,21 +3580,28 @@ function handleAction(k, p, a){
 function pushState(){
   if (!room.code || !FB.uid) return;
   if (!M) {
-    const r = rules(), lobby = { phase:'lobby', mode:r.mode, last:lastGame, kicked:room.kicked, legend:{ normal:colorTasks('normal').map(id => taskById(id).name), adv:colorTasks('adv').map(id => taskById(id).name) }, levels:levels() };
+    const r = rules(), lobby = { phase:'lobby', mode:gameOf(r), team:r.mode === 'teams', last:lastGame, kicked:room.kicked, legend:{ normal:colorTasks('normal').map(id => taskById(id).name), adv:colorTasks('adv').map(id => taskById(id).name) }, levels:levels() };
+    if (lobby.team) lobby.teams = teamGroups().map(g => ({ keys:g.keys, names:g.names }));
     const pool = validSelection();
     if (r.mode === 'turns' && r.plMode === 'each' && pool.length) lobby.pls = Object.fromEntries([...onlineKeys()].map(k => [k, plFor(k, pool).map(plName)]));
     FB.set('rooms/' + room.code + '/state', JSON.parse(JSON.stringify(lobby))).catch(() => {}); return;
   }
   const open = M.revealed || M.phase === 'over';
-  const pl = {};
-  for (const [k, p] of Object.entries(M.pl)) {
-    pl[k] = { name:p.name, lvl:p.lvl || 'normal', line:p.line, placed:p.placed !== null, answered:!!p.answered, result:p.result || null, almost:open ? !!p.almost : false,
+  const pub = p => ({ name:p.name, lvl:p.lvl || 'normal', line:p.line, placed:p.placed !== null, answered:!!p.answered, result:p.result || null, almost:open ? !!p.almost : false,
               gap:open && p.placed !== null ? p.placed : null, said:open ? (p.said || '') : '',
-              grid:p.grid || null, cardNo:p.cardNo === undefined ? null : p.cardNo, marks:p.marks || null, canMark:p.canMark === undefined ? null : p.canMark, ready:!!(M.ready && M.ready[k]) };
+              grid:p.grid || null, cardNo:p.cardNo === undefined ? null : p.cardNo, marks:p.marks || null, canMark:p.canMark === undefined ? null : p.canMark });
+  const ready = k => !!(M.ready && M.ready[k]), pl = {};
+  for (const [k, p] of Object.entries(M.pl)) pl[k] = M.team ? { name:p.name, tm:p.tm || null, placed:!!p.tip, ready:ready(k) } : { ...pub(p), ready:ready(k) };
+  let teams = null;
+  if (M.team && M.teams) {
+    teams = {};
+    // Die Tipps der Partner gehen erst raus, wenn beide getippt haben
+    for (const [id, u] of Object.entries(M.teams)) teams[id] = { ...pub(u), keys:u.keys, cap:u.cap, open:!!u.open, settled:!!u.settled, how:u.how, by:u.by, same:u.same, firstRight:open ? u.firstRight || [] : [],
+      tips:u.open || open ? Object.fromEntries(u.keys.filter(k => M.pl[k] && M.pl[k].tip).map(k => [k, { ...M.pl[k].tip, sure:M.pl[k].sure }])) : null };
   }
   const t = M.timer;
   const st = {
-    mode:M.mode, phase:M.phase, round:M.round, target:M.target || 0, win:M.win, check:M.check, auto:!!M.auto, paused:M.paused ? (M.paused.t || { kind:'none', total:1, left:0 }) : null,
+    mode:M.mode, team:!!M.team, teams, tOrder:M.team ? M.tOrder || [] : null, phase:M.phase, round:M.round, target:M.target || 0, win:M.win, check:M.check, auto:!!M.auto, paused:M.paused ? (M.paused.t || { kind:'none', total:1, left:0 }) : null,
     turn:M.turn || null, lastTurn:M.lastTurn || null, order:M.order, tie:M.tie || null, tieWin:!!M.tieWin,
     next:M.mode === 'turns' && M.turn ? nextTurn(M.turn, false) : null,
     legend:{ normal:M.colors.normal.map(t => t.name), adv:M.colors.adv.map(t => t.name) }, songIdx:M.songIdx || 0, songs:M.cards.length, gap:!!M.gap, self:selfActive(),
@@ -3464,9 +3712,9 @@ const CROWN = '<svg class="crown" viewBox="-6 -2 132 92" aria-hidden="true"><pat
   '<rect x="10" y="68" width="100" height="16" rx="5" fill="#F2B400"/><circle cx="4" cy="22" r="7" fill="#FF4F97"/><circle cx="60" cy="8" r="8" fill="#FF4F97"/><circle cx="116" cy="22" r="7" fill="#FF4F97"/>' +
   '<circle cx="36" cy="76" r="4" fill="#5B9BFF"/><circle cx="60" cy="76" r="4" fill="#4ED18A"/><circle cx="84" cy="76" r="4" fill="#A77BFF"/></svg>';
 // Siegerbild: Krone, großer Name, darunter wie gewonnen wurde
-function winHtml(names, iWon, myName, sub){
-  const who = iWon ? 'Du hast gewonnen!' : names.join(' und ') || 'niemand';
-  const label = iWon ? 'Glückwunsch, ' + myName + '!' : names.length > 1 ? 'Gewonnen haben' : 'Gewonnen hat';
+function winHtml(names, iWon, myName, sub, many){
+  const who = iWon ? (many ? 'Ihr habt gewonnen!' : 'Du hast gewonnen!') : names.join(' und ') || 'niemand';
+  const label = iWon ? 'Glückwunsch, ' + myName + '!' : names.length > 1 || many ? 'Gewonnen haben' : 'Gewonnen hat';
   return '<div class="winner">' + CROWN + '<div class="wl">' + esc(label) + '</div><div class="wn' + (who.length > 11 ? ' long' : '') + '">' + esc(who) + '</div>' +
     (sub ? '<div class="ws">' + esc(sub) + '</div>' : '') + '</div>';
 }
@@ -3500,7 +3748,7 @@ function renderMatch(){
   startTick();
   if (seat.admin && !$('#pplay').hidden) { renderAdmin(); return; }
   if ($('#mgame').hidden) return;
-  const name = k => (M.pl[k] && M.pl[k].name) || '';
+  const name = k => { const u = units() || {}; return (u[k] && u[k].name) || ''; };
   $('#mInfo').textContent = M.round ? 'Runde ' + M.round : '';
   $('#toLobby').hidden = !room.code;
   $('#mSelf').hidden = !room.code || M.mode === 'solo' || M.phase === 'over' || selfActive();
@@ -3516,7 +3764,7 @@ function renderMatch(){
     const nx = nextTurn(M.turn, false);
     setHtml($('#mBanner'), whoHtml('Jetzt dran', name(M.turn), nx && nx !== M.turn ? 'Danach: ' + name(nx) : ''));
   }
-  else if (M.mode === 'together' && M.round && ['loading', 'playing', 'placing'].includes(M.phase)) setHtml($('#mBanner'), whoHtml(MODES.together.name, 'Alle sind dran'));
+  else if (M.mode === 'together' && M.round && ['loading', 'playing', 'placing'].includes(M.phase)) setHtml($('#mBanner'), whoHtml(modeName(M.mode, M.team), M.team ? 'Alle Teams sind dran' : 'Alle sind dran'));
   else setHtml($('#mBanner'), '');
   setHtml($('#mHist'), M.mode === 'bingo' ? histHtml(M.hist) : '');
   const showCards = M.revealed && M.cards.length > 0;
@@ -3539,7 +3787,7 @@ function renderMatch(){
     $('#mProg').style.strokeDashoffset = M.phase === 'stopped' || M.phase === 'placing' || M.phase === 'answering' ? String(RING) : '0';
     $('#mCount').textContent = ''; $('#mCount').classList.remove('hurry');
   }
-  const on = onlineKeys(), act = Object.entries(M.pl).filter(([k]) => on.has(k) && (!M.tie || M.tie.includes(k)));
+  const on = unitsOn(), act = Object.entries(units() || {}).filter(([k]) => on.has(k) && (!M.tie || M.tie.includes(k)));
   const placedN = act.filter(([, p]) => p.placed !== null).length;
   const needers = M.mode === 'bingo' ? act.filter(([, p]) => needsInput(taskFor(p), M.check)) : [];
   const answeredN = needers.filter(([, p]) => p.answered).length;
@@ -3547,16 +3795,16 @@ function renderMatch(){
     loading:M.msg || 'Einen Moment …',
     ready:M.mode === 'turns' ? name(M.turn) + (on.has(M.turn) ? ' zieht die nächste Karte, am eigenen Handy oder hier.' : ' ist dran, das Handy ist gerade nicht verbunden.') : 'Bereit für die nächste Runde.',
     playing:(M.gap ? 'Gleich kommt Song ' + (M.songIdx + 1) + ' von ' + M.cards.length : M.cards.length > 1 ? 'Song ' + M.songIdx + ' von ' + M.cards.length + ' läuft' : M.mode === 'turns' ? name(M.turn) + ' hört und ordnet ein …' : 'Hör genau hin')
-      + (M.mode === 'together' && placedN ? ', ' + placedN + ' von ' + act.length + ' eingeordnet' : '')
-      + (M.mode === 'bingo' && answeredN ? ', ' + answeredN + ' von ' + needers.length + ' geantwortet' : ''),
-    placing:M.mode === 'turns' ? name(M.turn) + ' ordnet ein …' : placedN + ' von ' + act.length + ' haben eingeordnet',
-    answering:needers.length ? answeredN + ' von ' + needers.length + ' haben geantwortet' : 'Jetzt laut antworten, dann aufdecken.',
+      + (M.mode === 'together' && placedN ? ', ' + placedN + ' von ' + act.length + (M.team ? ' Teams einig' : ' eingeordnet') : '')
+      + (M.mode === 'bingo' && answeredN ? ', ' + answeredN + ' von ' + needers.length + (M.team ? ' Teams einig' : ' geantwortet') : ''),
+    placing:M.mode === 'turns' ? name(M.turn) + ' ordnet ein …' : placedN + ' von ' + act.length + (M.team ? ' Teams sind sich einig' : ' haben eingeordnet'),
+    answering:needers.length ? answeredN + ' von ' + needers.length + (M.team ? ' Teams sind sich einig' : ' haben geantwortet') : 'Jetzt laut antworten, dann aufdecken.',
     stopped:'Zeit um. Aus welchem Jahr ist der Song?'
   }[M.phase] || '';
   $('#mStatus').textContent = M.paused ? 'Pausiert' : replaying ? 'Läuft nochmal' : status;
   let res = '';
   if (M.phase === 'over') {
-    res = winHtml(M.winners.map(name), false, '', winSub(M.mode, M.win, M.target, M.tieWin, M.pl[M.winners[0]]));
+    res = winHtml(M.winners.map(name), false, '', winSub(M.mode, M.win, M.target, M.tieWin, units()[M.winners[0]]), M.team && M.winners.some(k => units()[k] && units()[k].keys.length > 1));
     if (M.winners.length) celebrate('h|' + M.round + '|' + M.winners.join(','));
   }
   else if (M.tie && M.revealed) res = '<div class="result info">Stechen zwischen ' + esc(M.tie.map(name).join(' und ')) + '. Wer als Einziger richtig einordnet, gewinnt. Die anderen schauen zu.</div>';
@@ -3591,7 +3839,7 @@ function renderMatch(){
   }
   if (M.phase === 'over') {
     if (M.mode === 'solo' || !room.code) { btn('Nochmal spielen', playAgain, true); btn('Zum Hauptmenü', endMatchToHome, false); }
-    else { btn('Zurück in den Warteraum', endMatchToHome, true); btn('Nochmal spielen: ' + MODES[M.mode].name, playAgain, false); }
+    else { btn('Zurück in den Warteraum', endMatchToHome, true); btn('Nochmal spielen: ' + modeName(M.mode, M.team), playAgain, false); }
   }
   const ar = $('#mAutoRow'); ar.innerHTML = ''; ar.className = 'row2 first col'; ar.hidden = M.phase === 'over';
   if (!ar.hidden) {
@@ -3603,18 +3851,20 @@ function renderMatch(){
   }
   renderBoard();
 }
+const sameText = n => n === 1 ? 'einmal gleicher Gedanke' : n + '-mal gleicher Gedanke';
+const howShort = t => !t.keys || t.keys.length < 2 ? '' : { instant:'gleicher Gedanke', merge:'ergänzt', cap:'Chef entschied' }[t.how] || '';
 function renderBoard(){
   const box = $('#mBoard'); box.innerHTML = '';
   if (M.mode === 'solo') { if (M.deck.cards.length) box.append(Object.assign(txt('p', 'muted small', 'Karte ' + Math.min(M.deck.pos, M.deck.cards.length) + ' von ' + M.deck.cards.length), { style:'text-align:center' })); return; }
-  const on = onlineKeys(), judged = M.mode === 'turns' ? (M.phase === 'ready' ? M.lastTurn : M.turn) : null;
+  const on = unitsOn(), judged = M.mode === 'turns' ? (M.phase === 'ready' ? M.lastTurn : M.turn) : null;
   const over = M.phase === 'over', ranks = {};
   // Am Ende steht die Liste nach Platzierung, der Sieger oben
-  const keys = over ? standings(M.pl, M.order, M.mode, M.win, M.winners).map(x => (ranks[x.k] = x.rank, x.k)) : M.order;
+  const keys = over ? standings(units(), unitOrder(), M.mode, M.win, M.winners).map(x => (ranks[x.k] = x.rank, x.k)) : unitOrder() || [];
   if (over) box.append(Object.assign(txt('h2', '', 'Endstand'), { style:'margin:.4rem 0 .1rem' }));
   for (const k of keys) {
-    const p = M.pl[k]; if (!p) continue;
+    const p = units()[k]; if (!p) continue;
     const mark = M.revealed && (p.result === 'right' || p.result === 'wrong') && (M.mode !== 'turns' || k === judged) ? p.result : '';
-    const row = el('div', 'prow' + (M.mode === 'turns' && M.turn === k && !over ? ' turn' : '') + (on.has(k) ? '' : ' off') + (mark && !over ? ' ' + mark : '') + (over && M.winners.includes(k) ? ' champ' : ''));
+    const row = el('div', 'prow' + (M.team ? ' tm' : '') + (M.mode === 'turns' && M.turn === k && !over ? ' turn' : '') + (on.has(k) ? '' : ' off') + (mark && !over ? ' ' + mark : '') + (over && M.winners.includes(k) ? ' champ' : ''));
     let info = '';
     if (M.mode === 'together' && M.round && !M.revealed && ['placing', 'playing'].includes(M.phase)) info = M.tie && !M.tie.includes(k) ? 'schaut zu' : p.placed !== null ? '<span class="ok">✓ eingeordnet</span>' : 'überlegt noch';
     if (M.mode === 'bingo' && !M.revealed && M.round && needsInput(taskFor(p), M.check)) info = p.answered ? '<span class="ok">✓ geantwortet</span>' : 'überlegt noch';
@@ -3624,14 +3874,19 @@ function renderBoard(){
     }
     if (M.mode === 'bingo' && p.canMark !== null && p.canMark !== undefined) info += (info ? ' · ' : '') + 'wählt ein Feld';
     const score = M.mode === 'bingo' ? 'noch ' + bingoMissing(p.marks, M.win) : p.line.length + '/' + M.target;
+    if (M.team && M.round && !M.revealed && ['placing', 'playing', 'answering'].includes(M.phase) && (!M.tie || M.tie.includes(k)) && (M.mode !== 'bingo' || needsInput(taskFor(p), M.check))) {
+      const n = p.keys.filter(x => M.pl[x] && M.pl[x].tip).length;
+      info = p.settled ? '<span class="ok">✓ ' + (p.keys.length > 1 ? 'einig' : 'getippt') + '</span>' : p.open ? 'beraten sich' : n ? n + ' von ' + p.keys.length + ' haben getippt' : p.keys.length > 1 ? 'überlegen noch' : 'überlegt noch';
+    }
+    if (M.team && M.revealed && p.result) { const h = howShort(p); if (h) info += (info ? ' · ' : '') + h; }
     if (M.tie && M.tie.includes(k) && !over) info = 'Stechen' + (info ? ' · ' + info : '');
-    if (over) info = '';
-    row.innerHTML = '<span class="pn">' + (over ? '<span class="rk">' + ranks[k] + '.</span>' : '') + ava(p.name) + '<span>' + esc(p.name) + '</span></span><span class="pi">' + info + '</span><span class="ps">' + esc(score) + '</span>';
+    if (over) info = M.team && p.same ? sameText(p.same) : '';
+    row.innerHTML = '<span class="pn">' + (over ? '<span class="rk">' + ranks[k] + '.</span>' : '') + (M.team ? avas(p.keys.map(x => (M.pl[x] || {}).name || '?')) : ava(p.name)) + '<span>' + esc(p.name) + '</span></span><span class="pi">' + info + '</span><span class="ps">' + esc(score) + '</span>';
     if (M.mode === 'bingo' && !over) {
       const lv = p.lvlNext || p.lvl;
       const b = txt('button', 'lvl' + (lv === 'adv' ? ' adv' : ''), (p.lvlNext ? '→ ' : '') + (lv === 'adv' ? 'Fortg.' : 'Normal')); b.type = 'button';
       b.title = 'Schwierigkeit ändern';
-      b.onclick = () => setLevel(k, lv === 'adv' ? 'normal' : 'adv');
+      b.onclick = () => M.team ? setLevels(p.keys, k, lv === 'adv' ? 'normal' : 'adv') : setLevel(k, lv === 'adv' ? 'normal' : 'adv');
       row.insertBefore(b, row.children[1]);
     }
     box.append(row);
@@ -3639,7 +3894,17 @@ function renderBoard(){
 }
 
 /* ---------- Spielerhandy ---------- */
-const seat = { code:null, name:'', key:'', unsub:null, presence:null, room:null, tick:null, sel:null, selRound:-1, formKey:'', form:null, selfAns:{}, unveil:false, sentRound:-1, notes:{} };
+/* Im Team-Modus zeigt das Spielerhandy alles aus Sicht des Teams: st.pl sind dann die Teams, st.ppl die einzelnen Spieler, seat.uk das eigene Team */
+function viewOf(st){
+  seat.uk = seat.key;
+  if (!st || !st.team || !st.pl) return st;
+  const me = st.pl[seat.key];
+  seat.uk = (me && me.tm) || '';
+  return { ...st, pl:st.teams || {}, order:st.tOrder || [], ppl:st.pl, pOrder:st.order || [] };
+}
+const toUnits = (st, keys) => st.ppl ? new Set([...keys].map(k => st.ppl[k] && st.ppl[k].tm).filter(Boolean)) : keys;
+const liveView = () => viewOf(seat.room && seat.room.state);
+const seat = { code:null, name:'', key:'', uk:'', sure:1, edit:false, sentTip:'', unsub:null, presence:null, room:null, tick:null, sel:null, selRound:-1, formKey:'', form:null, selfAns:{}, unveil:false, sentRound:-1, notes:{} };
 
 function openJoin(code){
   show('pjoin');
@@ -3718,8 +3983,8 @@ function drawPlayer(r){
     if (taken) { playerGone('Du spielst jetzt auf einem anderen Handy weiter.'); return; }
     FB.set('rooms/' + seat.code + '/players/' + FB.uid, { name:seat.name, joined:FB.stamp(), online:true }).catch(() => {});
   }
-  const st = r.state || { phase:'lobby' };
-  const meP = st.pl && st.pl[seat.key];
+  const st = viewOf(r.state || { phase:'lobby' });
+  const meP = st.pl && st.pl[seat.uk];
   const wait = $('#pWait'), mini = $('#pMini'), cards = $('#pCards');
   $('#pRoomInfo').innerHTML = (st.round ? '<b style="font-family:var(--head);font-size:1.15rem;color:var(--text)">Runde ' + st.round + '</b> &nbsp;' : '') + esc(seat.name) + ' in Raum ' + esc(seat.code);
   if (st.phase === 'loading' && st.intro) {
@@ -3740,11 +4005,12 @@ function drawPlayer(r){
       const last = st.last && st.last.winners && st.last.winners.length ? st.last : null;
       html = '<div class="box"><h2>Warteraum</h2>' +
         (st.mode === 'solo' && !lobby ? '<p style="margin:.4rem 0 0">Das Haupthandy spielt gerade ohne Mitspieler. Du wartest hier auf das nächste Spiel.</p>'
-          : '<p style="margin:.4rem 0 0">Als Nächstes: <b>' + esc(MODES[st.mode] ? MODES[st.mode].name : 'ein neues Spiel') + '</b></p>' +
+          : '<p style="margin:.4rem 0 0">Als Nächstes: <b>' + esc(modeName(st.mode, st.team) || 'ein neues Spiel') + '</b></p>' +
             '<p class="muted small" style="margin:.35rem 0 0">Sobald das Haupthandy das Spiel startet, geht es hier los.</p>') +
-        (last ? '<p class="muted small" style="margin:.35rem 0 0">Letztes Spiel (' + esc(MODES[last.mode] ? MODES[last.mode].name : '') + '): ' +
-          esc(last.winners.map(n => nameKey(n) === seat.key ? 'du' : n).join(' und ')) + (last.winners.length > 1 ? ' haben' : nameKey(last.winners[0]) === seat.key ? ' hast' : ' hat') + ' gewonnen.</p>' : '') + '</div>';
+        (last ? '<p class="muted small" style="margin:.35rem 0 0">Letztes Spiel (' + esc(modeName(last.mode, last.team)) + '): ' +
+          esc(last.winners.map(n => nameKey(n) === seat.key ? 'du' : n).join(' und ')) + (last.winners.length > 1 || (last.team && last.winners[0].includes(' & ')) ? ' haben' : nameKey(last.winners[0]) === seat.key ? ' hast' : ' hat') + ' gewonnen.</p>' : '') + '</div>';
     }
+    if (lobby && st.team && st.teams) html += myTeamHtml(st.teams);
     if (st.mode === 'bingo') html += legendHtml(st.legend, st.levels && st.levels[seat.key] === 'adv' ? 'adv' : 'normal');
     else if (st.pls && st.pls[seat.key]) html += '<div class="box"><h2>Deine Playlists</h2><p class="muted" style="margin:.4rem 0 0">' + esc(st.pls[seat.key].join(', ')) + '</p></div>';
     setHtml($('#pMain'), html);
@@ -3755,7 +4021,7 @@ function drawPlayer(r){
   }
   wait.hidden = true;
   const name = k => (st.pl && st.pl[k] && st.pl[k].name) || '';
-  const myTurn = st.mode === 'turns' && st.turn === seat.key;
+  const myTurn = st.mode === 'turns' && st.turn === seat.uk;
   const replaying = !!(st.timer && st.timer.kind === 'replay');
   const myTask = st.tasks ? st.tasks[meP && meP.lvl === 'adv' ? 'adv' : 'normal'] : null;
   if (st.mode === 'bingo' && myTask && st.color !== null && st.color !== undefined && st.round && st.phase !== 'ready') setHtml($('#pBanner'), bannerHtml(st.color, myTask.name));
@@ -3765,15 +4031,17 @@ function drawPlayer(r){
   const turnsReady = st.mode === 'turns' && st.phase === 'ready';
   // Zeitstrahl reihum: der Kasten mit Uhr zeigt immer, wer dran ist. Wer als Nächstes dran ist, sieht das darin.
   mini.hidden = st.phase === 'over' || (st.mode !== 'turns' && ((showCards && !replaying) || st.phase === 'ready' || !st.round));
-  const iAmNext = st.mode === 'turns' && st.next === seat.key && st.turn !== seat.key;
+  const iAmNext = st.mode === 'turns' && st.next === seat.uk && st.turn !== seat.uk;
   $('#pSub').hidden = !(iAmNext && ['ready', 'loading', 'playing', 'placing'].includes(st.phase));
-  mini.classList.toggle('mine', st.mode === 'turns' && ((myTurn && st.phase !== 'reveal') || (st.phase === 'reveal' && st.next === seat.key)));
+  mini.classList.toggle('mine', st.mode === 'turns' && ((myTurn && st.phase !== 'reveal') || (st.phase === 'reveal' && st.next === seat.uk)));
   $('#pRecord').classList.toggle('spin', !st.paused && ((st.phase === 'playing' && !st.gap) || replaying));
   tintDisc($('#pRecord').parentNode, st.mode === 'bingo' && st.round && st.phase !== 'ready' ? st.color : null);
+  const duo = st.team && meP.keys && meP.keys.length > 1;
   const placedMe = meP && (meP.placed || seat.sentRound === st.round);
-  const watching = !!(st.tie && !st.tie.includes(seat.key));
-  const tieNames = st.tie ? st.tie.map(k => k === seat.key ? 'dir' : name(k)) : [];
-  $('#pStatus').textContent = st.paused ? 'Pausiert' : replaying ? 'Läuft nochmal' : watching && ['playing', 'placing', 'ready', 'loading'].includes(st.phase) ? 'Stechen zwischen ' + tieNames.join(' und ') + '. Du schaust zu.' : {
+  const watching = !!(st.tie && !st.tie.includes(seat.uk));
+  const tieNames = st.tie ? st.tie.map(k => k === seat.uk ? (duo ? 'euch' : 'dir') : name(k)) : [];
+  const teamSays = st.team && !st.gap ? teamStatus(st, meP, myTask) : '';
+  $('#pStatus').textContent = st.paused ? 'Pausiert' : replaying ? 'Läuft nochmal' : watching && ['playing', 'placing', 'ready', 'loading'].includes(st.phase) ? 'Stechen zwischen ' + tieNames.join(' und ') + '. ' + (duo ? 'Ihr schaut' : 'Du schaust') + ' zu.' : teamSays ? teamSays : {
     loading:'Gleich geht’s los …',
     ready:st.mode === 'turns' ? (myTurn ? 'Du bist dran. Zieh eine Karte.' : name(st.turn) + ' ist dran' + (onlineSet(r).has(st.turn) ? '.' : ', ist aber gerade nicht verbunden.')) : 'Gleich kommt die nächste Karte.',
     playing:st.gap ? 'Gleich kommt Song ' + (st.songIdx + 1) + ' von ' + st.songs : st.songs > 1 ? 'Song ' + st.songIdx + ' von ' + st.songs + ' läuft'
@@ -3782,8 +4050,8 @@ function drawPlayer(r){
     placing:st.mode === 'turns' ? (myTurn ? 'Wo gehört der Song hin?' : name(st.turn) + ' ordnet ein …') : (placedMe ? 'Eingeordnet. Aufgedeckt wird, wenn die Zeit um ist.' : 'Wo gehört der Song hin?'),
     answering:needsInput(myTask, st.check) ? (meP && meP.answered ? 'Antwort abgeschickt. Warte auf die anderen.' : 'Jetzt antworten') : 'Sag deine Antwort laut.',
     reveal:st.mode === 'turns' && st.next ? (st.self && onlineSet(r).has(st.turn)
-        ? (st.turn === seat.key ? (st.next !== seat.key ? 'Tippe auf Weiter, dann ist ' + name(st.next) + ' dran.' : 'Tippe auf Weiter.') : st.next === seat.key ? name(st.turn) + ' gibt gleich an dich weiter.' : name(st.next) + ' ist als Nächstes dran.')
-        : st.next === seat.key ? 'Du bist jetzt dran. Zieh deine Karte.' : name(st.next) + ' ist als Nächstes dran.') : '',
+        ? (st.turn === seat.uk ? (st.next !== seat.uk ? 'Tippe auf Weiter, dann ist ' + name(st.next) + ' dran.' : 'Tippe auf Weiter.') : st.next === seat.uk ? name(st.turn) + ' gibt gleich an dich weiter.' : name(st.next) + ' ist als Nächstes dran.')
+        : st.next === seat.uk ? 'Du bist jetzt dran. Zieh deine Karte.' : name(st.next) + ' ist als Nächstes dran.') : '',
     stopped:'Zeit um.'
   }[st.phase] || '';
   if (!st.paused && (!st.timer || st.timer.kind === 'next')) {
@@ -3795,32 +4063,33 @@ function drawPlayer(r){
   if (showCards) { cards.className = 'cards' + (st.cards.length > 2 ? ' three' : st.cards.length > 1 ? ' two' : ''); setHtml(cards, st.cards.map((c, i) => cardHtml(c, st.cards.length > 1 ? 'Song ' + (i + 1) : '')).join('')); }
   let res = '';
   if (st.phase === 'over') {
-    const ws = st.winners || [], iWon = ws.includes(seat.key);
-    res = winHtml(ws.map(k => k === seat.key ? 'Du' : name(k)), iWon && ws.length === 1, seat.name, winSub(st.mode, st.win, st.target, st.tieWin, st.pl[ws[0]]));
+    const ws = st.winners || [], iWon = ws.includes(seat.uk);
+    res = winHtml(ws.map(k => k === seat.uk ? (duo ? 'Ihr' : 'Du') : name(k)), iWon && ws.length === 1, duo ? meP.name : seat.name, winSub(st.mode, st.win, st.target, st.tieWin, st.pl[ws[0]]), !!(st.team && ws.some(k => st.pl[k] && (st.pl[k].keys || []).length > 1)));
     if (ws.length) {
       const key = seat.code + '|' + st.round + '|' + ws.join(',');
       if (partyKey !== key && iWon) { try { navigator.vibrate && navigator.vibrate([120, 60, 120, 60, 320]); } catch {} }
       celebrate(key);
     }
   } else if (showCards && st.mode === 'turns') {
-    const tk = turnsReady ? st.lastTurn : st.turn, tp = tk && st.pl[tk], mine = tk === seat.key;
+    const tk = turnsReady ? st.lastTurn : st.turn, tp = tk && st.pl[tk], mine = tk === seat.uk;
     if (tp && tp.result) res = (turnsReady ? '<p class="muted small" style="text-align:center;margin:.5rem 0 0">Letzte Karte</p>' : '') +
       (tp.result === 'right' ? '<div class="result good">' + (mine ? 'Richtig! Die Karte bleibt bei dir.' : esc(tp.name) + ' lag richtig.') + '</div>'
                              : '<div class="result no">' + (!tp.placed ? (mine ? 'Zeit um. Die Karte ist weg.' : esc(tp.name) + ' hat nicht rechtzeitig eingeordnet.')
                                                                    : mine ? 'Daneben. Die Karte ist weg.' : esc(tp.name) + ' lag daneben.') + '</div>');
   } else if (showCards && st.mode === 'together' && meP && st.tie) {
     res = (watching ? '' : meP.result === 'right' ? '<div class="result good">Richtig!</div>' : '<div class="result no">' + (meP.result === 'wrong' ? 'Daneben.' : 'Nicht rechtzeitig eingeordnet.') + '</div>') +
-      '<div class="result info">Stechen zwischen ' + esc(tieNames.join(' und ')) + '. Wer als Einziger richtig einordnet, gewinnt.' + (watching ? ' Du schaust zu.' : '') + '</div>';
+      '<div class="result info">Stechen zwischen ' + esc(tieNames.join(' und ')) + '. Wer als Einziger richtig einordnet, gewinnt.' + (watching ? (duo ? ' Ihr schaut zu.' : ' Du schaust zu.') : '') + '</div>';
   } else if (showCards && st.mode === 'together' && meP) {
-    res = meP.result === 'right' ? '<div class="result good">Richtig! Die Karte bleibt bei dir.</div>' : meP.result === 'wrong' ? '<div class="result no">Daneben. Die Karte ist weg.</div>' : '<div class="result no">Nicht rechtzeitig eingeordnet.</div>';
+    res = meP.result === 'right' ? '<div class="result good">Richtig! Die Karte bleibt bei ' + (duo ? 'euch' : 'dir') + '.</div>' : meP.result === 'wrong' ? '<div class="result no">Daneben. Die Karte ist weg.</div>' : '<div class="result no">Nicht rechtzeitig eingeordnet.</div>';
   } else if (showCards && st.mode === 'bingo' && meP) {
     const can = meP.canMark !== null && meP.canMark !== undefined;
     const almost = meP.almost ? '<div class="almost">Nicht ganz richtig geschrieben, der Punkt zählt trotzdem.</div>' : '';
-    res = meP.result === 'right' ? '<div class="result good">Richtig!' + (can ? ' Tippe ein ' + COLORS[meP.canMark].adj + ' Feld an.' : '') + almost + '</div>'
+    res = meP.result === 'right' ? '<div class="result good">Richtig!' + (can ? (duo ? ' Sucht euch ein ' + COLORS[meP.canMark].adj + ' Feld aus. Wer zuerst tippt, legt fest.' : ' Tippe ein ' + COLORS[meP.canMark].adj + ' Feld an.') : '') + almost + '</div>'
         : meP.result === 'wrong' ? '<div class="result no">Leider falsch.</div>'
-        : meP.result === 'pending' ? '<div class="result info">Hattest du es richtig?</div>'
+        : meP.result === 'pending' ? '<div class="result info">' + (duo ? 'Hattet ihr es richtig? Einer von euch bewertet.' : 'Hattest du es richtig?') + '</div>'
         : '<div class="result no">Keine Antwort abgegeben.</div>';
   }
+  if (duo && showCards && st.phase !== 'over') res += howHtml(st, meP);
   res += roundHtml(st, r);
   setHtml($('#pResult'), res);
   setHtml($('#pAuto'), st.timer && st.timer.kind === 'next' ? autoBarHtml('Nächste Karte gleich …') : '');
@@ -3842,26 +4111,27 @@ function drawStand(st, r){
   const box = slot || $('#pStand'), other = slot ? $('#pStand') : $('#pStandSlot');
   if (other && other.innerHTML) { other.innerHTML = ''; delete other.dataset.html; }
   if (!st.pl || !['turns', 'together', 'bingo'].includes(st.mode)) { box.innerHTML = ''; delete box.dataset.html; return; }
-  const on = onlineSet(r), present = new Set(playerList(r.players).map(([, p]) => nameKey(p.name)));
+  const on = toUnits(st, onlineSet(r)), present = toUnits(st, new Set(playerList(r.players).map(([, p]) => nameKey(p.name))));
+  const duo = st.team && st.pl[seat.uk] && st.pl[seat.uk].keys.length > 1;
   const list = standings(st.pl, st.order, st.mode, st.win, st.phase === 'over' ? st.winners : []).filter(x => present.has(x.k));
-  const nm = k => k === seat.key ? (st.phase === 'over' ? st.pl[k].name + ' (du)' : 'Du') : st.pl[k].name;
+  const nm = k => k === seat.uk ? (st.phase === 'over' ? st.pl[k].name + (duo ? ' (ihr)' : ' (du)') : duo ? 'Ihr' : 'Du') : st.pl[k].name;
   const sc = k => scoreText(st.pl[k], st.mode, st.win, st.target);
   if (st.phase === 'over') {
     setHtml(box, '<div class="box rank"><h2 style="margin-bottom:.3rem">Endstand</h2>' + list.map(x =>
-      '<div class="rrow' + (x.w ? ' w' : '') + '"><span class="rk">' + x.rank + '.</span>' + ava(st.pl[x.k].name) + '<span class="rn">' + esc(nm(x.k)) + '</span><span class="rs">' + esc(sc(x.k)) + '</span></div>').join('') + '</div>');
+      '<div class="rrow' + (x.w ? ' w' : '') + '"><span class="rk">' + x.rank + '.</span>' + (st.team ? avas(st.pl[x.k].keys.map(k => (st.ppl[k] || {}).name || '?')) : ava(st.pl[x.k].name)) + '<span class="rn">' + esc(nm(x.k)) + (st.team && st.pl[x.k].same ? '<small>' + sameText(st.pl[x.k].same) + '</small>' : '') + '</span><span class="rs">' + esc(sc(x.k)) + '</span></div>').join('') + '</div>');
     return;
   }
   const timeline = st.mode !== 'bingo';
   const more = list.length - STAND_MAX;
   const html = '<div class="stand"><div class="tlhead"><h2>Spielstand</h2><span class="muted small">' + (timeline ? 'Ziel: ' + st.target + ' Karten' : 'Bingo: ' + (WIN_NAMES[st.win] || 'Eine Reihe')) + '</span></div><div class="schips">' +
-    list.slice(0, STAND_MAX).map(x => '<button type="button" class="schip' + (x.k === seat.key ? ' me' : '') + (on.has(x.k) ? '' : ' off') + '" data-k="' + esc(x.k) + '" style="--p:' + scorePct(st.pl[x.k], st.mode, st.win, st.target).toFixed(2) + '"' + (timeline ? '' : ' disabled') + '>' +
+    list.slice(0, STAND_MAX).map(x => '<button type="button" class="schip' + (x.k === seat.uk ? ' me' : '') + (on.has(x.k) ? '' : ' off') + '" data-k="' + esc(x.k) + '" style="--p:' + scorePct(st.pl[x.k], st.mode, st.win, st.target).toFixed(2) + '"' + (timeline ? '' : ' disabled') + '>' +
       '<span class="sn">' + esc(nm(x.k)) + '</span><span class="ss">' + esc(sc(x.k)) + '</span></button>').join('') +
     (more > 0 ? '<span class="smore">+ ' + more + ' weitere</span>' : '') + '</div></div>';
   if (box.dataset.html === html) return;
   setHtml(box, html);
   if (timeline) box.querySelectorAll('.schip').forEach(b => b.onclick = () => {
-    const p = seat.room && seat.room.state && seat.room.state.pl && seat.room.state.pl[b.dataset.k]; if (!p) return;
-    $('#peekTitle').textContent = b.dataset.k === seat.key ? 'Dein Zeitstrahl' : 'Zeitstrahl von ' + p.name;
+    const lv = liveView(), p = lv && lv.pl && lv.pl[b.dataset.k]; if (!p) return;
+    $('#peekTitle').textContent = b.dataset.k === seat.uk ? (duo ? 'Euer Zeitstrahl' : 'Dein Zeitstrahl') : 'Zeitstrahl von ' + p.name;
     $('#peekBody').innerHTML = '<div class="tl">' + (lineHtml(p.line) || '<p class="muted">Noch keine Karten.</p>') + '</div>';
     $('#peek').hidden = false;
   });
@@ -3870,23 +4140,28 @@ function drawStand(st, r){
    Im Stechen stehen nur die, die mitgespielt haben. */
 function roundHtml(st, r){
   if (!st.pl || !st.cards || st.phase !== 'reveal' || !['together', 'bingo'].includes(st.mode)) return '';
-  const present = new Set(playerList(r.players).map(([, p]) => nameKey(p.name)));
+  const present = toUnits(st, new Set(playerList(r.players).map(([, p]) => nameKey(p.name))));
   const keys = (st.played || st.order || []).filter(k => st.pl[k] && present.has(k));
   if (!keys.length) return '';
   const right = keys.filter(k => st.pl[k].result === 'right').length, nw = ' style="white-space:nowrap"';
   const state = p => p.result === 'right' ? '<span class="ok">✓ richtig</span>' : p.result === 'wrong' ? '<span class="bad"' + nw + '>✗ falsch</span>'
     : '<span class="muted">' + (p.result === 'pending' ? 'bewertet sich …' : st.mode === 'bingo' ? 'keine Antwort' : 'nicht eingeordnet') + '</span>';
   return '<div class="box done" id="pRound"><div class="boxhead"><h2>Diese Runde</h2><span class="muted small">' + right + ' von ' + keys.length + ' richtig</span></div>' +
-    keys.map(k => { const p = st.pl[k]; return '<div class="drow"><span class="dn">' + esc(p.name + (k === seat.key ? ' (du)' : '')) +
+    keys.map(k => { const p = st.pl[k]; return '<div class="drow"><span class="dn">' + esc(p.name + (k === seat.uk ? (p.keys && p.keys.length > 1 ? ' (ihr)' : ' (du)') : '')) +
       (p.said ? ' <span class="muted">· „' + esc(p.said) + '“</span>' : '') + '</span>' + state(p) + '</div>'; }).join('') + '</div>';
 }
 // Nach dem eigenen Einloggen: wer hat schon, wer überlegt noch
 function doneHtml(st, keys, kind){
+  if (st.team) {
+    const n = keys.filter(k => st.pl[k].settled).length;
+    return '<div class="box done" id="pDone"><div class="boxhead"><h2>Welche Teams sind fertig?</h2><span class="muted small">' + n + ' von ' + keys.length + '</span></div>' +
+      keys.map(k => { const u = st.pl[k]; return '<div class="drow"><span class="dn">' + esc(u.name) + '</span>' + (u.settled ? '<span class="ok">✓ ' + (u.keys.length > 1 ? 'einig' : 'getippt') + '</span>' : '<span class="muted">' + (u.open ? 'beraten sich' : u.keys.length > 1 ? 'überlegen noch' : 'überlegt noch') + '</span>') + '</div>'; }).join('') + '</div>';
+  }
   const word = kind === 'answer' ? 'geantwortet' : 'eingeordnet';
-  const done = k => !!(kind === 'answer' ? st.pl[k].answered : st.pl[k].placed) || (k === seat.key && seat.sentRound === st.round);
+  const done = k => !!(kind === 'answer' ? st.pl[k].answered : st.pl[k].placed) || (k === seat.uk && seat.sentRound === st.round);
   const n = keys.filter(done).length;
   return '<div class="box done" id="pDone"><div class="boxhead"><h2>Wer hat schon ' + word + '?</h2><span class="muted small">' + n + ' von ' + keys.length + '</span></div>' +
-    keys.map(k => '<div class="drow"><span class="dn">' + esc(st.pl[k].name + (k === seat.key ? ' (du)' : '')) + '</span>' +
+    keys.map(k => '<div class="drow"><span class="dn">' + esc(st.pl[k].name + (k === seat.uk ? ' (du)' : '')) + '</span>' +
       (done(k) ? '<span class="ok">✓ ' + word + '</span>' : '<span class="muted">überlegt noch</span>') + '</div>').join('') + '</div>';
 }
 function lineHtml(line){
@@ -3894,7 +4169,87 @@ function lineHtml(line){
   return (line || []).map((c, i) => '<div class="tlc" style="background:' + cols[i] + '"><span class="ty">' + c.y + '</span><span class="tt">' + esc(c.t) + '<br><span>' + esc(c.a) + '</span></span></div>').join('');
 }
 function newRound(st){
-  if (seat.selRound !== st.round) Object.assign(seat, { sel:null, selRound:st.round, unveil:false, sentRound:-1 });
+  if (seat.selRound !== st.round) Object.assign(seat, { sel:null, selRound:st.round, unveil:false, sentRound:-1, sure:1, edit:false, sentTip:'' });
+}
+/* ---------- Team am Spielerhandy ---------- */
+const SURE = ['geraten', 'glaube schon', 'ganz sicher'];
+const pName = (st, k) => (st.ppl && st.ppl[k] && st.ppl[k].name) || '';
+const mates = u => (u.keys || []).filter(k => k !== seat.key);
+const mateNames = (st, u) => teamName(mates(u).map(k => pName(st, k)));
+const iTipped = st => !!(st.ppl && st.ppl[seat.key] && st.ppl[seat.key].placed) || seat.sentRound === st.round;
+function gapText(line, g){
+  const a = line[g - 1], b = line[g];
+  return !a && !b ? 'hier' : !a ? 'vor ' + b.y : !b ? 'nach ' + a.y : a.y === b.y ? 'bei ' + a.y : a.y + ' bis ' + b.y;
+}
+const tipText = (st, u, tip, task) => !tip ? '' : tip.gap !== undefined ? gapText(u.line || [], tip.gap) : saidText(task, tip.ans) || 'keine Antwort';
+function myTeamHtml(teams){
+  const g = Object.values(teams).find(t => t && (t.keys || []).includes(seat.key)); if (!g) return '';
+  const other = g.names.filter((_, i) => g.keys[i] !== seat.key);
+  return '<div class="box"><h2>Dein Team</h2>' + (other.length ? '<div class="people" style="margin:.6rem 0 0">' + g.names.map(n => '<span class="person">' + ava(n) + '<span>' + esc(n) + '</span></span>').join('') + '</div>' +
+    '<p class="muted small" style="margin:.7rem 0 0">Ihr tippt beide am eigenen Handy, erst geheim. Danach einigt ihr euch. Setzt euch am besten nebeneinander.</p>'
+    : '<p style="margin:.4rem 0 0">Du spielst allein gegen die Teams.</p>') + '</div>';
+}
+// Kurze Ansage im Kasten mit der Uhr
+function teamStatus(st, u, task){
+  if (!['playing', 'placing', 'answering'].includes(st.phase) || st.cards || !u.keys) return '';
+  if (st.mode === 'bingo' && !needsInput(task, st.check)) return '';
+  if (u.settled) return u.keys.length < 2 ? 'Dein Tipp steht. Warte auf die anderen Teams.' : 'Euer Tipp steht. Warte auf die anderen Teams.';
+  if (u.open) return 'Einigt euch auf einen Tipp.';
+  if (iTipped(st)) return u.keys.length < 2 ? 'Getippt.' : mateNames(st, u) + (mates(u).length > 1 ? ' überlegen noch.' : ' überlegt noch.');
+  return st.mode === 'bingo' ? 'Hör hin und tipp deine Antwort.' : 'Hör hin und tipp, wo der Song hingehört.';
+}
+// Kasten mit beiden Partnern: wer hat getippt, was, wie sicher, und wer ist Chef der Runde
+function duoHtml(st, u, task){
+  if (!u.keys || u.keys.length < 2) return '';
+  const on = onlineSet(seat.room), mine = iTipped(st), tips = u.tips || {};
+  // Vor dem eigenen Tipp nur eine kurze Zeile, damit Zeitstrahl oder Formular gleich sichtbar sind
+  if (!mine && !u.open && !u.settled) {
+    const n = mates(u).filter(k => (st.ppl[k] || {}).placed);
+    return '<p class="duohint"><span>' + (n.length ? esc(teamName(n.map(k => pName(st, k)))) + (n.length > 1 ? ' haben' : ' hat') + ' schon getippt. Was, siehst du nach deinem Tipp.' : 'Erst tippt jeder für sich, dann einigt ihr euch.') +
+      '</span><span class="cap">' + CROWN + (u.cap === seat.key ? 'Du bist Chef der Runde' : 'Chef der Runde: ' + esc(pName(st, u.cap))) + '</span></p>';
+  }
+  const h = u.settled ? { instant:'Gleicher Gedanke!', merge:'Ihr ergänzt euch!' }[u.how] || 'Ihr seid euch einig' : u.open ? 'Noch nicht einig' : 'Dein Tipp ist abgegeben';
+  const rows = [seat.key, ...mates(u)].map(k => {
+    const t = tips[k], p = st.ppl[k] || {};
+    const right = u.open && t ? '<span class="tipv"><b>' + esc(tipText(st, u, t, task)) + '</b><small>' + SURE[t.sure === undefined ? 1 : t.sure] + '</small></span>'
+      : (p.placed || (k === seat.key && mine)) ? '<span class="ok">✓ getippt</span>' : '<span class="muted">' + (on.has(k) ? (k === seat.key ? 'du bist dran' : 'überlegt noch') : 'nicht verbunden') + '</span>';
+    return '<div class="drow"><span class="dn">' + ava(p.name) + '<span>' + (k === seat.key ? 'Du' : esc(p.name)) + (u.cap === k ? '<small class="cap">' + CROWN + 'Chef</small>' : '') + '</span></span>' + right + '</div>';
+  }).join('');
+  const foot = u.settled ? (u.how === 'merge' ? 'Zusammen: ' + tipText(st, u, { ans:mergeTips(u.keys.map(k => tips[k])) ? mergeTips(u.keys.map(k => tips[k])).tip.ans : {} }, task) : '')
+    : u.open ? 'Einer stimmt dem anderen zu. Ist die Zeit vorher um, zählt ' + (u.cap === seat.key ? 'dein Tipp, weil du Chef bist.' : 'der Tipp von ' + pName(st, u.cap) + '.')
+    : 'Den Tipp des anderen seht ihr erst, wenn ' + (u.keys.length > 2 ? 'alle' : 'beide') + ' getippt haben.';
+  return '<div class="box done duo' + (u.settled ? ' yes' : u.open ? ' open' : '') + '"><div class="boxhead"><h2>' + h + '</h2></div>' + rows + (foot ? '<p class="muted small">' + esc(foot) + '</p>' : '') + '</div>';
+}
+// „Wie sicher bist du?“ geht mit dem Tipp an den Partner
+function sureSeg(redraw){
+  const w = el('div', 'sure'), g = el('div', 'seg');
+  ['Geraten', 'Glaube schon', 'Ganz sicher'].forEach((t, i) => { const b = txt('button', seat.sure === i ? 'on' : '', t); b.type = 'button'; b.onclick = () => { seat.sure = i; redraw(); }; g.append(b); });
+  w.append(txt('span', 'muted small', 'Wie sicher bist du?'), g);
+  return w;
+}
+// Ein Knopf je anderem Tipp im Team: übernehmen und damit einig sein
+function agreeButtons(st, u, task, box){
+  const tips = u.tips || {}, seen = new Set([JSON.stringify((tips[seat.key] || {}).ans || (tips[seat.key] || {}).gap)]);
+  for (const k of mates(u)) {
+    const t = tips[k]; if (!t) continue;
+    const id = JSON.stringify(t.ans || t.gap); if (seen.has(id)) continue; seen.add(id);
+    const sent = seat.sentTip === id, b = txt('button', 'btn ' + (seen.size === 2 ? 'primary' : 'secondary'), sent ? 'Gesendet' : pName(st, k) + ' zustimmen: ' + tipText(st, u, t, task)); b.type = 'button'; b.disabled = sent;
+    b.onclick = () => { seat.sentTip = id; b.disabled = true; b.textContent = 'Gesendet'; seat.sel = null; seat.edit = false; send(t.gap !== undefined ? { t:'place', gap:t.gap, sure:seat.sure } : { t:'answer', ans:t.ans || {}, sure:seat.sure }); };
+    box.append(b);
+  }
+}
+// Nach dem Aufdecken: wie der gemeinsame Tipp zustande kam und wer eigentlich recht hatte
+function howHtml(st, u){
+  const list = st.played; if (list && !list.includes(seat.uk)) return '';
+  const nm = k => k === seat.key ? 'dein' : 'der', of = k => k === seat.key ? ' Tipp' : ' Tipp von ' + pName(st, k);
+  const p = [];
+  if (u.how === 'instant') p.push('Ihr hattet ' + (u.keys.length > 2 ? 'alle' : 'beide') + ' sofort denselben Gedanken.');
+  if (u.how === 'merge') p.push('Ihr habt euch ergänzt.');
+  if (u.how === 'cap') p.push('Ihr wart euch nicht einig, also zählte ' + nm(u.by) + of(u.by) + '.');
+  if (u.how === 'one') p.push('Nur ' + nm(u.by) + of(u.by) + ' war da, also zählte der.');
+  const fr = u.firstRight || [];
+  if (u.result === 'wrong' && fr.length) p.push(fr.map(k => k === seat.key ? 'Du' : pName(st, k)).join(' und ') + (fr.length > 1 ? ' hatten' : fr[0] === seat.key ? ' hattest' : ' hatte') + ' zuerst richtig getippt!');
+  return p.length ? '<p class="how">' + esc(p.join(' ')) + '</p>' : '';
 }
 // Nach dem Bestätigen wird die eigene Antwort verschwommen, damit niemand abschauen kann. Antippen zeigt sie wieder zum Ändern.
 function veilButton(text, onOpen){
@@ -3906,14 +4261,18 @@ function drawTimelineArea(st, meP, myTurn){
   const main = $('#pMain'), acts = $('#pActions');
   if (!meP) { main.innerHTML = ''; acts.innerHTML = ''; return; }
   newRound(st);
-  const canPlace = ['placing', 'playing'].includes(st.phase) && !st.cards && ((st.mode === 'together' && (!st.tie || st.tie.includes(seat.key))) || myTurn);
+  const redraw = () => drawTimelineArea(st, meP, myTurn), duo = !!(st.team && meP.keys && meP.keys.length > 1), tips = (st.team && meP.tips) || {};
+  const canPlace = !(st.team && meP.settled) && ['placing', 'playing'].includes(st.phase) && !st.cards && ((st.mode === 'together' && (!st.tie || st.tie.includes(seat.uk))) || myTurn);
   if (!canPlace && !st.cards) seat.sel = null;
-  const confirmed = st.mode === 'together' && canPlace && (meP.placed || seat.sentRound === st.round);
+  const settled = !!(st.team && meP.settled && !st.cards), open = !!(duo && meP.open && canPlace);
+  const confirmed = st.mode === 'together' && !open && (canPlace ? (st.team ? iTipped(st) : meP.placed || seat.sentRound === st.round) : settled);
+  // Der eigene Tipp steht schon im Zeitstrahl, er zählt hier nicht als neue Auswahl
+  if (open && seat.sel !== null && Object.values(tips).some(x => x.gap === seat.sel)) seat.sel = null;
   const veiled = confirmed && !seat.unveil;
   const line = meP.line || [];
   main.innerHTML = '';
   const head = el('div', 'tlhead');
-  head.append(txt('h2', '', 'Dein Zeitstrahl'), txt('span', 'muted small', line.length + ' von ' + st.target + ' Karten'));
+  head.append(txt('h2', '', duo ? 'Euer Zeitstrahl' : 'Dein Zeitstrahl'), txt('span', 'muted small', line.length + ' von ' + st.target + ' Karten'));
   const tl = el('div', 'tl');
   const isNew = c => st.cards && st.newCard && meP.result === 'right' && c.y === st.newCard.y && c.t === st.newCard.t;
   const cols = lineColors(line);
@@ -3925,6 +4284,14 @@ function drawTimelineArea(st, meP, myTurn){
       if (seat.sel === i) { g.classList.add('on'); g.textContent = 'Hier einordnen'; }
       g.onclick = () => { seat.sel = i; drawTimelineArea(st, meP, myTurn); };
     } else g.disabled = true;
+    // Team: beide Tipps stehen im Zeitstrahl, solange ihr euch noch einigt und wenn ihr einig seid
+    if (duo && !st.cards && (open || settled)) {
+      const who = meP.keys.filter(k => tips[k] && tips[k].gap === i);
+      if (who.length && seat.sel !== i) {
+        g.className = 'gap tip' + (settled ? ' both' : who.includes(seat.key) ? ' me' : ''); g.disabled = settled;
+        g.innerHTML = avas(who.map(k => pName(st, k))) + '<span>' + esc(settled ? 'Euer Tipp' : who.includes(seat.key) ? 'Dein Tipp' : teamName(who.map(k => pName(st, k))) + ', ' + SURE[tips[who[0]].sure === undefined ? 1 : tips[who[0]].sure]) + '</span>';
+      }
+    }
     tl.append(g);
     if (i < line.length) {
       const c = line[i], d = el('div', 'tlc' + (isNew(c) ? ' new' : ''));
@@ -3936,34 +4303,47 @@ function drawTimelineArea(st, meP, myTurn){
   }
   const veil = el('div', 'veil' + (veiled ? ' on' : '')), body = el('div', 'veilbody');
   body.append(tl); veil.append(body);
-  if (veiled) veil.append(veilButton('Eingeordnet ✓ Zum Ändern hier tippen.', () => { seat.unveil = true; drawTimelineArea(st, meP, myTurn); }));
-  const watching = st.mode === 'together' && st.tie && !st.tie.includes(seat.key) && ['placing', 'playing'].includes(st.phase) && !st.cards;
-  if (confirmed || watching) {
-    const on = onlineSet(seat.room), keys = (st.order || []).filter(k => st.pl[k] && on.has(k) && (!st.tie || st.tie.includes(k)));
+  if (veiled) veil.append(veilButton(settled ? (duo ? 'Einig ✓ Zum Ansehen hier tippen.' : 'Getippt ✓ Zum Ansehen hier tippen.') : st.team ? 'Getippt ✓ Zum Ändern hier tippen.' : 'Eingeordnet ✓ Zum Ändern hier tippen.', () => { seat.unveil = true; drawTimelineArea(st, meP, myTurn); }));
+  const watching = st.mode === 'together' && st.tie && !st.tie.includes(seat.uk) && ['placing', 'playing'].includes(st.phase) && !st.cards;
+  if (duo && !watching && !st.cards && (canPlace || settled)) main.append(el('div', '', duoHtml(st, meP, null)));
+  if (st.team ? settled || watching : confirmed || watching) {
+    const on = toUnits(st, onlineSet(seat.room)), keys = (st.order || []).filter(k => st.pl[k] && on.has(k) && (!st.tie || st.tie.includes(k)));
     main.append(el('div', '', doneHtml(st, keys, 'place')));
   }
   main.append(head, veil);
   acts.innerHTML = '';
-  if (st.mode === 'turns' && ((myTurn && st.phase === 'ready') || (st.phase === 'reveal' && !st.paused && st.next === seat.key && (!st.self || !onlineSet(seat.room).has(st.turn))))) {
+  if (st.mode === 'turns' && ((myTurn && st.phase === 'ready') || (st.phase === 'reveal' && !st.paused && st.next === seat.uk && (!st.self || !onlineSet(seat.room).has(st.turn))))) {
     // Gleich unter dem Kasten, damit man nicht scrollen muss
     const b = txt('button', 'btn primary', 'Karte ziehen'); b.type = 'button'; b.onclick = () => { b.disabled = true; b.textContent = 'Gesendet'; send({ t:'draw' }); }; $('#pDraw').append(b);
   }
+  if (open) {
+    const change = seat.sel !== null && !Object.values(tips).some(x => x.gap === seat.sel);
+    if (change) {
+      acts.append(sureSeg(redraw));
+      const b = txt('button', 'btn primary', 'Neuen Tipp abgeben'); b.type = 'button';
+      b.onclick = () => { send({ t:'place', gap:seat.sel, sure:seat.sure }); b.disabled = true; b.textContent = 'Gesendet'; };
+      acts.append(b);
+    } else agreeButtons(st, meP, null, acts);
+    return;
+  }
   if (canPlace && !veiled) {
-    const b = txt('button', 'btn primary', confirmed ? 'Neue Auswahl bestätigen' : 'Einordnen bestätigen'); b.type = 'button';
+    const b = txt('button', 'btn primary', confirmed ? 'Neue Auswahl bestätigen' : duo ? 'Tipp abgeben' : 'Einordnen bestätigen'); b.type = 'button';
     b.disabled = seat.sel === null;
     b.onclick = () => {
       if (seat.sel === null) return;
-      send({ t:'place', gap:seat.sel }); seat.sentRound = st.round; seat.unveil = false;
+      send({ t:'place', gap:seat.sel, ...(st.team ? { sure:seat.sure } : {}) }); seat.sentRound = st.round; seat.unveil = false;
       b.disabled = true; b.textContent = 'Gesendet';
       if (st.mode === 'together') drawTimelineArea(st, meP, myTurn);
     };
     acts.prepend(b);
+    if (duo && seat.sel !== null) acts.prepend(sureSeg(redraw));
   }
 }
 function drawBingoArea(st, meP, myTask){
   const main = $('#pMain'), acts = $('#pActions');
   if (!meP || !meP.grid) { main.innerHTML = ''; acts.innerHTML = ''; seat.formKey = ''; return; }
   newRound(st);
+  const redraw = () => drawBingoArea(st, meP, myTask), duo = !!(st.team && meP.keys && meP.keys.length > 1), settled = !!(st.team && meP.settled);
   const answering = !!(st.round && myTask && !st.cards && ['playing', 'answering', 'loading'].includes(st.phase));
   const fkey = st.round + '|' + (answering ? 'a' : 'x') + '|' + (myTask ? myTask.id : '');
   if (seat.formKey !== fkey) {
@@ -3995,20 +4375,28 @@ function drawBingoArea(st, meP, myTask){
   acts.innerHTML = '';
   const fa = $('#pFormActs'); fa.innerHTML = '';
   const formBox = $('#pForm');
-  const sent = !!(meP.answered || seat.sentRound === st.round);
-  const veiled = !!(answering && seat.form && sent && !seat.unveil);
+  const sent = st.team ? iTipped(st) : !!(meP.answered || seat.sentRound === st.round);
+  // Team: Sobald beide getippt haben, steht statt des Formulars der Kasten mit beiden Antworten
+  const open = !!(duo && answering && seat.form && meP.open && !settled), showForm = !(open && !seat.edit) && !(st.team && settled);
+  const veiled = !!(answering && seat.form && sent && !seat.unveil && !open);
   const doneBox = $('#pDoneBox');
   if (doneBox) {
-    const on = onlineSet(seat.room), lvTask = k => st.tasks && st.tasks[st.pl[k].lvl === 'adv' ? 'adv' : 'normal'];
+    const on = toUnits(st, onlineSet(seat.room)), lvTask = k => st.tasks && st.tasks[st.pl[k].lvl === 'adv' ? 'adv' : 'normal'];
     const keys = (st.order || []).filter(k => st.pl[k] && on.has(k) && needsInput(lvTask(k), st.check));
-    setHtml(doneBox, answering && seat.form && sent ? doneHtml(st, keys, 'answer') : '');
+    setHtml(doneBox, !(answering && seat.form) ? '' : st.team ? duoHtml(st, meP, myTask) + (settled ? doneHtml(st, keys, 'answer') : '') : sent ? doneHtml(st, keys, 'answer') : '');
   }
   if (formBox) {
+    formBox.hidden = !!(st.team && answering && seat.form && !showForm);
     formBox.classList.toggle('on', veiled);
     const old = formBox.querySelector('.veilbtn'); if (old) old.remove();
     if (veiled) formBox.append(veilButton('Antwort abgeschickt ✓ Zum Ändern hier tippen.', () => { seat.unveil = true; drawBingoArea(st, meP, myTask); }));
   }
-  if (answering && seat.form && !veiled) {
+  if (open && !seat.edit) {
+    agreeButtons(st, meP, myTask, fa);
+    const e = txt('button', 'btn secondary', 'Meine Antwort ändern'); e.type = 'button'; e.onclick = () => { seat.edit = true; seat.sentTip = ''; redraw(); }; fa.append(e);
+  }
+  if (answering && seat.form && !veiled && showForm) {
+    if (duo) fa.append(sureSeg(redraw));
     const b = txt('button', 'btn primary', sent ? 'Geänderte Antwort abschicken' : 'Antwort abschicken'); b.type = 'button';
     if (st.color !== null && st.color !== undefined && COLORS[st.color]) { b.style.background = COLORS[st.color].bg; b.style.color = COLORS[st.color].fg; }
     b.onclick = () => {
@@ -4017,7 +4405,7 @@ function drawBingoArea(st, meP, myTask){
       if (!has) { err.textContent = 'Gib zuerst eine Antwort ein.'; return; }
       if (v.year && !/^\d{4}$/.test(v.year)) { err.textContent = 'Das Jahr hat vier Ziffern, zum Beispiel 1987.'; return; }
       if (v.diff && !/^\d{1,3}$/.test(v.diff)) { err.textContent = 'Gib den Abstand als ganze Zahl ein.'; return; }
-      send({ t:'answer', ans:{ ...v } }); seat.sentRound = st.round; seat.unveil = false;
+      send({ t:'answer', ans:{ ...v }, ...(st.team ? { sure:seat.sure } : {}) }); seat.sentRound = st.round; seat.unveil = false; seat.edit = false;
       drawBingoArea(st, meP, myTask);
     };
     fa.append(b);
@@ -4043,7 +4431,7 @@ function drawBingoArea(st, meP, myTask){
   const gb = $('#pGridBox'); gb.innerHTML = '';
   const can = meP.canMark !== null && meP.canMark !== undefined ? meP.canMark : null;
   const head = el('div', 'tlhead');
-  head.append(txt('h2', '', 'Deine Bingokarte' + (meP.cardNo !== null && meP.cardNo !== undefined ? ' Nr. ' + (meP.cardNo + 1) : '')), txt('span', 'muted small', (WIN_NAMES[st.win] || 'Eine Reihe') + ', noch ' + bingoMissing(meP.marks, st.win) + ' Felder'));
+  head.append(txt('h2', '', (duo ? 'Eure' : 'Deine') + ' Bingokarte' + (meP.cardNo !== null && meP.cardNo !== undefined ? ' Nr. ' + (meP.cardNo + 1) : '')), txt('span', 'muted small', (WIN_NAMES[st.win] || 'Eine Reihe') + ', noch ' + bingoMissing(meP.marks, st.win) + ' Felder'));
   const grid = el('div', 'bgrid');
   meP.grid.forEach((ci, i) => {
     const c = COLORS[ci], marked = meP.marks && meP.marks[i], b = txt('button', 'cell' + (marked ? ' set' : ''), marked ? '✓' : ''); b.type = 'button';
@@ -4059,7 +4447,7 @@ function drawBingoArea(st, meP, myTask){
   });
   gb.append(head, grid);
   const lv = meP.lvl === 'adv' ? 'Fortgeschritten' : 'Normal';
-  gb.append(Object.assign(txt('p', 'muted small', 'Deine Stufe: ' + lv), { style:'margin:.5rem 0 0;text-align:center' }));
+  gb.append(Object.assign(txt('p', 'muted small', (duo ? 'Eure' : 'Deine') + ' Stufe: ' + lv), { style:'margin:.5rem 0 0;text-align:center' }));
   if (st.legend) {
     const lb = txt('button', 'link', 'Welche Farbe fragt was?'); lb.type = 'button'; lb.style.cssText = 'display:block;margin:.2rem auto 0';
     lb.onclick = () => { $('#peekTitle').textContent = 'Farben und Aufgaben'; $('#peekBody').innerHTML = legendHtml(st.legend, meP.lvl === 'adv' ? 'adv' : 'normal').replace('<div class="box">', '<div>'); $('#peek').hidden = false; };
@@ -4095,13 +4483,14 @@ function drawSelfButtons(st, meP){
   if (!(st.phase === 'ready' && st.total) && !(st.phase === 'reveal' && st.cards)) return;
   if (st.mode === 'bingo' && st.phase === 'reveal' && meP.result === 'pending') return;
   const openField = st.mode === 'bingo' && st.phase === 'reveal' && meP.canMark !== null && meP.canMark !== undefined;
-  const on = onlineSet(seat.room), keys = (st.order || []).filter(k => st.pl[k] && on.has(k)), n = keys.filter(k => st.pl[k].ready).length;
-  if (meP.ready) { box.append(txt('p', 'muted small nexthint', '✓ Du bist bereit. ' + n + ' von ' + keys.length + ' sind bereit.')); return; }
+  // „Bereit“ tippt jeder für sich, auch in Teams
+  const ppl = st.ppl || st.pl, on = onlineSet(seat.room), keys = (st.pOrder || st.order || []).filter(k => ppl[k] && on.has(k)), n = keys.filter(k => ppl[k].ready).length;
+  if (ppl[seat.key] && ppl[seat.key].ready) { box.append(txt('p', 'muted small nexthint', '✓ Du bist bereit. ' + n + ' von ' + keys.length + ' sind bereit.')); return; }
   // Richtig getippt, aber noch kein Feld befüllt: erst nachfragen. „Feld befüllen“ scrollt zur Bingokarte.
   const checkField = openField ? async act => {
-    const live = seat.room && seat.room.state && seat.room.state.pl && seat.room.state.pl[seat.key];
+    const lv = liveView(), live = lv && lv.pl && lv.pl[seat.uk];
     if (!live || live.canMark === null || live.canMark === undefined) return true;
-    if (await askNo('Du hast dein ' + COLORS[live.canMark].adj + ' Feld noch nicht befüllt. Gehst du trotzdem weiter, verfällt es in dieser Runde.', 'Trotzdem weiter', 'Feld befüllen')) { act.skipMark = true; return true; }
+    if (await askNo((st.team && meP.keys.length > 1 ? 'Ihr habt euer ' : 'Du hast dein ') + COLORS[live.canMark].adj + ' Feld noch nicht befüllt. Gehst du trotzdem weiter, verfällt es in dieser Runde.', 'Trotzdem weiter', 'Feld befüllen')) { act.skipMark = true; return true; }
     const g = $('#pGridBox'); if (g) g.scrollIntoView({ behavior:'smooth', block:'start' });
     return false;
   } : null;
